@@ -48,5 +48,5 @@ assert.doesNotMatch(html, /data-tab="mine"/);
 assert.match(html, /style\.css\?v=token_logos_20261127_4/);
 assert.match(html, /theme-selector\.css\?v=payout_board_20261117_2/);
 assert.match(html, /i18n\.js\?v=i18n_20261126_3/);
-assert.match(html, /app\.js\?v=token_logos_20261127_4/);
+assert.match(html, /app\.js\?v=referral_bot_start_20261128_1/);
 console.log('PASS — VIP mining data loads with visible retry state, ticks every second, and localized cache-busted assets');

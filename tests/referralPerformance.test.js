@@ -13,7 +13,7 @@ assert.match(route, /referralResponseCache\.delete\(String\(req\.dbUser\._id\)\)
 assert.match(ledger, /user: 1, currency: 1, type: 1, createdAt: -1/);
 
 assert.match(app, /buildInstantReferralLink/);
-assert.match(app, /startapp=\$\{encodeURIComponent\(telegramId\)\}/);
+assert.match(app, /start=\$\{encodeURIComponent\(telegramId\)\}/);
 assert.match(app, /REFERRAL_CLIENT_CACHE_TTL_MS\s*=\s*45\s*\*\s*1000/);
 assert.match(app, /const cacheKey = `\$\{REFERRAL_CLIENT_CACHE_KEY\}:\$\{getClientTelegramId\(\) \|\| "anonymous"\}/);
 assert.match(app, /applyReferralPayload\(cached\)/);

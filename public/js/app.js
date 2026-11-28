@@ -248,7 +248,7 @@ function getClientTelegramId() {
 function buildInstantReferralLink() {
   const telegramId = getClientTelegramId();
   if (!/^\d{3,32}$/.test(telegramId)) return "";
-  return `https://t.me/${REFERRAL_DEFAULT_BOT_USERNAME}?startapp=${encodeURIComponent(telegramId)}`;
+  return `https://t.me/${REFERRAL_DEFAULT_BOT_USERNAME}?start=${encodeURIComponent(telegramId)}`;
 }
 
 function primeReferralLink() {

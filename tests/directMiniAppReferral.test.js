@@ -8,10 +8,11 @@ const app = fs.readFileSync(path.join(__dirname, '..', 'public/js/app.js'), 'utf
 const referralCore = fs.readFileSync(path.join(__dirname, '..', 'utils/referralCore.js'), 'utf8');
 assert.match(app, /function getReferralStartParam\(\)/);
 assert.match(app, /initDataUnsafe\?\.start_param/);
-assert.match(app, /params\.get\("startapp"\)/);
+assert.match(app, /params\.get\("startapp"\)/, 'legacy direct Mini App referral links remain readable');
 assert.match(app, /params\.get\("start"\)/, 'legacy query payload remains readable');
 assert.match(app, /const ref = getReferralStartParam\(\)/);
-assert.match(referralCore, /return `https:\/\/t\.me\/\$\{bot\}\?startapp=\$\{id\}`/);
+assert.match(app, /start=\$\{encodeURIComponent\(telegramId\)\}/, 'frontend fallback points to the bot start flow');
+assert.match(referralCore, /return `https:\/\/t\.me\/\$\{bot\}\?start=\$\{id\}`/);
 
 const userPath = require.resolve('../models/User');
 const created = [];
@@ -30,5 +31,5 @@ const { getOrCreateUser } = require('../utils/telegramAuth');
   const user = await getOrCreateUser({ id: 900001, first_name: 'Direct', allows_write_to_pm: true }, '');
   assert.strictEqual(created.length, 1);
   assert.strictEqual(user.botReminderEnabled, true, 'new Mini App users default to bot reminders enabled');
-  console.log('PASS — direct Mini App startapp is read client-side and new users default to bot reminders');
+  console.log('PASS — bot-first referral links coexist with legacy startapp parsing and new Mini App defaults');
 })().catch(error => { console.error(error); process.exitCode = 1; });
