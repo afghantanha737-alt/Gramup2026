@@ -358,6 +358,10 @@ async function startServer() {
     void runJob('native-deposit-expiry', 'Initial unsigned deposit expiry', () => expireUnsignedNativeDeposits(new Date()));
     setInterval(() => { void runJob('native-deposit-expiry', 'Scheduled unsigned deposit expiry', () => expireUnsignedNativeDeposits(new Date())); }, 30 * 1000);
 
+    const { reconcileSignedDeposits } = require('./utils/depositReconciler');
+    void runJob('native-deposit-reconciliation', 'Initial signed deposit reconciliation', () => reconcileSignedDeposits(new Date()));
+    setInterval(() => { void runJob('native-deposit-reconciliation', 'Scheduled signed deposit reconciliation', () => reconcileSignedDeposits(new Date())); }, 30 * 1000);
+
     server = app.listen(PORT, () => {
       server.requestTimeout = 120000;
       server.headersTimeout = 125000;

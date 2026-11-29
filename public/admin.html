@@ -89,6 +89,7 @@
   }
   .badge{display:inline-block;padding:3px 8px;border-radius:999px;font-size:10px;font-weight:700}
   .badge.pending{background:rgba(245,158,11,.15);color:var(--warning)}
+  .badge.verifying{background:rgba(59,130,246,.15);color:#60a5fa}
   .badge.approved{background:rgba(34,197,94,.15);color:var(--success)}
   .badge.rejected{background:rgba(239,68,68,.15);color:var(--danger)}
   .badge.paid{background:rgba(34,197,94,.15);color:var(--success)}
@@ -349,7 +350,8 @@
           <div class="row">
             <input id="depositSearch" placeholder="جستجو با کیف‌پول/آیدی/یوزرنیم..." style="flex:1;min-width:180px;margin:0" oninput="debouncedLoadDeposits()"><select id="depositFilter" onchange="loadDeposits()" style="width:auto;margin:0">
               <option value="">همه</option>
-              <option value="pending" selected>در انتظار تأیید</option>
+              <option value="active" selected>در انتظار تأیید / در حال بررسی</option>
+              <option value="pending">در انتظار تأیید</option>
               <option value="verifying">در حال بررسی</option>
               <option value="confirmed">تأییدشده</option>
               <option value="rejected">لغوشده/ردشده</option>
@@ -1722,15 +1724,16 @@ async function loadWithdrawals() {
   }
 }
 
-const DEPOSIT_STATUS_FA = { pending: "در انتظار تأیید", confirmed: "تأییدشده", rejected: "لغوشده/ردشده" };
+const DEPOSIT_STATUS_FA = { pending: "در انتظار تأیید", verifying: "در حال بررسی شبکه", confirmed: "تأییدشده", rejected: "لغوشده/ردشده" };
 function renderDepositSummary(summary) {
   const n = value => (Number(value) || 0).toLocaleString("fa-IR", { maximumFractionDigits: 9 });
   const box = document.getElementById("depositSummary");
   if (!box) return;
   box.innerHTML = `
-    <div class="card" style="margin-bottom:0"><div class="small">مجموع واریز تأییدشده</div><div style="font-size:20px;font-weight:800">${n(summary?.totalConfirmedAmount)} USDT</div><div class="small">${n(summary?.totalConfirmedCount)} تراکنش</div></div>
-    <div class="card" style="margin-bottom:0"><div class="small">در انتظار تأیید</div><div style="font-size:20px;font-weight:800">${n(summary?.pending?.amount)} USDT</div><div class="small">${n(summary?.pending?.count)} تراکنش</div></div>
-    <div class="card" style="margin-bottom:0"><div class="small">لغوشده/ردشده</div><div style="font-size:20px;font-weight:800">${n(summary?.rejected?.amount)} USDT</div><div class="small">${n(summary?.rejected?.count)} تراکنش</div></div>`;
+    <div class="card" style="margin-bottom:0"><div class="small">واریز تأییدشده</div><div style="font-size:20px;font-weight:800">${n(summary?.totalConfirmedCount)}</div><div class="small">تراکنش</div></div>
+    <div class="card" style="margin-bottom:0"><div class="small">در انتظار تأیید</div><div style="font-size:20px;font-weight:800">${n(summary?.pending?.count)}</div><div class="small">درخواست</div></div>
+    <div class="card" style="margin-bottom:0"><div class="small">در حال بررسی شبکه</div><div style="font-size:20px;font-weight:800">${n(summary?.verifying?.count)}</div><div class="small">درخواست امضاشده</div></div>
+    <div class="card" style="margin-bottom:0"><div class="small">لغوشده/ردشده</div><div style="font-size:20px;font-weight:800">${n(summary?.rejected?.count)}</div><div class="small">درخواست</div></div>`;
 }
 
 async function loadDeposits() {
@@ -1749,13 +1752,16 @@ async function loadDeposits() {
     container.innerHTML = list.map(d => {
       const user = d.user?.firstName || (d.user?.username ? `@${d.user.username}` : d.user?.telegramId || "کاربر حذف‌شده");
       const date = d.createdAt ? new Date(d.createdAt).toLocaleString("fa-IR") : "—";
+      const mismatchReview = d.status === "rejected" && d.token === "USDT" && Number(d.verificationMismatchCount) >= 3 && Boolean(d.submittedMessageHash || d.txHash);
+      const statusLabel = mismatchReview ? "ردشده — بازبینی زنجیره‌ای مجاز" : (DEPOSIT_STATUS_FA[d.status] || d.status);
       return `<div class="card" style="margin-bottom:10px">
-        <div class="flexBetween"><div><b>${escapeHtml(user)}</b><div class="small">Telegram ID: ${escapeHtml(d.user?.telegramId || "—")}</div></div><div class="small">کیف‌پول: ${walletMarkup(walletAddressValue(d))}</div><span class="badge ${d.status === "confirmed" ? "approved" : d.status === "rejected" ? "rejected" : "pending"}">${escapeHtml(DEPOSIT_STATUS_FA[d.status] || d.status)}</span></div>
+        <div class="flexBetween"><div><b>${escapeHtml(user)}</b><div class="small">Telegram ID: ${escapeHtml(d.user?.telegramId || "—")}</div></div><div class="small">کیف‌پول: ${walletMarkup(walletAddressValue(d))}</div><span class="badge ${d.status === "confirmed" ? "approved" : d.status === "rejected" ? "rejected" : d.status === "verifying" ? "verifying" : "pending"}">${escapeHtml(statusLabel)}</span></div>
         <div class="small" style="margin-top:8px">شناسه: <span style="font-family:monospace">${escapeHtml(d._id)}</span> · تاریخ: ${escapeHtml(date)}</div>
         <div style="margin-top:6px">دارایی: <b>${escapeHtml(d.asset || d.token || "USDT")}</b> · مبلغ: <b>${n(d.amount || d.requestedAmount)} ${escapeHtml(d.token || "USDT")}</b> · کارمزد: <b>0</b> · شبکه: ${escapeHtml(d.network || "TON Mainnet")}</div>
         <div class="small" style="margin-top:5px">Reference: <span style="font-family:monospace;user-select:all">${escapeHtml(d.reference || "—")}</span></div>
         ${d.txHash ? `<div class="small" style="margin-top:5px">TxID: <span style="font-family:monospace;user-select:all">${escapeHtml(d.txHash)}</span></div>` : ""}
-        ${d.status === "pending" || d.status === "verifying" ? `<div class="row" style="margin-top:10px"><button class="success" type="button" onclick="approveDeposit('${d._id}')">بررسی و تأیید</button><button class="danger" type="button" onclick="rejectDeposit('${d._id}')">لغو Deposit</button></div>` : ""}
+        ${d.submittedMessageHash ? `<div class="small" style="margin-top:5px">Hash پیام امضاشده: <span style="font-family:monospace;user-select:all">${escapeHtml(d.submittedMessageHash)}</span></div>` : ""}
+        ${d.status === "pending" || d.status === "verifying" ? `<div class="row" style="margin-top:10px"><button class="success" type="button" onclick="approveDeposit('${d._id}')">بررسی و تأیید</button><button class="danger" type="button" onclick="rejectDeposit('${d._id}')">لغو Deposit</button></div>` : mismatchReview ? `<div class="row" style="margin-top:10px"><button class="success" type="button" onclick="approveDeposit('${d._id}')">بازبینی و تطبیق دوباره با زنجیره</button></div>` : ""}
         ${d.verificationNote ? `<div class="small" style="margin-top:6px">یادداشت: ${escapeHtml(d.verificationNote)}</div>` : ""}
       </div>`;
     }).join("");

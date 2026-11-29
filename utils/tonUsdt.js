@@ -1,7 +1,7 @@
 'use strict';
 
 const crypto = require('crypto');
-const { beginCell, Address } = require('@ton/core');
+const { beginCell, Address, Cell } = require('@ton/core');
 const {
   TONCENTER_BASE,
   TONCENTER_V2_BASE,
@@ -452,6 +452,17 @@ async function findUsdtTransfer({ txHash, ownerAddress, sourceAddress, destinati
   };
 }
 
+function messageHashFromBoc(boc) {
+  const encoded = String(boc || '').trim();
+  if (!encoded || encoded.length > 20000) return null;
+  try {
+    const roots = Cell.fromBoc(Buffer.from(encoded, 'base64'));
+    return normalizeTonTxHash(roots[0]?.hash().toString('hex'));
+  } catch {
+    return null;
+  }
+}
+
 function createUsdtReference(prefix = 'GRAMUP') {
   return `${prefix}:USDT:${crypto.randomBytes(20).toString('hex').toUpperCase()}`;
 }
@@ -476,6 +487,7 @@ module.exports = {
   findUsdtTransfer,
   transactionIsFinal,
   findUsdtTransferByTonApiEvent,
+  messageHashFromBoc,
   createUsdtReference,
   hasReference
 };

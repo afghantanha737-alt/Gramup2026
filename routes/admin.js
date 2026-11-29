@@ -10,7 +10,7 @@ const Withdrawal = require('../models/Withdrawal');
 const User = require('../models/User');
 const Settings = require('../models/Settings');
 const { normalizeTonAddress, amountToNanoGram, verifyNativeGramTransfer, findIncomingNativeGramTransferByReference } = require('../utils/tonNativeDepositVerify');
-const { usdtToBaseUnits, findUsdtTransfer } = require('../utils/tonUsdt');
+const { usdtToBaseUnits, findUsdtTransfer, messageHashFromBoc } = require('../utils/tonUsdt');
 const { bot, notifyUser, activeTelegramUserFilter, filterActiveTelegramRecipients, broadcastToActiveUsers, buildBroadcastButtonsReplyMarkup, sanitizeTelegramHtml } = require('../utils/bot');
 const { botText } = require('../utils/botMessages');
 const { postWithdrawalPaid } = require('../utils/payoutChannel');
@@ -57,6 +57,7 @@ const { toCents: vipReserveToCents, fundReserve: fundVipReserve, reserveSnapshot
 const { isTestEnvironment, normalizeAllowedTelegramIds } = require('../utils/maintenance');
 const { isTestDeleteEnvironment } = require('../utils/adminUserDeletion');
 const { creditVerifiedDeposit, rejectPendingDeposit } = require('../utils/depositFinance');
+const { isAutoRejectedSignedUsdtDeposit } = require('../utils/depositProof');
 const { buildVipReserveReport, buildVipReserveWorkbook } = require('../utils/vipReserveReport');
 const { pricingForVipPlan, pricePointsForVipPlan } = require('../utils/vipPricing');
 const { VIP0_POLICY_VERSION, newVipPolicyForPlan, dailyPointsCentsFromBps, periodRewardPercentForPlan } = require('../utils/vipPolicy');
@@ -1039,10 +1040,12 @@ function publicAdminDeposit(deposit) {
     requestedAmount: row.requestedAmount,
     amount: row.amount,
     txHash: row.txHash || row.submittedTxHash || '',
+    submittedMessageHash: messageHashFromBoc(row.submittedBoc) || '',
     sourceAddress: row.sourceAddress || row.walletAddressSnapshot || '',
     walletAddress: connectedWalletAddress(row.user) || row.walletAddressSnapshot || row.sourceAddress || '',
     depositAddress: row.depositAddressSnapshot,
     verificationNote: row.verificationNote || '',
+    verificationMismatchCount: Number(row.verificationMismatchCount) || 0,
     createdAt: row.createdAt,
     verifiedAt: row.verifiedAt,
     creditedAt: row.creditedAt,
@@ -1061,11 +1064,14 @@ function publicAdminDeposit(deposit) {
 // Deposit operations are deliberately separate from the read-only liability summary.
 router.get('/deposits', async (req, res) => {
   const status = String(req.query.status || '').trim();
-  if (status && !['pending', 'verifying', 'confirmed', 'rejected'].includes(status)) {
+  if (status && !['active', 'pending', 'verifying', 'confirmed', 'rejected'].includes(status)) {
     return res.status(400).json({ success: false, message: 'وضعیت Deposit نامعتبر است.' });
   }
   const search = String(req.query.search || '').trim();
-  const filter = { assetType: { $in: ['native_gram', 'jetton_usdt'] }, ...(status ? { status } : {}) };
+  const filter = {
+    assetType: { $in: ['native_gram', 'jetton_usdt'] },
+    ...(status === 'active' ? { status: { $in: ['pending', 'verifying'] } } : status ? { status } : {})
+  };
   if (search) {
     const regex = new RegExp(escapeRegex(search), 'i');
     const matchingUsers = await User.find({ $or: [{ walletAddress: regex }, { 'connectedWallet.address': regex }, { 'connectedWallet.canonicalAddress': regex }, { telegramId: regex }, { username: regex }] }).select('_id').lean();
@@ -1086,6 +1092,7 @@ router.get('/deposits', async (req, res) => {
     deposits: list.map(publicAdminDeposit),
     summary: {
       pending: byStatus.pending || { amount: 0, count: 0 },
+      verifying: byStatus.verifying || { amount: 0, count: 0 },
       confirmed: byStatus.confirmed || { amount: 0, count: 0 },
       rejected: byStatus.rejected || { amount: 0, count: 0 },
       totalConfirmedAmount: Number(byStatus.confirmed?.amount) || 0,
@@ -1099,8 +1106,11 @@ router.post('/deposits/:id/approve', async (req, res) => {
   if (!mongoose.isValidObjectId(req.params.id)) return res.status(404).json({ success: false, message: 'Deposit پیدا نشد.' });
   const deposit = await Deposit.findOne({ _id: req.params.id, assetType: { $in: ['native_gram', 'jetton_usdt'] } });
   if (!deposit) return res.status(404).json({ success: false, message: 'Deposit پیدا نشد.' });
-  if (!['pending', 'verifying'].includes(deposit.status)) return res.status(409).json({ success: false, code: 'DEPOSIT_NOT_PENDING', message: 'این Deposit دیگر در انتظار تأیید نیست.' });
-  const submittedHash = normalizeTonTxHash(req.body?.txHash);
+  const isAutoRejectedSignedUsdt = isAutoRejectedSignedUsdtDeposit(deposit);
+  if (!['pending', 'verifying'].includes(deposit.status) && !isAutoRejectedSignedUsdt) {
+    return res.status(409).json({ success: false, code: 'DEPOSIT_NOT_PENDING', message: 'این Deposit دیگر در انتظار تأیید نیست.' });
+  }
+  const submittedHash = normalizeTonTxHash(req.body?.txHash) || messageHashFromBoc(deposit.submittedBoc);
   let verification;
   try {
     verification = deposit.token === 'GRAM'

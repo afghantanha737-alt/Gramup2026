@@ -3,7 +3,7 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { Cell, Address } = require('@ton/core');
+const { beginCell, Cell, Address } = require('@ton/core');
 const {
   USDT_MASTER_ADDRESS,
   JETTON_TRANSFER_OPCODE,
@@ -16,7 +16,8 @@ const {
   upToUsdt,
   buildUsdtTransferBody,
   getUsdtJettonWallet,
-  findUsdtTransfer
+  findUsdtTransfer,
+  messageHashFromBoc
 } = require('../utils/tonUsdt');
 const { normalizeTonAddress } = require('../utils/tonNativeDepositVerify');
 
@@ -26,6 +27,11 @@ const jettonWallet = Address.parseRaw(`0:${'3'.repeat(64)}`).toString({ urlSafe:
 const txHash = 'a'.repeat(64);
 const amountRaw = '1250000';
 const reference = 'GRAMUP:USDT:TEST-REFERENCE';
+const signedMessageCell = beginCell().storeUint(0x123456, 24).endCell();
+const signedMessageBoc = signedMessageCell.toBoc().toString('base64');
+
+assert.equal(messageHashFromBoc(signedMessageBoc), signedMessageCell.hash().toString('hex'), 'a signed BOC resolves to its root external-message hash');
+assert.equal(messageHashFromBoc('not-a-boc'), null, 'malformed BOCs fail closed and never become lookup hashes');
 
 assert.equal(usdtToBaseUnits('1'), 1000000n);
 assert.equal(usdtToBaseUnits('1.250001'), 1250001n);

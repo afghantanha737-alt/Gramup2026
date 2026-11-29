@@ -5,6 +5,7 @@ const User = require('../models/User');
 const { recordLedgerRequired } = require('./ledger');
 const { recordAdminLogRequired } = require('./adminLog');
 const { withMongoTransaction } = require('./mongoTransaction');
+const { DEPOSIT_MISMATCH_REJECTION_ATTEMPTS } = require('./depositProof');
 
 /**
  * Credits one already provider-verified TON GRAM or USDT deposit exactly once.
@@ -12,16 +13,48 @@ const { withMongoTransaction } = require('./mongoTransaction');
  * entering this helper. Deposit state, user balance, Ledger and admin audit
  * are committed together.
  */
-async function creditVerifiedDeposit({ depositId, verification, submittedHash = '', actor = 'ادمین', note = '' }) {
+async function creditVerifiedDeposit({
+  depositId,
+  verification,
+  submittedHash = '',
+  actor = 'ادمین',
+  note = '',
+  expectedVerificationAttemptId = '',
+  DepositModel = Deposit,
+  UserModel = User,
+  recordLedger = recordLedgerRequired,
+  recordAdminLog = recordAdminLogRequired,
+  transactionRunner = withMongoTransaction
+}) {
   if (!depositId || verification?.status !== 'verified' || !verification.txHash || !Number.isFinite(Number(verification.amount))) {
     const error = new Error('اطلاعات تراکنش برای اعتباردهی Deposit کامل نیست.');
     error.code = 'INVALID_VERIFIED_DEPOSIT';
     throw error;
   }
 
-  return withMongoTransaction(async session => {
-    const claimed = await Deposit.findOneAndUpdate(
-      { _id: depositId, status: { $in: ['pending', 'verifying'] }, txHashNormalized: { $exists: false } },
+  return transactionRunner(async session => {
+    const claimFilter = {
+      _id: depositId,
+      txHashNormalized: { $exists: false },
+      $or: [
+        { status: { $in: ['pending', 'verifying'] } },
+        {
+          status: 'rejected',
+          assetType: 'jetton_usdt',
+          token: 'USDT',
+          verificationMismatchCount: { $gte: DEPOSIT_MISMATCH_REJECTION_ATTEMPTS },
+          $or: [
+            { submittedBoc: { $type: 'string', $ne: '' } },
+            { submittedTxHash: { $type: 'string', $ne: '' } }
+          ]
+        }
+      ]
+    };
+    if (expectedVerificationAttemptId) {
+      claimFilter.verificationAttemptId = expectedVerificationAttemptId;
+    }
+    const claimed = await DepositModel.findOneAndUpdate(
+      claimFilter,
       { $set: {
         status: 'confirmed',
         amount: verification.amount,
@@ -38,7 +71,7 @@ async function creditVerifiedDeposit({ depositId, verification, submittedHash = 
     );
 
     if (!claimed) {
-      const current = await Deposit.findById(depositId).session(session);
+      const current = await DepositModel.findById(depositId).session(session);
       if (current?.status === 'confirmed') return { alreadyConfirmed: true, deposit: current };
       const error = new Error('این Deposit قبلاً پردازش شده یا دیگر در انتظار نیست.');
       error.code = 'DEPOSIT_ALREADY_PROCESSED';
@@ -48,7 +81,7 @@ async function creditVerifiedDeposit({ depositId, verification, submittedHash = 
     const token = String(claimed.token || 'USDT').toUpperCase();
     const balanceField = token === 'GRAM' ? 'gramBalance' : 'usdtBalance';
     const currency = token === 'GRAM' ? 'gram' : 'usdt';
-    const updatedUser = await User.findByIdAndUpdate(
+    const updatedUser = await UserModel.findByIdAndUpdate(
       claimed.user,
       { $inc: { [balanceField]: verification.amount } },
       { new: true, session }
@@ -59,7 +92,7 @@ async function creditVerifiedDeposit({ depositId, verification, submittedHash = 
       throw error;
     }
 
-    const ledger = await recordLedgerRequired({
+    const ledger = await recordLedger({
       user: updatedUser._id,
       type: 'deposit',
       currency,
@@ -77,7 +110,7 @@ async function creditVerifiedDeposit({ depositId, verification, submittedHash = 
       throw error;
     }
 
-    await recordAdminLogRequired({
+    await recordAdminLog({
       actor,
       action: 'deposit_approve',
       targetType: 'deposit',

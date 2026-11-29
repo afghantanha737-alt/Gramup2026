@@ -2825,6 +2825,38 @@ window.submitExchange = submitExchange;
 let currentDeposit = null;
 let depositPanelLoading = false;
 let depositSubmissionBusy = false;
+const DEPOSIT_BOC_CACHE_PREFIX = "gramup:deposit-boc:";
+
+function cacheDepositBoc(depositId, boc) {
+  if (!depositId || typeof boc !== "string" || !boc || boc.length > 20000) return;
+  try { localStorage.setItem(`${DEPOSIT_BOC_CACHE_PREFIX}${depositId}`, JSON.stringify({ boc, savedAt: Date.now() })); } catch { /* storage may be unavailable */ }
+}
+function cachedDepositBoc(depositId) {
+  if (!depositId) return "";
+  try {
+    const key = `${DEPOSIT_BOC_CACHE_PREFIX}${depositId}`;
+    const saved = JSON.parse(localStorage.getItem(key) || "null");
+    if (!saved || typeof saved.boc !== "string" || Date.now() - Number(saved.savedAt) > 7 * 24 * 60 * 60 * 1000) {
+      localStorage.removeItem(key);
+      return "";
+    }
+    return saved.boc.length <= 20000 ? saved.boc : "";
+  } catch { return ""; }
+}
+function clearCachedDepositBoc(depositId) {
+  if (!depositId) return;
+  try { localStorage.removeItem(`${DEPOSIT_BOC_CACHE_PREFIX}${depositId}`); } catch { /* storage may be unavailable */ }
+}
+function syncDepositVerifyButton() {
+  const button = $("#depositVerifyButton");
+  if (!button) return;
+  const terminal = ["confirmed", "rejected", "cancelled"].includes(currentDeposit?.status);
+  const hasSignedRequest = Boolean(currentDeposit && (currentDeposit.status === "verifying" || currentDeposit.hasSubmittedBoc || cachedDepositBoc(currentDeposit._id)));
+  const labelKey = hasSignedRequest ? "deposit_check_status_button" : "deposit_send_button";
+  button.dataset.i18n = labelKey;
+  button.textContent = t(labelKey);
+  button.disabled = depositSubmissionBusy || terminal;
+}
 
 async function copyDepositValue(targetId) {
   const target = document.getElementById(targetId);
@@ -3060,7 +3092,7 @@ async function loadDepositPanel() {
     if (amount && currentDeposit?.requestedAmount != null) amount.value = currentDeposit.requestedAmount;
     if (currentDeposit?.token) selectDepositAsset(currentDeposit.token);
     if (minimum) updateDepositAssetUI();
-    if (button) button.disabled = currentDeposit?.status === "confirmed" || currentDeposit?.status === "verifying";
+    syncDepositVerifyButton();
   } catch (error) {
     if (panel) panel.style.display = "none";
     if (disabled) disabled.style.display = "block";
@@ -3073,33 +3105,43 @@ async function loadDepositPanel() {
 
 async function submitUsdtDeposit() {
   if (!readModelActionAllowed()) return;
-  const button = $("#depositVerifyButton");
   const input = $("#depositAmount");
   const amount = Number(input?.value || 0);
   if (depositSubmissionBusy) return;
+  const savedBoc = cachedDepositBoc(currentDeposit?._id);
+  const retryExisting = Boolean(currentDeposit
+    && ["pending", "verifying"].includes(currentDeposit.status)
+    && (currentDeposit.status === "verifying" || currentDeposit.hasSubmittedBoc || savedBoc));
   const { token, value: minimum } = depositMinimumForAsset(state.selectedDepositAsset);
-  if (!Number.isFinite(amount) || amount < minimum) {
+  if (!retryExisting && (!Number.isFinite(amount) || amount < minimum)) {
     setDepositActionMessage(t("deposit_invalid_amount_message", { amount: formatNumber(minimum, token === "GRAM" ? 9 : 6), token }), "error");
     return;
   }
   depositSubmissionBusy = true;
-  if (button) button.disabled = true;
+  syncDepositVerifyButton();
   setDepositActionMessage(t("history_loading"));
   try {
-    if (!window.gramupWallet?.isProofVerified?.()) {
+    if (!retryExisting && !window.gramupWallet?.isProofVerified?.()) {
       throw Object.assign(new Error(t("wallet_proof_required_for_deposit")), { code: "WALLET_PROOF_REQUIRED" });
     }
-    const created = await window.gramupWallet.requestDeposit(amount, state.selectedDepositAsset || "GRAM");
+    const created = retryExisting
+      ? { deposit: currentDeposit, boc: savedBoc }
+      : await window.gramupWallet.requestDeposit(amount, state.selectedDepositAsset || "GRAM");
     currentDeposit = created?.deposit;
-    if (!currentDeposit?._id || !created?.transaction) throw new Error(t("deposit_transaction_unavailable"));
-    setDepositActionMessage(t("deposit_sent_waiting"), "normal");
+    if (!currentDeposit?._id || (!retryExisting && !created?.transaction)) throw new Error(t("deposit_transaction_unavailable"));
+    if (created?.boc) cacheDepositBoc(currentDeposit._id, created.boc);
+    const verificationBoc = created?.boc || cachedDepositBoc(currentDeposit._id);
+    syncDepositVerifyButton();
+    setDepositActionMessage(t(retryExisting ? "deposit_checking_message" : "deposit_sent_waiting"), "normal");
     let result = null;
     for (let attempt = 0; attempt < 25; attempt += 1) {
       if (attempt > 0) await new Promise(resolve => setTimeout(resolve, 5000));
       try {
-        result = created?.boc
-          ? await window.gramupWallet.verifyDeposit(currentDeposit._id, { boc: created.boc })
+        result = verificationBoc
+          ? await window.gramupWallet.verifyDeposit(currentDeposit._id, { boc: verificationBoc })
           : await window.gramupWallet.verifyDeposit(currentDeposit._id);
+        if (result?.status) currentDeposit = { ...currentDeposit, ...(result.deposit || {}), status: result.status };
+        syncDepositVerifyButton();
         if (result?.status === "confirmed") break;
       } catch (error) {
         const retryableTonVerification = error.code === "TON_TRANSACTION_NOT_INDEXED"
@@ -3111,6 +3153,8 @@ async function submitUsdtDeposit() {
       }
     }
     if (result?.status === "confirmed") {
+      clearCachedDepositBoc(currentDeposit?._id);
+      currentDeposit = { ...currentDeposit, ...(result.deposit || {}), status: "confirmed" };
       window.gramupWallet?.setOperation?.("deposit", "confirmed");
       const balance = Number(result.balance ?? result.usdtBalance ?? result.gramBalance);
       if (Number.isFinite(balance)) {
@@ -3125,11 +3169,18 @@ async function submitUsdtDeposit() {
       updateHeader();
       if (state.activeTab === "wallet") renderWallet();
       await refreshDepositHistory();
+      syncDepositVerifyButton();
     } else {
       setDepositActionMessage(t("deposit_pending_message"), "normal");
       haptic("warning");
-      if (button) button.disabled = false;
-      await refreshDepositHistory();
+      const deposits = await refreshDepositHistory();
+      const refreshed = deposits.find(item => item._id === currentDeposit?._id);
+      if (refreshed) currentDeposit = refreshed;
+      if (["confirmed", "rejected", "cancelled"].includes(currentDeposit?.status)) {
+        clearCachedDepositBoc(currentDeposit._id);
+        if (currentDeposit.status !== "confirmed") currentDeposit = null;
+      }
+      syncDepositVerifyButton();
     }
   } catch (error) {
     if (!currentDeposit && error?.deposit) currentDeposit = error.deposit;
@@ -3140,9 +3191,13 @@ async function submitUsdtDeposit() {
     try { deposits = await refreshDepositHistory(); } catch { deposits = []; }
     const refreshed = deposits.find(item => item._id === currentDeposit?._id);
     if (refreshed) currentDeposit = refreshed;
-    if (button) button.disabled = currentDeposit?.status !== "pending";
+    if (["rejected", "cancelled"].includes(currentDeposit?.status)) {
+      clearCachedDepositBoc(currentDeposit._id);
+      currentDeposit = null;
+    }
   } finally {
     depositSubmissionBusy = false;
+    syncDepositVerifyButton();
   }
 }
 window.submitUsdtDeposit = submitUsdtDeposit;

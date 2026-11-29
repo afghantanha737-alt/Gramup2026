@@ -1,4 +1,5 @@
 'use strict';
+const crypto = require('crypto');
 const express = require('express');
 const mongoose = require('mongoose');
 const router = express.Router();
@@ -63,8 +64,10 @@ const {
   getUsdtBalance,
   buildUsdtTransferBody,
   findUsdtTransfer,
-  createUsdtReference
+  createUsdtReference,
+  messageHashFromBoc
 } = require('../utils/tonUsdt');
+const { claimDepositVerificationAttempt, persistSubmittedDepositProof } = require('../utils/depositProof');
 const { comment } = require('@ton/ton');
 const { getLiveRates } = require('./stonFi');
 
@@ -959,7 +962,7 @@ router.post('/deposits/:id/verify', auth, sensitiveRateLimit('general'), async (
   if (!/^[a-f\d]{24}$/i.test(String(req.params.id || ''))) {
     return res.status(404).json({ success: false, message: 'درخواست Deposit پیدا نشد.' });
   }
-  const deposit = await Deposit.findOne({ _id: req.params.id, user: req.dbUser._id });
+  let deposit = await Deposit.findOne({ _id: req.params.id, user: req.dbUser._id });
   if (!deposit) return res.status(404).json({ success: false, message: 'درخواست Deposit پیدا نشد.' });
   const asset = assetConfig(deposit.token);
   if (deposit.status === 'confirmed') {
@@ -972,34 +975,93 @@ router.post('/deposits/:id/verify', auth, sensitiveRateLimit('general'), async (
 
   const submittedHash = normalizeTonTxHash(req.body?.txHash);
   const submittedBoc = typeof req.body?.boc === 'string' && req.body.boc.length <= 20000 ? req.body.boc.trim() : '';
+  const retainedBoc = submittedBoc || deposit.submittedBoc || '';
+  const retainedHash = submittedHash || deposit.submittedTxHash || '';
+  const hasSubmittedProof = Boolean(retainedBoc || retainedHash);
+  const lookupHash = submittedHash || (asset.token === 'USDT' ? messageHashFromBoc(retainedBoc) : '') || normalizeTonTxHash(retainedHash);
+  const verificationAttemptAt = new Date();
+  const verificationAttemptId = crypto.randomUUID();
+
+  // Save the signed Wallet response before any external provider request. A
+  // temporary TON Center/TONAPI outage must not lose the only direct lookup key.
+  if (hasSubmittedProof) {
+    deposit = await persistSubmittedDepositProof({
+      DepositModel: Deposit,
+      depositId: deposit._id,
+      userId: req.dbUser._id,
+      submittedBoc,
+      submittedHash,
+      expectedLastVerificationAttemptAt: deposit.lastVerificationAttemptAt,
+      expectedVerificationAttemptId: deposit.verificationAttemptId || '',
+      verificationAttemptId,
+      attemptAt: verificationAttemptAt
+    });
+  } else {
+    deposit = await claimDepositVerificationAttempt({
+      DepositModel: Deposit,
+      depositId: deposit._id,
+      userId: req.dbUser._id,
+      expectedLastVerificationAttemptAt: deposit.lastVerificationAttemptAt,
+      expectedVerificationAttemptId: deposit.verificationAttemptId || '',
+      verificationAttemptId,
+      attemptAt: verificationAttemptAt
+    });
+  }
+  if (!deposit) {
+    const current = await Deposit.findOne({ _id: req.params.id, user: req.dbUser._id });
+    if (current?.status === 'confirmed') {
+      const user = await User.findById(req.dbUser._id).select('gramBalance usdtBalance');
+      const currentAsset = assetConfig(current.token);
+      return res.json({ success: true, alreadyConfirmed: true, status: 'confirmed', amount: current.amount, token: current.token, balance: user?.[currentAsset.balanceField] ?? 0, [currentAsset.balanceField]: user?.[currentAsset.balanceField] ?? 0, deposit: publicDepositRecord(current) });
+    }
+    return res.status(409).json({ success: false, code: 'DEPOSIT_ALREADY_PROCESSED', status: current?.status, deposit: current ? publicDepositRecord(current) : undefined });
+  }
 
   let verification;
   try {
     verification = asset.token === 'GRAM'
-      ? submittedHash
-        ? await verifyNativeGramTransfer({ txHash: submittedHash, depositAddress: deposit.depositAddressSnapshot, reference: deposit.reference })
+      ? lookupHash
+        ? await verifyNativeGramTransfer({ txHash: lookupHash, depositAddress: deposit.depositAddressSnapshot, reference: deposit.reference })
         : await findIncomingNativeGramTransferByReference({ depositAddress: deposit.depositAddressSnapshot, reference: deposit.reference })
-      : await findUsdtTransfer({ txHash: submittedHash, ownerAddress: deposit.depositAddressSnapshot, destinationAddress: deposit.depositAddressSnapshot, sourceAddress: deposit.walletAddressSnapshot, amountRaw: deposit.requestedAmountRaw, reference: deposit.reference });
-  } catch {
-    return res.status(503).json({ success: false, code: 'TON_PROVIDER_UNAVAILABLE', message: 'TON Center در دسترس نیست؛ موجودی تغییر نکرده است. دوباره تلاش کنید.' });
+      : await findUsdtTransfer({ txHash: lookupHash, ownerAddress: deposit.depositAddressSnapshot, destinationAddress: deposit.depositAddressSnapshot, sourceAddress: deposit.walletAddressSnapshot, amountRaw: deposit.requestedAmountRaw, reference: deposit.reference });
+  } catch (error) {
+    if (hasSubmittedProof) {
+      await Deposit.updateOne(
+        { _id: deposit._id, user: req.dbUser._id, status: { $in: ['pending', 'verifying'] }, verificationAttemptId },
+        { $set: { status: 'verifying', verificationNote: error?.message || 'TON_PROVIDER_UNAVAILABLE', lastVerificationAttemptAt: verificationAttemptAt, verificationMismatchCount: 0 } }
+      );
+    }
+    return res.status(503).json({ success: false, code: error?.message === 'TON_PROVIDER_TIMEOUT' ? 'TON_PROVIDER_TIMEOUT' : 'TON_PROVIDER_UNAVAILABLE', status: hasSubmittedProof ? 'verifying' : 'pending', message: 'بررسی شبکهٔ TON فعلاً در دسترس نیست؛ موجودی تغییر نکرده و درخواست برای تلاش دوباره نگه‌داری شد.' });
   }
 
   if (verification.status === 'pending') {
     await Deposit.updateOne(
-      { _id: deposit._id, user: req.dbUser._id, status: { $in: ['pending', 'verifying'] } },
-      { $set: { ...(submittedHash ? { submittedTxHash: submittedHash } : {}), ...(submittedBoc ? { submittedBoc } : {}), status: (submittedHash || submittedBoc) ? 'verifying' : 'pending', verificationNote: verification.code || 'pending' } }
+      { _id: deposit._id, user: req.dbUser._id, status: { $in: ['pending', 'verifying'] }, verificationAttemptId },
+      { $set: {
+        ...(submittedHash ? { submittedTxHash: submittedHash } : {}),
+        ...(submittedBoc ? { submittedBoc } : {}),
+        status: hasSubmittedProof ? 'verifying' : 'pending',
+        verificationNote: verification.code || 'pending',
+        lastVerificationAttemptAt: verificationAttemptAt,
+        verificationMismatchCount: 0
+      } }
     );
     return res.status(202).json({
       success: true,
-      status: (submittedHash || submittedBoc) ? 'verifying' : 'pending',
+      status: hasSubmittedProof ? 'verifying' : 'pending',
       code: verification.code,
       message: 'تراکنش هنوز در TON Mainnet قابل تأیید نیست. چند لحظه بعد دوباره Check کنید؛ تا تأیید واقعی موجودی اضافه نمی‌شود.'
     });
   }
   if (verification.status !== 'verified') {
+    await Deposit.updateOne(
+      { _id: deposit._id, user: req.dbUser._id, status: { $in: ['pending', 'verifying'] }, verificationAttemptId },
+      { $set: { status: hasSubmittedProof ? 'verifying' : 'pending', verificationNote: verification.code || 'DEPOSIT_VERIFICATION_FAILED', lastVerificationAttemptAt: verificationAttemptAt } }
+    );
     return res.status(400).json({
       success: false,
       code: verification.code || 'DEPOSIT_VERIFICATION_FAILED',
+      status: hasSubmittedProof ? 'verifying' : 'pending',
       message: `${asset.token === 'GRAM' ? 'تراکنش Native GRAM' : 'تراکنش TON USDT Jetton'}، آدرس دریافت، Reference یا وضعیت نهایی Mainnet مطابقت ندارد؛ موجودی تغییر نکرد.`
     });
   }
@@ -1024,10 +1086,10 @@ router.post('/deposits/:id/verify', auth, sensitiveRateLimit('general'), async (
   if (actualRaw < minimumRaw) {
     try {
       const rejected = await Deposit.findOneAndUpdate(
-        { _id: deposit._id, user: req.dbUser._id, status: { $in: ['pending', 'verifying'] }, txHashNormalized: { $exists: false } },
+        { _id: deposit._id, user: req.dbUser._id, status: { $in: ['pending', 'verifying'] }, txHashNormalized: { $exists: false }, verificationAttemptId },
         { $set: {
           status: 'rejected', amount: verification.amount, amountRaw: verification.amountRaw,
-          submittedTxHash: submittedHash || deposit.submittedTxHash, submittedBoc: submittedBoc || deposit.submittedBoc, txHash: verification.txHash, txHashNormalized: verification.txHash,
+          submittedTxHash: submittedHash || deposit.submittedTxHash, submittedBoc: retainedBoc, txHash: verification.txHash, txHashNormalized: verification.txHash,
           sourceAddress: verification.sourceAddress, verificationNote: 'below_minimum', verifiedAt: verification.confirmedAt
         } },
         { new: true }
@@ -1045,10 +1107,10 @@ router.post('/deposits/:id/verify', auth, sensitiveRateLimit('general'), async (
     await withMongoTransaction(async session => {
       const now = new Date();
       const claimed = await Deposit.findOneAndUpdate(
-        { _id: deposit._id, user: req.dbUser._id, status: { $in: ['pending', 'verifying'] }, txHashNormalized: { $exists: false } },
+        { _id: deposit._id, user: req.dbUser._id, status: { $in: ['pending', 'verifying'] }, txHashNormalized: { $exists: false }, verificationAttemptId },
         { $set: {
           status: 'confirmed', amount: verification.amount, amountRaw: verification.amountRaw,
-          submittedTxHash: submittedHash || deposit.submittedTxHash, submittedBoc: submittedBoc || deposit.submittedBoc, txHash: verification.txHash, txHashNormalized: verification.txHash,
+          submittedTxHash: submittedHash || deposit.submittedTxHash, submittedBoc: retainedBoc, txHash: verification.txHash, txHashNormalized: verification.txHash,
           sourceAddress: verification.sourceAddress, verificationNote: asset.token === 'GRAM' ? 'confirmed_native_gram_by_toncenter_v3_mainnet' : 'confirmed_jetton_usdt_by_toncenter_v3_mainnet',
           verifiedAt: verification.confirmedAt, creditedAt: now
         } },

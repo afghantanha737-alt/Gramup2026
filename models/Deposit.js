@@ -21,11 +21,15 @@ const depositSchema = new mongoose.Schema({
   sourceAddress: { type: String, default: '' },
   status: { type: String, enum: ['pending', 'verifying', 'confirmed', 'rejected', 'cancelled'], default: 'pending', index: true },
   verificationNote: { type: String, default: '' },
+  lastVerificationAttemptAt: { type: Date, default: null },
+  verificationAttemptId: { type: String, default: '' },
+  verificationMismatchCount: { type: Number, default: 0, min: 0 },
   verifiedAt: { type: Date, default: null },
   creditedAt: { type: Date, default: null }
 }, { timestamps: true });
 
 depositSchema.index({ user: 1, status: 1, createdAt: -1 });
+depositSchema.index({ assetType: 1, status: 1, lastVerificationAttemptAt: 1, createdAt: 1 });
 // Keep this index name distinct from the legacy `user_1` index already present
 // in some deployments with a narrower `status: 'pending'` filter.
 depositSchema.index({ user: 1 }, {

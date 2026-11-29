@@ -214,6 +214,8 @@ async function run() {
   const project = path.resolve(__dirname, '..');
   const route = fs.readFileSync(path.join(project, 'routes/points.js'), 'utf8');
   const model = fs.readFileSync(path.join(project, 'models/Deposit.js'), 'utf8');
+  const reconciler = fs.readFileSync(path.join(project, 'utils/depositReconciler.js'), 'utf8');
+  const proofPersistence = fs.readFileSync(path.join(project, 'utils/depositProof.js'), 'utf8');
   const settings = fs.readFileSync(path.join(project, 'models/Settings.js'), 'utf8');
   const adminRoute = fs.readFileSync(path.join(project, 'routes/admin.js'), 'utf8');
   const adminUi = fs.readFileSync(path.join(project, 'public/admin.html'), 'utf8');
@@ -223,6 +225,11 @@ async function run() {
   const styles = fs.readFileSync(path.join(project, 'public/css/style.css'), 'utf8');
   const i18n = fs.readFileSync(path.join(project, 'public/js/i18n.js'), 'utf8');
   assert.ok(route.includes("router.post('/deposits/:id/verify'"));
+  assert.ok(route.indexOf('await persistSubmittedDepositProof({') < route.indexOf('let verification;'), 'signed BOC persistence helper runs before provider lookup');
+  assert.ok(proofPersistence.includes('submittedBoc: boc') && proofPersistence.includes("status: 'verifying'"), 'proof helper durably stores the BOC and verifying state');
+  assert.ok(route.includes('claimDepositVerificationAttempt') && route.includes('lastVerificationAttemptAt: verificationAttemptAt'), 'compare-and-set attempt fencing prevents stale user responses from overwriting newer checks');
+  assert.ok(route.includes("asset.token === 'USDT' ? messageHashFromBoc(retainedBoc) : ''"), 'only USDT uses the signed BOC root message hash for direct transaction/event lookup');
+  assert.ok(route.includes("status: 'verifying'"), 'provider failures preserve signed deposits in the verifying state');
   assert.ok(route.includes("router.post('/deposits/:id/cancel'"));
   assert.ok(route.includes("router.post('/deposits'"));
   assert.ok(route.includes('hasRecentWalletProof(req.dbUser)'));
@@ -232,7 +239,7 @@ async function run() {
   assert.ok(route.includes('await findUsdtTransfer('));
   assert.ok(route.includes('findIncomingNativeGramTransferByReference') && route.includes('verifyNativeGramTransfer'), 'native GRAM deposits use on-chain verification');
   assert.ok(route.includes('toTonConnectAddress(senderJettonWallet)') && route.includes('toTonConnectAddress(recipientAddress)'), 'Wallet transaction messages use TON Connect user-friendly addresses');
-  assert.ok(route.includes("submittedHash\n        ? await verifyNativeGramTransfer") && route.includes("await findIncomingNativeGramTransferByReference({ depositAddress: deposit.depositAddressSnapshot, reference: deposit.reference })"), 'GRAM verification falls back to address/reference lookup when Wallet returns only a BOC');
+  assert.ok(route.includes("? lookupHash\n        ? await verifyNativeGramTransfer") && route.includes("await findIncomingNativeGramTransferByReference({ depositAddress: deposit.depositAddressSnapshot, reference: deposit.reference })"), 'GRAM keeps transaction-hash verification and address/reference fallback without treating its BOC as a USDT Jetton message');
   assert.ok(route.includes("asset.token === 'GRAM' ? 'تراکنش Native GRAM' : 'تراکنش TON USDT Jetton'"), 'verification errors identify the selected asset');
   assert.ok(route.includes("comment(reference).toBoc().toString('base64')"), 'native GRAM transaction comments use TON Connect Base64 payloads');
   assert.ok(route.includes('await withMongoTransaction(async session =>'));
@@ -243,6 +250,8 @@ async function run() {
   assert.ok(model.includes("name: 'active_deposit_per_user'"), 'active deposit index has a stable non-legacy name');
   assert.ok(model.includes("unique: true") && model.includes("partialFilterExpression: { status: { $in: ['pending', 'verifying'] } }"), 'only one active native deposit intent per user');
   assert.ok(model.includes("'cancelled'"), 'cancelled deposit status is persisted');
+  assert.ok(model.includes('verificationMismatchCount'), 'verification mismatch retry streak is persisted');
+  assert.ok(reconciler.includes('DEPOSIT_MISMATCH_REJECTION_ATTEMPTS'), 'repeated definitive mismatches eventually release the active deposit slot');
   assert.ok(model.includes("partialFilterExpression: { txHashNormalized: { $type: 'string' } }"));
   assert.ok(model.includes("enum: ['native_gram', 'jetton_usdt']"));
   assert.ok(!model.includes('jettonMasterSnapshot'));
@@ -268,10 +277,14 @@ async function run() {
   assert.ok(miniAppUi.includes('class="depositMemoCode"') && !miniAppUi.includes('copyAddress('));
   assert.ok(app.includes('reference.textContent = currentDeposit?.reference || t("deposit_reference_auto")'));
   assert.ok(app.includes('window.gramupWallet.requestDeposit(amount, state.selectedDepositAsset || "GRAM")'));
-  assert.ok(app.includes('window.gramupWallet.verifyDeposit(currentDeposit._id, { boc: created.boc })'));
+  assert.ok(app.includes('window.gramupWallet.verifyDeposit(currentDeposit._id, { boc: verificationBoc })'));
+  assert.ok(app.includes('deposit_check_status_button') && app.includes('retryExisting'), 'verifying deposits can be checked again without requesting another wallet transaction');
+  assert.ok(app.includes('cacheDepositBoc') && app.includes('cachedDepositBoc'), 'signed BOC is retained locally for recovery if the first API request is interrupted');
   assert.ok(app.includes('error.code === "TON_PROVIDER_UNAVAILABLE"') && app.includes('error.code === "TON_PROVIDER_TIMEOUT"'), 'provider outages remain retryable after a signed deposit');
   assert.ok(app.includes('deposit_status_verifying'));
   assert.ok(walletConnect.includes('sendTransaction(created.transaction)'));
+  assert.ok(reconciler.includes("assetType: 'jetton_usdt'") && reconciler.includes('creditDeposit({'), 'background reconciliation is limited to signed USDT intents and uses the shared atomic credit helper');
+  assert.ok(reconciler.includes('actualSource !== expectedSource') && reconciler.includes('actualRaw !== requestedRaw') && reconciler.includes('actualRaw < minimumRaw'), 'the reconciler rechecks source, exact amount, and minimum before credit');
   assert.ok(walletConnect.includes('/api/points/deposits/${encodeURIComponent(created.deposit._id)}/cancel'));
   assert.ok(miniAppUi.includes('id="depositAmount"'));
   assert.ok(app.includes('async function copyDepositValue(targetId)'));
@@ -281,6 +294,8 @@ async function run() {
   assert.ok(styles.includes('.depositMemoCode') && styles.includes('border: 1px dashed'));
   assert.ok(i18n.includes('deposit_memo_not_address') && i18n.includes('deposit_copy_success'));
   assert.ok(route.includes('transactionAt: linkedDeposit?.verifiedAt || item.createdAt'), 'history includes on-chain transfer time');
+  assert.ok(adminRoute.includes("status === 'active' ? { status: { $in: ['pending', 'verifying'] }"), 'admin active filter includes both pending and verifying');
+  assert.ok(adminUi.includes('<option value="active" selected>') && adminUi.includes('verifying: "در حال بررسی شبکه"'), 'admin defaults to active deposits and labels verifying rows');
 
   console.log('TON USDT Deposit verifier tests passed (mocked read-only provider; no live transfers).');
 }
