@@ -18,6 +18,8 @@ const {
   verifyNativeGramTransfer
 } = require('../utils/tonNativeDepositVerify');
 const { comment } = require('@ton/core');
+const { usdtMinimumToBaseUnits, gramMinimumToNanoGram } = require('../utils/tonAmountThresholds');
+const { usdtToBaseUnits } = require('../utils/tonUsdt');
 
 const mainnetFriendly = 'EQDKbjIcfM6ezt8KjKJJLshZJJSqX7XOA4ff-W72r5gqPrHF';
 const mainnetRaw = '0:ca6e321c7cce9ecedf0a8ca2492ec8592494aa5fb5ce0387dff96ef6af982a3e';
@@ -77,6 +79,12 @@ async function run() {
   assert.strictEqual(amountToNanoGram(1.25), 1250000000n);
   assert.strictEqual(amountToNanoGram(1e-9), 1n, 'scientific notation for one nanogram is handled exactly');
   assert.strictEqual(amountToNanoGram(0.12345678901), null, 'values beyond 9 decimals are not rounded into a different amount');
+  assert.strictEqual(usdtMinimumToBaseUnits(0), 0n, 'a zero USDT minimum maps to zero base units');
+  assert.strictEqual(gramMinimumToNanoGram(0), 0n, 'a zero GRAM minimum maps to zero nanotons');
+  assert.strictEqual(usdtToBaseUnits('0'), null, 'zero USDT transfer amount remains invalid even when its minimum is zero');
+  assert.strictEqual(usdtMinimumToBaseUnits(0.0000001), null, 'USDT minimum precision is limited to six decimals');
+  assert.strictEqual(gramMinimumToNanoGram(0.0000000001), null, 'GRAM minimum precision is limited to nine decimals');
+  assert.strictEqual(amountToNanoGram(0), null, 'zero transaction amount remains invalid even with a zero minimum');
   assert.strictEqual(nanoGramToNumber('1250000000'), 1.25);
   assert.strictEqual(nanoGramToNumber('9007199254740992'), null, 'unsafe JavaScript numeric balances fail closed');
 
@@ -257,10 +265,18 @@ async function run() {
   assert.ok(!model.includes('jettonMasterSnapshot'));
   assert.ok(settings.includes("depositEnabled: { type: Boolean, default: false }"), 'deposits default off');
   assert.ok(settings.includes("minimumDepositUsdt: { type: Number, default: 0.1, min: 0 }"), 'USDT minimum deposit defaults to 0.1');
+  assert.ok(settings.includes("minimumWithdrawalUsdt: { type: Number, default: 1, min: 0 }") && settings.includes("minimumWithdrawalGram: { type: Number, default: 0.1, min: 0 }"), 'withdrawal minima are persisted independently per asset');
   assert.ok(settings.includes("depositWalletAddressGram: { type: String, default: '' }") && settings.includes("minimumDepositGram: { type: Number, default: 0.1, min: 0 }"), 'GRAM deposit settings persist independently');
   assert.ok(route.includes('readyGram') && route.includes('readyUsdt') && route.includes('forAsset'), 'deposit readiness is asset-specific');
   assert.ok(adminRoute.includes('depositWalletAddressGram') && adminRoute.includes('minimumDepositGram'), 'admin settings accept GRAM deposit configuration');
+  assert.ok(adminRoute.includes('minimumWithdrawalUsdt') && adminRoute.includes('minimumWithdrawalGram'), 'admin settings accept per-asset withdrawal minima');
+  assert.ok(adminRoute.includes('usdtMinimumToBaseUnits(deposit.minimumDepositSnapshot)') && adminRoute.includes('gramMinimumToNanoGram(deposit.minimumDepositSnapshot)'), 'admin deposit verification accepts zero-valued minima without accepting zero transaction amounts');
+  assert.ok(adminRoute.includes('verifiedAmountRaw <= 0n'), 'admin approvals reject zero-value verified transfers independently of the configured minimum');
+  assert.ok(route.includes('actualRaw <= 0n'), 'user-side deposit verification rejects zero-value transfers independently of the configured minimum');
+  assert.ok(reconciler.includes('usdtMinimumToBaseUnits(record.minimumDepositSnapshot)') && reconciler.includes('actualRaw <= 0n'), 'background reconciliation accepts zero minima but rejects zero-value transfers');
+  assert.match(app, /amount <= 0 \|\| amount < minimum/, 'the mini app rejects zero-value deposit submissions even when the minimum is zero');
   assert.ok(adminUi.includes('setDepositWalletAddressGram') && adminUi.includes('setMinimumDepositGram'), 'admin UI exposes GRAM deposit configuration');
+  assert.ok(adminUi.includes('setMinimumWithdrawalUsdt') && adminUi.includes('setMinimumWithdrawalGram'), 'admin UI exposes both withdrawal minima');
   assert.ok(!settings.includes('gramJettonMasterAddress'));
   assert.ok(adminRoute.includes("deposit.token === 'GRAM'") && adminRoute.includes('verifyNativeGramTransfer'));
   assert.ok(adminRoute.includes("submittedHash\n        ? await verifyNativeGramTransfer") && adminRoute.includes("await findIncomingNativeGramTransferByReference({ depositAddress: deposit.depositAddressSnapshot, reference: deposit.reference })"), 'admin GRAM approval finds the receiving native transaction by destination and Reference when no hash is supplied');

@@ -8,6 +8,8 @@ const settingsSchema = new mongoose.Schema(
     key: { type: String, required: true, unique: true, default: 'global' },
     rate: { type: Number, default: 0.0001 },
     minWithdrawPoints: { type: Number, default: 1000 },
+    minimumWithdrawalUsdt: { type: Number, default: 1, min: 0 },
+    minimumWithdrawalGram: { type: Number, default: 0.1, min: 0 },
     dailyCheckInPoints: { type: Number, default: 10 },
     streakBonusPoints: { type: Number, default: 2 },
     usdtUsdPrice: { type: Number, default: 0, min: 0 },

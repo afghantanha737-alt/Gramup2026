@@ -3,7 +3,8 @@
 const crypto = require('crypto');
 const Deposit = require('../models/Deposit');
 const { normalizeTonAddress, normalizeTonTxHash } = require('./tonNativeDepositVerify');
-const { USDT_MASTER_ADDRESS, usdtToBaseUnits, findUsdtTransfer, messageHashFromBoc } = require('./tonUsdt');
+const { USDT_MASTER_ADDRESS, findUsdtTransfer, messageHashFromBoc } = require('./tonUsdt');
+const { usdtMinimumToBaseUnits } = require('./tonAmountThresholds');
 const { creditVerifiedDeposit } = require('./depositFinance');
 const { DEPOSIT_MISMATCH_REJECTION_ATTEMPTS } = require('./depositProof');
 
@@ -111,7 +112,7 @@ function createDepositReconciler({
 
         const actualRaw = BigInt(String(verification.amountRaw));
         const requestedRaw = record.requestedAmountRaw ? BigInt(String(record.requestedAmountRaw)) : null;
-        const minimumRaw = usdtToBaseUnits(String(record.minimumDepositSnapshot));
+        const minimumRaw = usdtMinimumToBaseUnits(record.minimumDepositSnapshot);
         const expectedSource = normalizeTonAddress(record.walletAddressSnapshot);
         const actualSource = normalizeTonAddress(verification.sourceAddress);
         const actualMaster = normalizeTonAddress(verification.jettonMaster);

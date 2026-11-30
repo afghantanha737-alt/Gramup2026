@@ -11,6 +11,7 @@ const User = require('../models/User');
 const Settings = require('../models/Settings');
 const { normalizeTonAddress, amountToNanoGram, verifyNativeGramTransfer, findIncomingNativeGramTransferByReference } = require('../utils/tonNativeDepositVerify');
 const { usdtToBaseUnits, findUsdtTransfer, messageHashFromBoc } = require('../utils/tonUsdt');
+const { usdtMinimumToBaseUnits, gramMinimumToNanoGram } = require('../utils/tonAmountThresholds');
 const { bot, notifyUser, activeTelegramUserFilter, filterActiveTelegramRecipients, broadcastToActiveUsers, buildBroadcastButtonsReplyMarkup, sanitizeTelegramHtml } = require('../utils/bot');
 const { botText } = require('../utils/botMessages');
 const { postWithdrawalPaid } = require('../utils/payoutChannel');
@@ -1124,8 +1125,12 @@ router.post('/deposits/:id/approve', async (req, res) => {
   if (verification.status !== 'verified') {
     return res.status(400).json({ success: false, code: verification.code || 'DEPOSIT_NOT_VERIFIED', message: 'تراکنش واقعی و نهایی برای این Reference پیدا نشد؛ Deposit تأیید نشد.' });
   }
-  const minimumRaw = deposit.token === 'GRAM' ? BigInt(Math.round(Number(deposit.minimumDepositSnapshot) * 1e9)) : usdtToBaseUnits(String(deposit.minimumDepositSnapshot));
-  if (minimumRaw == null || BigInt(verification.amountRaw) < minimumRaw) {
+  const minimumRaw = deposit.token === 'GRAM' ? gramMinimumToNanoGram(deposit.minimumDepositSnapshot) : usdtMinimumToBaseUnits(deposit.minimumDepositSnapshot);
+  const verifiedAmountRaw = BigInt(String(verification.amountRaw));
+  if (verifiedAmountRaw <= 0n) {
+    return res.status(400).json({ success: false, code: 'INVALID_AMOUNT', message: 'مبلغ تراکنش باید بیشتر از صفر باشد.' });
+  }
+  if (minimumRaw == null || verifiedAmountRaw < minimumRaw) {
     return res.status(400).json({ success: false, code: 'DEPOSIT_BELOW_MINIMUM', message: 'مبلغ تراکنش از حداقل Deposit کمتر است.' });
   }
   if (deposit.walletAddressSnapshot && normalizeTonAddress(deposit.walletAddressSnapshot) !== verification.sourceAddress) {
@@ -2533,6 +2538,8 @@ router.put('/settings', async (req, res) => {
   const rules = {
     rate: v => v > 0,
     minWithdrawPoints: v => v >= 0,
+    minimumWithdrawalUsdt: v => v >= 0,
+    minimumWithdrawalGram: v => v >= 0,
     dailyCheckInPoints: v => v >= 0,
     streakBonusPoints: v => v >= 0,
     usdtUsdPrice: v => v >= 0,
@@ -2556,6 +2563,13 @@ router.put('/settings', async (req, res) => {
       return res.status(400).json({ success: false, message: `مقدار «${key}» نامعتبر است.` });
     }
     changes[key] = value;
+  }
+
+  if (Object.prototype.hasOwnProperty.call(body, 'minimumWithdrawalUsdt') && usdtMinimumToBaseUnits(body.minimumWithdrawalUsdt) === null) {
+    return res.status(400).json({ success: false, message: 'حداقل برداشت USDT باید صفر یا تا حداکثر ۶ رقم اعشار باشد.' });
+  }
+  if (Object.prototype.hasOwnProperty.call(body, 'minimumWithdrawalGram') && gramMinimumToNanoGram(body.minimumWithdrawalGram) === null) {
+    return res.status(400).json({ success: false, message: 'حداقل برداشت GRAM باید صفر یا تا حداکثر ۹ رقم اعشار باشد.' });
   }
 
   if (Object.prototype.hasOwnProperty.call(body, 'adMarketplaceEnabled')) {
@@ -2666,15 +2680,15 @@ router.put('/settings', async (req, res) => {
   else if (changes.depositWalletAddress !== undefined) changes.depositWalletAddressUsdt = changes.depositWalletAddress;
   if (Object.prototype.hasOwnProperty.call(body, 'minimumDepositUsdt')) {
     const minimum = Number(body.minimumDepositUsdt);
-    if (usdtToBaseUnits(String(body.minimumDepositUsdt)) == null) {
-      return res.status(400).json({ success: false, message: 'حداقل Deposit باید مثبت و تا حداکثر ۶ رقم اعشار قابل نمایش در USDT باشد.' });
+    if (usdtMinimumToBaseUnits(body.minimumDepositUsdt) === null) {
+      return res.status(400).json({ success: false, message: 'حداقل Deposit باید صفر یا تا حداکثر ۶ رقم اعشار قابل نمایش در USDT باشد.' });
     }
     changes.minimumDepositUsdt = minimum;
   }
   if (Object.prototype.hasOwnProperty.call(body, 'minimumDepositGram')) {
     const minimum = Number(body.minimumDepositGram);
-    if (amountToNanoGram(body.minimumDepositGram) == null) {
-      return res.status(400).json({ success: false, message: 'حداقل Deposit باید مثبت و تا حداکثر ۹ رقم اعشار قابل نمایش در GRAM باشد.' });
+    if (gramMinimumToNanoGram(body.minimumDepositGram) === null) {
+      return res.status(400).json({ success: false, message: 'حداقل Deposit باید صفر یا تا حداکثر ۹ رقم اعشار قابل نمایش در GRAM باشد.' });
     }
     changes.minimumDepositGram = minimum;
   }
@@ -2689,7 +2703,7 @@ router.put('/settings', async (req, res) => {
   const finalDepositNetwork = changes.depositNetwork !== undefined ? changes.depositNetwork : (settings.depositNetwork || 'TON_MAINNET');
   if (finalDepositEnabled) {
     if (!normalizeTonAddress(finalDepositWalletUsdt) || !normalizeTonAddress(finalDepositWalletGram)
-      || usdtToBaseUnits(String(finalMinimumDepositUsdt)) == null || amountToNanoGram(finalMinimumDepositGram) == null
+      || usdtMinimumToBaseUnits(finalMinimumDepositUsdt) === null || gramMinimumToNanoGram(finalMinimumDepositGram) === null
       || finalDepositNetwork !== 'TON_MAINNET') {
       return res.status(400).json({
         success: false,

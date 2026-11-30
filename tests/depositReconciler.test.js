@@ -111,6 +111,29 @@ async function run() {
   assert.equal(credits[0].verification.txHash, canonicalTxHash);
   assert.equal(credits[0].actor, 'system: USDT deposit reconciler');
 
+  const zeroMinimumRecord = deposit({ _id: 'deposit-zero-minimum', minimumDepositSnapshot: 0 });
+  const zeroMinimumCredits = [];
+  const zeroMinimumWorker = createDepositReconciler({
+    DepositModel: fakeModel([zeroMinimumRecord]),
+    verifyTransfer: async () => validVerification(),
+    creditDeposit: async input => { zeroMinimumCredits.push(input); return { alreadyConfirmed: false }; },
+    logger: { warn() {} }
+  });
+  const zeroMinimumResult = await zeroMinimumWorker(initialTime);
+  assert.equal(zeroMinimumResult.confirmed, 1, 'a positive signed transfer is accepted when the saved minimum is zero');
+  assert.equal(zeroMinimumCredits.length, 1);
+
+  const zeroValueRecord = deposit({ _id: 'deposit-zero-transfer', minimumDepositSnapshot: 0 });
+  const zeroValueWorker = createDepositReconciler({
+    DepositModel: fakeModel([zeroValueRecord]),
+    verifyTransfer: async () => validVerification({ amountRaw: '0', amount: 0 }),
+    creditDeposit: async () => { throw new Error('zero transfer must never be credited'); },
+    logger: { warn() {} }
+  });
+  const zeroValueResult = await zeroValueWorker(initialTime);
+  assert.equal(zeroValueResult.mismatches, 1, 'a zero-value transfer remains invalid when the minimum is zero');
+  assert.equal(zeroValueRecord.verificationNote, 'INVALID_VERIFIED_USDT_TRANSFER');
+
   const transientRecord = deposit({ _id: 'deposit-transient' });
   const retryCredits = [];
   let providerCalls = 0;
@@ -238,7 +261,7 @@ async function run() {
   assert.equal(recentResult.scanned, 0, 'recently attempted deposits are throttled');
   assert.equal(recentCalls, 0);
 
-  console.log('PASS — BOC-only hash lookup, bounded provider retry, mismatch slot release, and concurrent fail-closed reconciliation');
+  console.log('PASS — zero minima accept only positive reconciled transfers; BOC lookup, retry, mismatch, and concurrency protections remain intact');
 }
 
 run().catch(error => {

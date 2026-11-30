@@ -67,6 +67,7 @@ const {
   createUsdtReference,
   messageHashFromBoc
 } = require('../utils/tonUsdt');
+const { usdtMinimumToBaseUnits, gramMinimumToNanoGram } = require('../utils/tonAmountThresholds');
 const { claimDepositVerificationAttempt, persistSubmittedDepositProof } = require('../utils/depositProof');
 const { comment } = require('@ton/ton');
 const { getLiveRates } = require('./stonFi');
@@ -241,6 +242,12 @@ const ASSET_CONFIG = Object.freeze({
   GRAM: { token: 'GRAM', currency: 'gram', assetType: 'native_gram', balanceField: 'gramBalance', minWithdrawal: 0.1 },
   USDT: { token: 'USDT', currency: 'usdt', assetType: 'jetton_usdt', balanceField: 'usdtBalance', minWithdrawal: 1 }
 });
+function configuredWithdrawalMinimum(settings, asset) {
+  const key = asset.token === 'GRAM' ? 'minimumWithdrawalGram' : 'minimumWithdrawalUsdt';
+  const value = settings?.[key];
+  const raw = asset.token === 'GRAM' ? gramMinimumToNanoGram(value) : usdtMinimumToBaseUnits(value);
+  return raw === null ? asset.minWithdrawal : Number(value);
+}
 function assetConfig(value, fallback = 'USDT') {
   return ASSET_CONFIG[String(value || fallback).trim().toUpperCase()] || null;
 }
@@ -340,8 +347,8 @@ function getDepositSettingsStatus(settings) {
   const minimumDepositUsdt = Number(settings?.minimumDepositUsdt);
   const minimumDepositGram = Number(settings?.minimumDepositGram ?? 0.1);
   const networkReady = settings?.depositEnabled === true && settings?.depositNetwork === 'TON_MAINNET';
-  const readyUsdt = networkReady && normalizeTonAddress(depositWalletAddressUsdt) && usdtToBaseUnits(minimumDepositUsdt) != null;
-  const readyGram = networkReady && normalizeTonAddress(depositWalletAddressGram) && amountToNanoGram(minimumDepositGram) != null;
+  const readyUsdt = Boolean(networkReady && normalizeTonAddress(depositWalletAddressUsdt) && usdtMinimumToBaseUnits(minimumDepositUsdt) !== null);
+  const readyGram = Boolean(networkReady && normalizeTonAddress(depositWalletAddressGram) && gramMinimumToNanoGram(minimumDepositGram) !== null);
   const byAsset = {
     USDT: { ready: Boolean(readyUsdt), depositWalletAddress: depositWalletAddressUsdt, minimum: minimumDepositUsdt },
     GRAM: { ready: Boolean(readyGram), depositWalletAddress: depositWalletAddressGram, minimum: minimumDepositGram }
@@ -452,14 +459,15 @@ router.get('/me', auth, async (req, res) => {
   const dailyCheckinCycleDay = cycleDayForStreak(nextStreak);
   const dailyCheckinRewardAmount = dailyCheckinReward(nextStreak);
   const fixedRate = 1 / UP_PER_USDT;
-  const minWithdrawUsdt = ASSET_CONFIG.USDT.minWithdrawal;
+  const minWithdrawUsdt = configuredWithdrawalMinimum(settings, ASSET_CONFIG.USDT);
+  const minWithdrawGram = configuredWithdrawalMinimum(settings, ASSET_CONFIG.GRAM);
 
   // مجموع UP که کاربر تا امروز «کسب» کرده (بدون احتساب تبدیل USDT→UP و اصلاح دستی ادمین)
   const totalEarnedPoints = earnedAgg.length ? earnedAgg[0].total : 0;
   const level = getLevel(totalEarnedPoints);
   const withdrawalProgress = minWithdrawUsdt > 0
     ? Math.min(100, Math.round((u.usdtBalance / minWithdrawUsdt) * 100))
-    : 0;
+    : (Number(u.usdtBalance) > 0 ? 100 : 0);
   const withdrawalRemainingUsdt = Math.max(0, round6(minWithdrawUsdt - u.usdtBalance));
 
   res.json({
@@ -485,6 +493,7 @@ router.get('/me', auth, async (req, res) => {
     totalCheckins: u.totalCheckins,
     firstName: u.firstName,
     minWithdrawUsdt,
+    minWithdrawGram,
     nextResetAt: nextResetTimestamp(),
     language: u.language
   });
@@ -684,10 +693,11 @@ router.post('/withdraw', auth, sensitiveRateLimit('withdraw'), async (req, res) 
   if (!connectedAddress || walletAddress !== connectedAddress) {
     return res.status(409).json({ success: false, message: 'آدرس برداشت باید با Wallet متصل‌شده یکسان باشد.', code: 'WALLET_ADDRESS_MISMATCH' });
   }
-  if (amount < asset.minWithdrawal) {
+  const minWithdrawal = configuredWithdrawalMinimum(settings, asset);
+  if (amount < minWithdrawal) {
     return res.status(400).json({
       success: false,
-      message: `حداقل مقدار برداشت ${asset.minWithdrawal} ${asset.token} است.`,
+      message: `حداقل مقدار برداشت ${minWithdrawal} ${asset.token} است.`,
       code: 'BELOW_MIN_WITHDRAW'
     });
   }
@@ -811,7 +821,7 @@ router.get('/deposit/config', auth, async (req, res) => {
     depositWalletAddress: config.readyUsdt ? config.depositWalletAddressUsdt : '',
     depositWalletAddressUsdt: config.readyUsdt ? config.depositWalletAddressUsdt : '',
     depositWalletAddressGram: config.readyGram ? config.depositWalletAddressGram : '',
-    minimumDepositUsdt: config.minimumDepositUsdt > 0 ? config.minimumDepositUsdt : null,
+    minimumDepositUsdt: config.minimumDepositUsdt,
     minimumDepositGram: config.minimumDepositGram
   });
 });
@@ -868,7 +878,7 @@ router.post('/deposits', auth, sensitiveRateLimit('general'), async (req, res) =
   if (requestedAmountRaw == null) {
     return res.status(400).json({ success: false, code: 'INVALID_AMOUNT', message: `مقدار ${asset.token} برای واریز معتبر نیست.` });
   }
-  const minimumRaw = asset.token === 'GRAM' ? amountToNanoGram(assetDeposit.minimum) : usdtToBaseUnits(String(assetDeposit.minimum));
+  const minimumRaw = asset.token === 'GRAM' ? gramMinimumToNanoGram(assetDeposit.minimum) : usdtMinimumToBaseUnits(assetDeposit.minimum);
   if (minimumRaw == null || requestedAmountRaw < minimumRaw) {
     return res.status(400).json({ success: false, code: 'DEPOSIT_BELOW_MINIMUM', message: `حداقل مبلغ واریز ${assetDeposit.minimum} ${asset.token} است.` });
   }
@@ -1066,8 +1076,11 @@ router.post('/deposits/:id/verify', auth, sensitiveRateLimit('general'), async (
     });
   }
 
-  const minimumRaw = asset.token === 'GRAM' ? amountToNanoGram(deposit.minimumDepositSnapshot) : usdtToBaseUnits(String(deposit.minimumDepositSnapshot));
+  const minimumRaw = asset.token === 'GRAM' ? gramMinimumToNanoGram(deposit.minimumDepositSnapshot) : usdtMinimumToBaseUnits(deposit.minimumDepositSnapshot);
   const actualRaw = BigInt(verification.amountRaw);
+  if (actualRaw <= 0n) {
+    return res.status(400).json({ success: false, code: 'INVALID_AMOUNT', message: `مبلغ تراکنش ${asset.token} باید بیشتر از صفر باشد؛ موجودی تغییر نکرد.` });
+  }
   if (minimumRaw == null) {
     return res.status(503).json({ success: false, code: 'INVALID_DEPOSIT_SETTINGS', message: `تنظیم حداقل Deposit ${asset.token} معتبر نیست؛ موجودی تغییر نکرد.` });
   }

@@ -62,7 +62,8 @@ const state = {
   dailyCheckinCycleDay: 1,
   dailyCheckinReward: 5,
   totalCheckins: 0,
-  minWithdrawUsdt: 0,
+  minWithdrawUsdt: 1,
+  minWithdrawGram: 0.1,
   nextResetAt: 0,
   referralCode: "",
   shareLink: "",
@@ -1226,7 +1227,10 @@ function applyCachedReadModel(entry) {
   state.dailyCheckinCycleDay = Math.min(7, Math.max(1, Number(profile.dailyCheckinCycleDay) || 1));
   state.dailyCheckinReward = Number(profile.dailyCheckinReward) || DAILY_CHECKIN_REWARDS[state.dailyCheckinCycleDay - 1];
   state.totalCheckins = Number(profile.totalCheckins) || 0;
-  state.minWithdrawUsdt = Number(profile.minWithdrawUsdt) || 0;
+  const cachedMinWithdrawUsdt = Number(profile.minWithdrawUsdt);
+  const cachedMinWithdrawGram = Number(profile.minWithdrawGram);
+  state.minWithdrawUsdt = Number.isFinite(cachedMinWithdrawUsdt) && cachedMinWithdrawUsdt >= 0 ? cachedMinWithdrawUsdt : 1;
+  state.minWithdrawGram = Number.isFinite(cachedMinWithdrawGram) && cachedMinWithdrawGram >= 0 ? cachedMinWithdrawGram : 0.1;
   state.nextResetAt = Number(profile.nextResetAt) || 0;
   state.totalEarnedPoints = Number(profile.totalEarnedPoints) || 0;
   state.level = profile.level || null;
@@ -1264,7 +1268,8 @@ function persistReadModelCache() {
     profile: {
       upBalance: state.points, points: state.points, gramBalance: state.gramBalance, usdtBalance: state.usdtBalance, rate: state.rate, gramRate: state.gramRate, streak: state.streak,
       canCheckIn: state.canCheckIn, dailyCheckinCycleDay: state.dailyCheckinCycleDay,
-      dailyCheckinReward: state.dailyCheckinReward, totalCheckins: state.totalCheckins, minWithdrawUsdt: state.minWithdrawUsdt,
+      dailyCheckinReward: state.dailyCheckinReward, totalCheckins: state.totalCheckins,
+      minWithdrawUsdt: state.minWithdrawUsdt, minWithdrawGram: state.minWithdrawGram,
       nextResetAt: state.nextResetAt, totalEarnedPoints: state.totalEarnedPoints, level: state.level,
       withdrawalProgress: state.withdrawalProgress, withdrawalRemainingUsdt: state.withdrawalRemainingUsdt,
       usdtUsdPrice: state.usdtUsdPrice, firstName: state.user?.first_name || ""
@@ -1348,7 +1353,10 @@ async function loadUserData({ force = false } = {}) {
   state.dailyCheckinCycleDay = Math.min(7, Math.max(1, Number(data?.dailyCheckinCycleDay) || 1));
   state.dailyCheckinReward = Number(data?.dailyCheckinReward) || DAILY_CHECKIN_REWARDS[state.dailyCheckinCycleDay - 1];
   state.totalCheckins = Number(data?.totalCheckins) || 0;
-  state.minWithdrawUsdt = Number(data?.minWithdrawUsdt) || 0;
+  const minWithdrawUsdt = Number(data?.minWithdrawUsdt);
+  const minWithdrawGram = Number(data?.minWithdrawGram);
+  state.minWithdrawUsdt = Number.isFinite(minWithdrawUsdt) && minWithdrawUsdt >= 0 ? minWithdrawUsdt : 1;
+  state.minWithdrawGram = Number.isFinite(minWithdrawGram) && minWithdrawGram >= 0 ? minWithdrawGram : 0.1;
   state.nextResetAt = Number(data?.nextResetAt) || 0;
   state.totalEarnedPoints = Number(data?.totalEarnedPoints) || 0;
   state.level = data?.level || null;
@@ -2445,7 +2453,8 @@ function withdrawalAssetBalance(info) {
   return Number.isFinite(value) ? value : 0;
 }
 function withdrawalMinimum(info) {
-  return info?.minimum ?? 0;
+  const configured = info?.token === "GRAM" ? Number(state.minWithdrawGram) : Number(state.minWithdrawUsdt);
+  return Number.isFinite(configured) && configured >= 0 ? configured : (info?.minimum ?? 0);
 }
 function updateWithdrawalAssetUI() {
   const info = withdrawalAssetInfo();
@@ -2453,9 +2462,15 @@ function updateWithdrawalAssetUI() {
   const selectedLabel = $("#withdrawSelectedAsset");
   const amountLabel = $("#withdrawAmountLabel");
   const amountInput = $("#withdrawPoints");
+  const minimumText = $("#withdrawMinimumText");
+  const minimum = withdrawalMinimum(info);
   if (selectedLabel) selectedLabel.textContent = t("withdraw_selected_asset", { asset: info.token });
   if (amountLabel) amountLabel.textContent = t("withdraw_amount_label", { asset: info.token });
-  if (amountInput) amountInput.step = `0.${"0".repeat(Math.max(info.decimals - 1, 0))}1`;
+  if (amountInput) {
+    amountInput.step = `0.${"0".repeat(Math.max(info.decimals - 1, 0))}1`;
+    amountInput.min = (1 / (10 ** info.decimals)).toString();
+  }
+  if (minimumText) minimumText.textContent = t("withdraw_min_note", { n: formatNumber(minimum, info.decimals), asset: info.token });
 }
 function showWithdraw() {
   if (!readModelActionAllowed()) return;
@@ -2567,6 +2582,11 @@ async function submitWithdraw() {
 
   if (!Number.isFinite(amount) || amount <= 0 || Number(amount.toFixed(info.decimals)) !== amount) {
     if (error) error.textContent = t("error_generic");
+    return;
+  }
+  const minimum = withdrawalMinimum(info);
+  if (amount < minimum) {
+    if (error) error.textContent = t("withdraw_min_note", { n: formatNumber(minimum, info.decimals), asset: info.token });
     return;
   }
   if (!window.gramupWallet?.isConnected() || !window.gramupWallet?.isProofVerified?.() || address.length < 6) {
@@ -3015,6 +3035,12 @@ function updateDepositAssetUI() {
     const { token, value } = depositMinimumForAsset(state.selectedDepositAsset);
     minimum.textContent = t("deposit_minimum", { amount: formatNumber(value, token === "GRAM" ? 9 : 6), token });
   }
+  const amount = $("#depositAmount");
+  if (amount) {
+    const decimals = state.selectedDepositAsset === "GRAM" ? 9 : 6;
+    amount.step = `0.${"0".repeat(decimals - 1)}1`;
+    amount.min = (1 / (10 ** decimals)).toString();
+  }
   const address = $("#depositWalletAddress");
   if (address) address.value = depositAddressForAsset(state.selectedDepositAsset);
 }
@@ -3114,7 +3140,7 @@ async function submitUsdtDeposit() {
     && ["pending", "verifying"].includes(currentDeposit.status)
     && (currentDeposit.status === "verifying" || currentDeposit.hasSubmittedBoc || savedBoc));
   const { token, value: minimum } = depositMinimumForAsset(state.selectedDepositAsset);
-  if (!retryExisting && (!Number.isFinite(amount) || amount < minimum)) {
+  if (!retryExisting && (!Number.isFinite(amount) || amount <= 0 || amount < minimum)) {
     setDepositActionMessage(t("deposit_invalid_amount_message", { amount: formatNumber(minimum, token === "GRAM" ? 9 : 6), token }), "error");
     return;
   }

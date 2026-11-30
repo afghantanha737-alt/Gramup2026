@@ -694,8 +694,14 @@
             <span id="reminderStatusBox">هنوز اجرا نشده.</span>
           </div>
         </div>
-        <label>حداقل پوینت برای برداشت</label>
-        <input id="setMinWithdraw" type="number">
+        <div style="border:1px solid var(--line);border-radius:14px;padding:12px;margin:14px 0;background:var(--surface2)">
+          <b>💸 حداقل برداشت هر دارایی</b>
+          <p class="small">حداقل USDT و GRAM مستقل است. مقدار ۰ یعنی برداشت هر مبلغ مثبت بدون کف حداقل مجاز است؛ خود مبلغ برداشت باید همچنان بیشتر از صفر باشد.</p>
+          <label>حداقل برداشت (USDT)</label>
+          <input id="setMinimumWithdrawalUsdt" type="number" min="0" step="0.000001" value="1">
+          <label>حداقل برداشت (GRAM)</label>
+          <input id="setMinimumWithdrawalGram" type="number" min="0" step="0.000000001" value="0.1">
+        </div>
         <label>پاداش ورود روزانه (پایه)</label>
         <input id="setDaily" type="number">
         <label>پاداش اضافه به ازای هر روز استریک</label>
@@ -746,13 +752,13 @@
           <input id="setDepositNetwork" value="TON Mainnet" readonly>
           <label>آدرس عمومی دریافت USDT (TON wallet owner)</label>
           <input id="setDepositWalletAddressUsdt" autocomplete="off" spellcheck="false" placeholder="آدرس معتبر TON">
-          <label>Minimum Deposit (USDT)</label>
-          <input id="setMinimumDepositUsdt" type="number" min="0.000000001" step="0.000000001" value="0.1">
+          <label>حداقل واریز (USDT)</label>
+          <input id="setMinimumDepositUsdt" type="number" min="0" step="0.000001" value="0.1">
           <label>آدرس عمومی دریافت GRAM (TON wallet owner)</label>
           <input id="setDepositWalletAddressGram" autocomplete="off" spellcheck="false" placeholder="آدرس معتبر TON">
-          <label>Minimum Deposit (GRAM)</label>
-          <input id="setMinimumDepositGram" type="number" min="0.000000001" step="0.000000001" value="0.1">
-          <p class="small" style="margin-bottom:0">برای روشن‌کردن، هر دو آدرس معتبر TON Mainnet و حداقل مبلغ معتبر لازم است.</p>
+          <label>حداقل واریز (GRAM)</label>
+          <input id="setMinimumDepositGram" type="number" min="0" step="0.000000001" value="0.1">
+          <p class="small" style="margin-bottom:0">مقدار ۰ یعنی هر مبلغ مثبت پذیرفته می‌شود. برای روشن‌کردن واریز، هر دو آدرس معتبر TON Mainnet لازم است.</p>
         </div>
         <button onclick="saveSettings()">ذخیره تنظیمات</button>
       </div>
@@ -2983,7 +2989,8 @@ async function loadSettings() {
     updateReminderPreview();
     updateReminderUtcHint();
     renderReminderStatus(s);
-    document.getElementById("setMinWithdraw").value = s.minWithdrawPoints ?? "";
+    document.getElementById("setMinimumWithdrawalUsdt").value = s.minimumWithdrawalUsdt ?? 1;
+    document.getElementById("setMinimumWithdrawalGram").value = s.minimumWithdrawalGram ?? 0.1;
     document.getElementById("setDaily").value = s.dailyCheckInPoints ?? "";
     document.getElementById("setStreakBonus").value = s.streakBonusPoints ?? "";
     document.getElementById("setReferralInitialReward").value = s.referralInitialRewardPoints ?? 10;
@@ -3024,6 +3031,11 @@ function updateAdPricingPreview() {
 }
 
 async function saveSettings() {
+  const minimumFieldIds = ["setMinimumWithdrawalUsdt", "setMinimumWithdrawalGram", "setMinimumDepositUsdt", "setMinimumDepositGram"];
+  if (minimumFieldIds.some(id => !document.getElementById(id).value.trim())) {
+    showMsg("مقدار هر چهار حداقل را وارد کنید؛ برای بدون حداقل عدد ۰ را بنویسید.", "error");
+    return;
+  }
   const body = {
     rate: Number(document.getElementById("setRate").value),
     usdtUsdPrice: Number(document.getElementById("setUsdtUsd").value) || 0,
@@ -3033,7 +3045,8 @@ async function saveSettings() {
     dailyReminderLocalMinute: Number(document.getElementById("setReminderLocalMinute").value) || 0,
     dailyReminderAudience: document.getElementById("setReminderAudience").value,
     dailyReminderMessage: document.getElementById("setReminderMessage").value.trim(),
-    minWithdrawPoints: Number(document.getElementById("setMinWithdraw").value),
+    minimumWithdrawalUsdt: Number(document.getElementById("setMinimumWithdrawalUsdt").value),
+    minimumWithdrawalGram: Number(document.getElementById("setMinimumWithdrawalGram").value),
     dailyCheckInPoints: Number(document.getElementById("setDaily").value),
     streakBonusPoints: Number(document.getElementById("setStreakBonus").value),
     weeklyLeaderboardEnabled: document.getElementById("setWeeklyLeaderboardEnabled").checked,
