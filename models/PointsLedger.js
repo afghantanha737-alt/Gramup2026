@@ -35,6 +35,7 @@ const pointsLedgerSchema = new mongoose.Schema(
         'vip_daily_principal', // پرداخت روزانه اصل سرمایه از Reserve VIP
         'vip_daily_reward', // پاداش روزانه‌ی دوره VIP
         'vip_principal_return', // بازگشت اصل پوینت پس از پایان دوره VIP
+        'team_boost_claim', // پرداخت مستقل Team Boost Miner
         'admin_adjust',     // اصلاح دستی توسط ادمین (مثلاً بازگشت وجه بعد از رد برداشت)
         'ad_order_payment', // کسر USDT بابت رزرو کمپین تبلیغاتی
         'ad_order_refund'   // بازگشت USDT کمپین ردشده یا لغوشده

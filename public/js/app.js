@@ -112,6 +112,10 @@ const state = {
   vipMining: null,
   vipMiningLoading: false,
   vipMiningError: "",
+  teamBoost: null,
+  teamBoostLoading: false,
+  teamBoostBusy: false,
+  teamBoostError: "",
   mining: null,
   miningLoading: false,
   miningError: "",
@@ -4450,6 +4454,56 @@ async function loadVipMiningStatus({ force = false } = {}) {
   return sharedRequest;
 }
 
+async function loadTeamBoostStatus() {
+  state.teamBoostLoading = true;
+  state.teamBoostError = "";
+  try {
+    const data = await api("/api/team-boost/status");
+    state.teamBoost = data?.teamBoost || null;
+    return true;
+  } catch (error) {
+    state.teamBoostError = translateServerMessage(error.code, error.message) || t("team_boost_error", {}, "Team Boost Miner status unavailable.");
+    return false;
+  } finally {
+    state.teamBoostLoading = false;
+  }
+}
+
+async function activateTeamBoost() {
+  if (state.teamBoostBusy || !state.teamBoost?.availableActivations) return;
+  state.teamBoostBusy = true;
+  try {
+    await api("/api/team-boost/activate", { method: "POST", body: { count: state.teamBoost.availableActivations } });
+    await loadTeamBoostStatus();
+  } catch (error) {
+    state.teamBoostError = translateServerMessage(error.code, error.message) || error.message || t("team_boost_error");
+  } finally {
+    state.teamBoostBusy = false;
+    if (isVipMiningHubVisible()) { const content = $("#content"); if (content) content.innerHTML = renderProfileVip(); }
+  }
+}
+window.activateTeamBoost = activateTeamBoost;
+
+async function claimTeamBoost() {
+  if (state.teamBoostBusy) return;
+  state.teamBoostBusy = true;
+  try {
+    await api("/api/team-boost/claim", { method: "POST", body: {} });
+    await Promise.all([loadTeamBoostStatus(), loadUserData({ force: true })]);
+  } catch (error) {
+    state.teamBoostError = translateServerMessage(error.code, error.message) || error.message || t("team_boost_error");
+  } finally {
+    state.teamBoostBusy = false;
+    if (isVipMiningHubVisible()) { const content = $("#content"); if (content) content.innerHTML = renderProfileVip(); }
+  }
+}
+window.claimTeamBoost = claimTeamBoost;
+
+function formatTeamBoostCountdown(seconds) {
+  const total = Math.max(0, Math.floor(Number(seconds) || 0));
+  return `${Math.floor(total / 86400)}d ${String(Math.floor((total % 86400) / 3600)).padStart(2, "0")}h ${String(Math.floor((total % 3600) / 60)).padStart(2, "0")}m`;
+}
+
 function vipMiningLiveValues(nowMs = Date.now() + Number(state.vipServerOffsetMs || 0)) {
   const mining = state.vipMining || {};
   const cycle = mining.cycle || {};
@@ -4750,6 +4804,25 @@ function renderVipExpiredPlans(subscriptions = []) {
   </section>`;
 }
 
+function renderTeamBoostCard() {
+  const data = state.teamBoost;
+  if (!data) return `<section class="teamBoostCard"><h3>${t("team_boost_title", {}, "Team Boost Miner")}</h3><p>${escapeHTML(state.teamBoostLoading ? t("team_boost_loading", {}, "Loading…") : state.teamBoostError || t("team_boost_unavailable", {}, "Unavailable"))}</p></section>`;
+  const instances = Array.isArray(data.instances) ? data.instances : [];
+  const active = instances.filter(item => item.status === "active");
+  const ready = active.reduce((sum, item) => sum + (Number(item.accruedTokens) || 0), 0);
+  const row = data.qualifications?.find(item => !item.isQualified) || data.qualifications?.[0];
+  const checks = row ? [row.channelJoined, row.completedTasksCount >= 2, row.freeMinerActivatedCount >= 1, row.claimedCount >= 1, row.activeDaysCount >= 3] : [];
+  const labels = ["team_boost_check_channel", "team_boost_check_tasks", "team_boost_check_free", "team_boost_check_claim", "team_boost_check_days"];
+  return `<section class="teamBoostCard" aria-label="${escapeHTML(t("team_boost_title", {}, "Team Boost Miner"))}">
+    <div class="teamBoostHeader"><div><span class="teamBoostKicker">TEAM BOOST</span><h3>${t("team_boost_title", {}, "Team Boost Miner")}</h3></div><strong>+30 UP/day</strong></div>
+    <p class="teamBoostSub">${t("team_boost_subtitle", {}, "Qualify 10 successful referrals to activate a 10-day miner.")}</p>
+    <div class="teamBoostProgress"><span>${t("team_boost_progress", { x: data.progressToNext || 0, n: data.progressTotal || 10 }, `${data.progressToNext || 0}/${data.progressTotal || 10} qualified referrals`)}</span><b>${data.availableActivations || 0} ${t("team_boost_ready", {}, "ready")}</b></div>
+    ${row ? `<div class="teamBoostChecks">${checks.map((ok, index) => `<span class="${ok ? "isDone" : ""}">${ok ? "✓" : "○"} ${t(labels[index], {}, ["Official channel", "2 active tasks", "Free Miner", "Mining claim", "3 active days"][index])}</span>`).join("")}</div>` : ""}
+    <div class="teamBoostInstances">${active.length ? active.map(item => `<div><span>#${escapeHTML(String(item.id).slice(-6))}</span><b>${formatNumber(item.accruedTokens || 0, 6)} / 300 UP</b><small>${formatTeamBoostCountdown(item.remainingSeconds)}</small></div>`).join("") : `<p>${t("team_boost_no_instances", {}, "No active Team Boost miners yet.")}</p>`}</div>
+    <div class="teamBoostActions">${data.availableActivations ? `<button type="button" class="teamBoostButton" onclick="activateTeamBoost()" ${state.teamBoostBusy ? "disabled" : ""}>${t("team_boost_activate", {}, "Activate miner")}</button>` : ""}${ready > 0 ? `<button type="button" class="teamBoostButton teamBoostButton--claim" onclick="claimTeamBoost()" ${state.teamBoostBusy ? "disabled" : ""}>${t("team_boost_claim", {}, "Collect")} ${formatNumber(ready, 6)} UP</button>` : ""}</div>
+  </section>`;
+}
+
 function renderProfileVip() {
   const plans = state.vipPlans || [];
   const subscriptions = state.vipSubscriptions || [];
@@ -4842,6 +4915,7 @@ function renderProfileVip() {
     </style>
     <div class="vipRedesign">
     ${renderVipMiningConsole()}
+    ${renderTeamBoostCard()}
     ${vipCatalogMarkup}
     ${renderVipExpiredPlans(subscriptions)}
     </div>
@@ -5025,11 +5099,12 @@ async function renderProfile() {
     await loadHistory(true);
     if (!isCurrentProfileRender()) return;
   }
-  if (profileView === "vip" && ((!state.vipDataLoaded && !state.vipLoading) || (!state.vipMining && !state.vipMiningLoading))) {
+  if (profileView === "vip" && ((!state.vipDataLoaded && !state.vipLoading) || (!state.vipMining && !state.vipMiningLoading) || (!state.teamBoost && !state.teamBoostLoading))) {
     content.innerHTML = `<div class="loading" style="height:300px"></div>`;
     await Promise.all([
       !state.vipDataLoaded && !state.vipLoading ? loadVipPlans() : Promise.resolve(true),
-      !state.vipMining && !state.vipMiningLoading ? loadVipMiningStatus() : Promise.resolve(true)
+      !state.vipMining && !state.vipMiningLoading ? loadVipMiningStatus() : Promise.resolve(true),
+      !state.teamBoost && !state.teamBoostLoading ? loadTeamBoostStatus() : Promise.resolve(true)
     ]);
     if (!isCurrentProfileRender()) return;
   }
@@ -5366,7 +5441,8 @@ async function renderVipTab() {
     $("#content").innerHTML = `<div class="loading" style="height:300px"></div>`;
     await Promise.all([
       !state.vipDataLoaded && !state.vipLoading ? loadVipPlans() : Promise.resolve(true),
-      !state.vipMining && !state.vipMiningLoading ? loadVipMiningStatus() : Promise.resolve(true)
+      !state.vipMining && !state.vipMiningLoading ? loadVipMiningStatus() : Promise.resolve(true),
+      !state.teamBoost && !state.teamBoostLoading ? loadTeamBoostStatus() : Promise.resolve(true)
     ]);
   }
   if (renderRequestId !== navigationSequence || state.activeTab !== "vip") return;

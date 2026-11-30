@@ -151,6 +151,7 @@ app.use('/api/referral', require('./routes/referral'));
 app.use('/api/squads', require('./routes/squads'));
 app.use('/api/leaderboard', require('./routes/leaderboard'));
 app.use('/api/mining', require('./routes/mining'));
+app.use('/api/team-boost', require('./routes/teamBoost'));
 app.use('/api/mobile-auth', require('./routes/mobileAuth'));
 app.use('/api/admin', require('./routes/admin'));
 app.use('/api/admin/ad-orders', require('./routes/adOrdersAdmin'));

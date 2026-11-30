@@ -76,7 +76,12 @@ const settingsSchema = new mongoose.Schema(
     adMinUsers: { type: Number, default: 50, min: 1 },
     adMaxUsers: { type: Number, default: 50000, min: 1 },
     adCampaignMinBudgetUsdt: { type: Number, default: 0.1, min: 0 },
-    adCampaignMaxBudgetUsdt: { type: Number, default: 100000, min: 0 }
+    adCampaignMaxBudgetUsdt: { type: Number, default: 100000, min: 0 },
+    teamBoostEnabled: { type: Boolean, default: false },
+    teamBoostRolloutActivatedAt: { type: Date, default: null },
+    teamBoostDailyRate: { type: Number, default: 30, min: 30, max: 30 },
+    teamBoostDurationDays: { type: Number, default: 10, min: 10, max: 10 },
+    teamBoostReferralsPerInstance: { type: Number, default: 10, min: 10, max: 10 }
   },
   { timestamps: true }
 );
