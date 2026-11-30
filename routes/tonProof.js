@@ -8,6 +8,7 @@ const { sensitiveRateLimit } = require('../utils/apiSecurity');
 const User = require('../models/User');
 const TonProofChallenge = require('../models/TonProofChallenge');
 const { createProofPayload, verifyTonProof, SUPPORTED_NETWORK, PROOF_MAX_AGE_SEC } = require('../utils/tonProof');
+const { refreshQualification } = require('../utils/teamBoost');
 
 const auth = withMembership(requireUnifiedAuth(process.env.BOT_TOKEN));
 
@@ -99,6 +100,7 @@ router.post('/verify', auth, sensitiveRateLimit('wallet_proof', { ipMaxRequests:
     } },
     { new: true }
   );
+  refreshQualification(req.dbUser._id).catch(error => console.warn('Team Boost wallet proof update failed:', error.message || error));
   res.json({ success: true, verified: true, wallet: publicWallet(updated) });
 });
 

@@ -4811,8 +4811,8 @@ function renderTeamBoostCard() {
   const active = instances.filter(item => item.status === "active");
   const ready = active.reduce((sum, item) => sum + (Number(item.accruedTokens) || 0), 0);
   const row = data.qualifications?.find(item => !item.isQualified) || data.qualifications?.[0];
-  const checks = row ? [row.channelJoined, row.completedTasksCount >= 2, row.freeMinerActivatedCount >= 1, row.claimedCount >= 1, row.activeDaysCount >= 3] : [];
-  const labels = ["team_boost_check_channel", "team_boost_check_tasks", "team_boost_check_free", "team_boost_check_claim", "team_boost_check_days"];
+  const checks = row ? [row.channelJoined, row.walletConnected, row.freeMinerActivatedCount >= 1 && row.claimedCount >= 1] : [];
+  const labels = ["team_boost_check_channel", "team_boost_check_wallet", "team_boost_check_free_claim"];
   return `<section class="teamBoostCard" aria-label="${escapeHTML(t("team_boost_title", {}, "Team Boost Miner"))}">
     <div class="teamBoostHeader"><div><span class="teamBoostKicker">TEAM BOOST</span><h3>${t("team_boost_title", {}, "Team Boost Miner")}</h3></div><strong>+30 UP/day</strong></div>
     <p class="teamBoostSub">${t("team_boost_subtitle", {}, "Qualify 10 successful referrals to activate a 10-day miner.")}</p>

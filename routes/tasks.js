@@ -20,7 +20,6 @@ const { withMongoTransaction } = require('../utils/mongoTransaction');
 const { BIO_LINK_TASK_KIND, BIO_LINK_REWARD, BIO_LINK_COOLDOWN_MS, bioContainsAllowedLink, normalizeTelegramUsername, nextBioClaimAt } = require('../utils/bioLinkTask');
 const { taskCapacityFilter } = require('../utils/taskCapacity');
 const { evaluateReferralEligibility, REFERRAL_MIN_TASKS, REFERRAL_MIN_ACTIVE_DAYS, REFERRAL_WAIT_DAYS } = require('../utils/referralEligibility');
-const { recordActivityDay, refreshQualification } = require('../utils/teamBoost');
 const { SCREENSHOT_MIME_TYPES, isValidScreenshot } = require('../utils/screenshotValidation');
 const {
   buildRecurringTaskSourceId,
@@ -684,8 +683,6 @@ router.post('/:id/claim', auth, sensitiveRateLimit('claim'), async (req, res) =>
     maybeAwardReferralBonus(u._id).catch(error =>
       console.error('Referral bonus check failed:', error)
     );
-    recordActivityDay(u._id, { source: 'task_claim' }).then(() => refreshQualification(u._id)).catch(error => console.warn('Team Boost qualification update failed:', error.message || error));
-
     res.json({
       success: true,
       joined: true,

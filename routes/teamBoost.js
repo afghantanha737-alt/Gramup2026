@@ -30,7 +30,7 @@ router.post('/qualify/check', auth, async (req, res) => {
     return res.status(membershipResult.unavailable ? 503 : 403).json({ success: false, code: membershipResult.unavailable ? 'MEMBERSHIP_UNAVAILABLE' : 'CHANNEL_NOT_JOINED', membership: membershipResult, message: membershipResult.unavailable ? 'بررسی عضویت کانال فعلاً در دسترس نیست.' : 'ابتدا در کانال رسمی عضو شوید.' });
   }
   const qualification = await refreshQualification(req.dbUser._id, { settings, channelJoined: true, channelCheckedAt: new Date(), now: new Date() });
-  return res.json({ success: true, qualified: Boolean(qualification?.isQualified), qualification: qualification ? { isQualified: qualification.isQualified, completedTasksCount: qualification.completedTasksCount, freeMinerActivatedCount: qualification.freeMinerActivatedCount, claimedCount: qualification.claimedCount, activeDaysCount: qualification.activeDaysCount } : null, teamBoost: await getStatus(req.dbUser._id, { settings }) });
+  return res.json({ success: true, qualified: Boolean(qualification?.isQualified), qualification: qualification ? { isQualified: qualification.isQualified, channelJoined: Boolean(qualification.channelJoined), walletConnected: Boolean(qualification.walletConnected), freeMinerActivatedCount: qualification.freeMinerActivatedCount, claimedCount: qualification.claimedCount } : null, teamBoost: await getStatus(req.dbUser._id, { settings }) });
 });
 
 router.post('/activate', auth, async (req, res) => {

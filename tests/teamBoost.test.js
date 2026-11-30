@@ -28,6 +28,12 @@ const afterPartial = { ...miner, lastClaimedAt: new Date('2026-03-02T00:00:00.00
 assert.strictEqual(accruedForInstance(afterPartial, new Date('2026-03-03T00:00:00.000Z')), 30);
 
 const route = fs.readFileSync(require.resolve('../routes/teamBoost'), 'utf8');
+const service = fs.readFileSync(require.resolve('../utils/teamBoost'), 'utf8');
+assert.ok(service.includes("'connectedWallet.address'"));
+assert.ok(service.includes("'connectedWallet.network': '-239'"));
+assert.ok(service.includes('checklist.walletConnected'));
+assert.ok(!service.includes("require('../models/TaskCompletion')"));
+assert.ok(!service.includes('activeDaysCount >= 3'));
 assert.ok(route.includes('claimVersion: instance.claimVersion'));
 assert.ok(route.includes('lastClaimedAt: instance.lastClaimedAt || null'));
 assert.ok(route.includes('type: \'team_boost_claim\''));

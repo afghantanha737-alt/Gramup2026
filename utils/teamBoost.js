@@ -4,11 +4,9 @@ const crypto = require('crypto');
 const User = require('../models/User');
 const Settings = require('../models/Settings');
 const ReferralRelationship = require('../models/ReferralRelationship');
-const TaskCompletion = require('../models/TaskCompletion');
 const VipSubscription = require('../models/VipSubscription');
 const PointsLedger = require('../models/PointsLedger');
 const TeamBoostQualification = require('../models/TeamBoostQualification');
-const TeamBoostActivityDay = require('../models/TeamBoostActivityDay');
 
 const DEFAULTS = Object.freeze({ dailyRate: 30, durationDays: 10, referralsPerInstance: 10 });
 const DAY_MS = 86400000;
@@ -41,35 +39,17 @@ function eligibleRelationship(relationship, config) {
   return config.enabled && Number.isFinite(created) && Number.isFinite(rollout) && created >= rollout;
 }
 
-async function recordActivityDay(userId, options = {}) {
-  const dayKey = utcDayKey(options.now || new Date());
-  if (!dayKey) return null;
-  try {
-    return await TeamBoostActivityDay.findOneAndUpdate(
-      { userId, dayKey },
-      { $setOnInsert: { userId, dayKey, source: String(options.source || 'activity') } },
-      { upsert: true, new: true, setDefaultsOnInsert: true, session: options.session }
-    );
-  } catch (error) {
-    if (error?.code === 11000) return TeamBoostActivityDay.findOne({ userId, dayKey }).session(options.session || null);
-    throw error;
-  }
-}
-
 async function checklistFor(userId, options = {}) {
   const session = options.session;
-  const [taskCount, freeMiner, claimCount, activityDays] = await Promise.all([
-    TaskCompletion.countDocuments({ user: userId, status: 'approved' }).session(session || null),
+  const [walletConnected, freeMiner, claimCount] = await Promise.all([
+    User.exists({ _id: userId, 'connectedWallet.address': { $nin: ['', null] }, 'connectedWallet.network': '-239' }).session(session || null),
     VipSubscription.exists({ user: userId, planNumber: 0 }).session(session || null),
-    PointsLedger.exists({ user: userId, currency: 'points', type: 'mining_claim', amount: { $gt: 0 } }).session(session || null),
-    TeamBoostActivityDay.find({ userId }).select('dayKey').session(session || null).lean()
+    PointsLedger.exists({ user: userId, currency: 'points', type: 'mining_claim', amount: { $gt: 0 } }).session(session || null)
   ]);
   return {
-    completedTasksCount: Number(taskCount) || 0,
+    walletConnected: Boolean(walletConnected),
     freeMinerActivatedCount: freeMiner ? 1 : 0,
-    claimedCount: claimCount ? 1 : 0,
-    activeDays: activityDays.map(row => row.dayKey).filter(Boolean).sort(),
-    activeDaysCount: activityDays.length
+    claimedCount: claimCount ? 1 : 0
   };
 }
 
@@ -82,8 +62,9 @@ async function refreshQualification(referredUserId, options = {}) {
   const checklist = await checklistFor(referredUserId, options);
   const existing = await TeamBoostQualification.findOne({ referredUserId }).session(session || null);
   const channelJoined = options.channelJoined === true ? true : Boolean(existing?.channelJoined);
-  const qualifies = channelJoined && checklist.completedTasksCount >= 2
-    && checklist.freeMinerActivatedCount >= 1 && checklist.claimedCount >= 1 && checklist.activeDaysCount >= 3;
+  const qualifies = channelJoined && checklist.walletConnected
+    && checklist.freeMinerActivatedCount >= 1 && checklist.claimedCount >= 1;
+  const preserveRedeemedQualification = Boolean(existing?.isQualified && existing?.redeemedForTeamBoost);
   const update = {
     $set: {
       referrerId: relationship.referrerId,
@@ -92,17 +73,15 @@ async function refreshQualification(referredUserId, options = {}) {
       referralCreatedAt: relationship.createdAt,
       rolloutActivatedAt: config.rolloutActivatedAt,
       channelJoined,
+      walletConnected: checklist.walletConnected,
       ...(options.channelCheckedAt ? { channelCheckedAt: options.channelCheckedAt } : {}),
-      completedTasksCount: checklist.completedTasksCount,
       freeMinerActivatedCount: checklist.freeMinerActivatedCount,
-      claimedCount: checklist.claimedCount,
-      activeDays: checklist.activeDays,
-      activeDaysCount: checklist.activeDaysCount
+      claimedCount: checklist.claimedCount
     },
     $setOnInsert: { isQualified: false, redeemedForTeamBoost: false }
   };
+  update.$set.isQualified = qualifies || preserveRedeemedQualification;
   if (qualifies && !existing?.isQualified) {
-    update.$set.isQualified = true;
     update.$set.qualifiedAt = options.now || new Date();
   }
   const result = await TeamBoostQualification.findOneAndUpdate(
@@ -150,9 +129,9 @@ async function getStatus(userId, options = {}) {
     progressTotal: config.referralsPerInstance,
     qualifications: qualifications.map(row => ({
       id: String(row._id), isQualified: Boolean(row.isQualified), redeemedForTeamBoost: Boolean(row.redeemedForTeamBoost),
-      channelJoined: Boolean(row.channelJoined), completedTasksCount: Number(row.completedTasksCount) || 0,
+      channelJoined: Boolean(row.channelJoined), walletConnected: Boolean(row.walletConnected),
       freeMinerActivatedCount: Number(row.freeMinerActivatedCount) || 0, claimedCount: Number(row.claimedCount) || 0,
-      activeDaysCount: Number(row.activeDaysCount) || 0, qualifiedAt: row.qualifiedAt || null
+      qualifiedAt: row.qualifiedAt || null
     })),
     instances: instances.map(instance => publicInstance(instance, now)),
     serverNow: now.toISOString()
@@ -178,4 +157,4 @@ function publicInstance(instance, now = new Date()) {
 
 function newBatchId(userId) { return `team-boost:${userId}:${Date.now()}:${crypto.randomBytes(5).toString('hex')}`; }
 
-module.exports = { DEFAULTS, DAY_MS, utcDayKey, featureConfig, eligibleRelationship, recordActivityDay, refreshQualification, ensureDirectQualifications, getStatus, accruedForInstance, publicInstance, addDays, newBatchId };
+module.exports = { DEFAULTS, DAY_MS, utcDayKey, featureConfig, eligibleRelationship, refreshQualification, ensureDirectQualifications, getStatus, accruedForInstance, publicInstance, addDays, newBatchId };

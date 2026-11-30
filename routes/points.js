@@ -33,7 +33,7 @@ const {
 } = require('../utils/exchangeAmounts');
 const { utcDayKey, wasUtcYesterday } = require('../utils/utcDay');
 const { claimDailyCheckin } = require('../utils/dailyAutoCheckin');
-const { recordActivityDay, refreshQualification } = require('../utils/teamBoost');
+const { refreshQualification } = require('../utils/teamBoost');
 const {
   DAY_MS,
   calculateTotalRewardCents,
@@ -327,6 +327,7 @@ router.post('/wallet/connection', auth, async (req, res) => {
     } },
     { new: true }
   );
+  refreshQualification(req.dbUser._id).catch(error => console.warn('Team Boost wallet update failed:', error.message || error));
   res.json({ success: true, wallet: publicConnectedWallet(updated) });
 });
 
@@ -512,8 +513,6 @@ router.post('/checkin', auth, sensitiveRateLimit('claim'), async (req, res) => {
   }
   if (result.status === 'banned') return res.status(403).json({ success: false, code: 'USER_BANNED', message: 'این حساب مسدود است.' });
   if (result.status !== 'credited') throw new Error('کاربر برای چک‌این پیدا نشد.');
-  recordActivityDay(req.dbUser._id, { source: 'daily_checkin' }).then(() => refreshQualification(req.dbUser._id)).catch(error => console.warn('Team Boost activity update failed:', error.message || error));
-
   res.json({
     success: true,
     earned: result.amount,
