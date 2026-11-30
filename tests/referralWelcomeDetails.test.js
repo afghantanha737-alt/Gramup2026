@@ -4,6 +4,14 @@ const { botText } = require('../utils/botMessages');
 
 const registeredAt = new Date('2026-10-30T02:30:00.000Z');
 const rates = [10, 5, 3, 1];
+const stepOne = botText('referralStepOne', 'fa', 'علی احمدی', '@ali', '123456', 10);
+assert.match(stepOne, /یک دوست جدید با لینک دعوت شما ربات را استارت کرد/);
+assert.match(stepOne, /نام: علی احمدی/);
+assert.match(stepOne, /یوزرنیم: @ali/);
+assert.match(stepOne, /آیدی تلگرام: 123456/);
+assert.match(stepOne, /مرحله ۱ از ۳ تکمیل شد/);
+assert.match(stepOne, /\+۱۰ UP|\+10 UP/);
+assert.match(stepOne, /دریافت تا ۳۰ UP/);
 const faReferralMessage = botText('referralInitial', 'fa', '@new-user', 10, 1, 10, registeredAt, rates);
 assert.match(faReferralMessage, /همین حالا 10 UP پاداش دعوت دریافت کردی/);
 assert.match(faReferralMessage, /یک عضو جدید، @new-user/);

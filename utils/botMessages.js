@@ -80,6 +80,38 @@ const MESSAGES = {
       return `🎉 تم تسجيل دعوة جديدة! انضم ${name} إلى Gramup وتمت إضافة ${points} UP إلى حسابك.\nمستوى الإحالة: ${level} (Level ${level}) — نسبة هذه العلاقة: ${commission}%\nنسب العمولات الفعلية: L1 ${l1}%، L2 ${l2}%، L3 ${l3}%، وL4 والمستويات الأعمق ${l4}%.\nمصدر الدخل المؤهل: الأرباح الأصلية من المهام المعتمدة وتسجيل الدخول اليومي ومكافآت لوحة المتصدرين فقط؛ مكافآت وعمولات الإحالة والدوران والتحويلات والسحوبات وتعديلات الإدارة مستثناة.\nتاريخ التسجيل: ${formatKabulDateTime(registeredAt, 'en')}`;
     }
   },
+  referralStepOne: {
+    fa: (fullName, username, telegramId, points = 10) => `✅ یک دوست جدید با لینک دعوت شما ربات را استارت کرد! 🎉
+
+👤 نام: ${fullName}
+🔗 یوزرنیم: ${username}
+🆔 آیدی تلگرام: ${telegramId}
+
+📌 مرحله ۱ از ۳ تکمیل شد (استارت ربات)
+🎁 +${Number(points).toLocaleString('fa-AF')} UP برای شما آزاد شد و به حسابتان واریز شد!
+
+برای ادامه رشد تیم و دریافت تا ۳۰ UP، از دوستتان بخواهید کیف پول را متصل کند و ماینر رایگان را فعال و Claim کند.`,
+    ps: (fullName, username, telegramId, points = 10) => `✅ یو نوي ملګري ستاسو د بلنې له لینک سره روباټ Start کړ! 🎉
+
+👤 نوم: ${fullName}
+🔗 یوزرنیم: ${username}
+🆔 د ټیلیګرام ID: ${telegramId}
+
+📌 ۱ له ۳ پړاو بشپړ شو (د روباټ Start)
+🎁 +${points} UP ستاسو لپاره آزاد او حساب ته مو اضافه شول!
+
+د ټیم د لا ودې او تر ۳۰ UP ترلاسه کولو لپاره، له خپل ملګري وغواړئ Wallet وصل کړي، وړیا Miner فعال کړي او Claim وکړي.`,
+    en: (fullName, username, telegramId, points = 10) => `✅ A new friend started the bot using your referral link! 🎉
+
+👤 Name: ${fullName}
+🔗 Username: ${username}
+🆔 Telegram ID: ${telegramId}
+
+📌 Step 1 of 3 completed (Bot start)
+🎁 +${points} UP was unlocked and credited to your account!
+
+To keep growing your team and receive up to 30 UP, ask your friend to connect a wallet, activate the Free Miner, and make a Claim.`
+  },
   referralCommissionEarned: {
     fa: (points, level, rate) => `کمیسیون دعوت به موجودی شما اضافه شد: ${points} UP.\nسطح دعوت: ${level} — نرخ: ${rate}٪.\nاین کمیسیون فقط از درآمد اصلی واجد شرایط محاسبه شده است.`,
     ps: (points, level, rate) => `د بلنې کمېسیون ستاسو بیلانس ته زیات شو: ${points} UP.\nد بلنې کچه: ${level} — نرخ: ${rate}٪.\nدا کمېسیون یوازې له وړ اصلي عاید څخه محاسبه شوی دی.`,

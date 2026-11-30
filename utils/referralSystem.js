@@ -65,14 +65,12 @@ function deterministicTransactionId(prefix, stableId) {
 
 function referralNotificationText(notification) {
   return require('./botMessages').botText(
-    'referralInitial',
+    'referralStepOne',
     notification.language,
-    notification.referredName,
-    notification.rewardPoints,
-    notification.referralLevel,
-    notification.commissionRatePercent,
-    notification.registeredAt,
-    notification.referralLevelRates
+    notification.referredFullName,
+    notification.referredUsername,
+    notification.referredTelegramId,
+    notification.rewardPoints
   );
 }
 
@@ -326,9 +324,9 @@ async function linkReferral({ referredUserId, referrerId, riskScore = 0, riskFla
       });
     }
 
-    const referredName = invitee.username
-      ? `@${invitee.username}`
-      : [invitee.firstName, invitee.lastName].filter(Boolean).join(' ') || '—';
+    const referredFullName = [invitee.firstName, invitee.lastName].filter(Boolean).join(' ') || '—';
+    const referredUsername = invitee.username ? `@${invitee.username}` : '—';
+    const referredName = referredUsername !== '—' ? referredUsername : referredFullName;
     const result = {
       linked: linkedNow || Boolean(invitee.referredBy),
       created: linkedNow,
@@ -345,6 +343,9 @@ async function linkReferral({ referredUserId, referrerId, riskScore = 0, riskFla
         telegramId: referrer.telegramId,
         language: referrer.language,
         referredName,
+        referredFullName,
+        referredUsername,
+        referredTelegramId: invitee.telegramId || '—',
         rewardPoints: initialRewardPoints,
         referralLevel: 1,
         commissionRatePercent: rates[0] || 10,
