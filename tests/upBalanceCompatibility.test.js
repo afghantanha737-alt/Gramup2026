@@ -42,7 +42,7 @@ function query(rows) {
 
 const settingsPath = require.resolve('../models/Settings');
 require.cache[settingsPath] = { id: settingsPath, filename: settingsPath, loaded: true, exports: {
-  getGlobal: async () => ({ rate: 0.002, minWithdrawPoints: 1000, usdtUsdPrice: 2 })
+  getGlobal: async () => ({ rate: 0.002, minWithdrawPoints: 1000000, usdtUsdPrice: 2 })
 } };
 const ledgerPath = require.resolve('../models/PointsLedger');
 require.cache[ledgerPath] = { id: ledgerPath, filename: ledgerPath, loaded: true, exports: {
@@ -95,6 +95,7 @@ app.use('/api/points', pointsRouter);
     assert.strictEqual(body.points, 1750, 'legacy API field remains available');
     assert.strictEqual(body.usdtBalance, 4.25, 'existing USDT balance remains unchanged');
     assert.deepStrictEqual(body.balances, { UP: 1750, USDT: 4.25, GRAM: 0 });
+    assert.strictEqual(body.minWithdrawUsdt, 1, 'USDT minimum remains exactly 1 regardless of the higher legacy points setting');
 
     response = await fetch(`${base}/api/points/history`);
     assert.strictEqual(response.status, 200);

@@ -2435,7 +2435,7 @@ window.retryTasks = retryTasks;
 let selectedWithdrawalAsset = "";
 const WITHDRAWAL_ASSETS = Object.freeze({
   gram: Object.freeze({ token: "GRAM", balanceField: "gramBalance", minimum: 0.1, decimals: 9 }),
-  usdt: Object.freeze({ token: "USDT", balanceField: "usdtBalance", minimum: 0.1, decimals: 6 })
+  usdt: Object.freeze({ token: "USDT", balanceField: "usdtBalance", minimum: 1, decimals: 6 })
 });
 function withdrawalAssetInfo(asset = selectedWithdrawalAsset) {
   return WITHDRAWAL_ASSETS[String(asset || "").toLowerCase()] || null;
@@ -2443,6 +2443,9 @@ function withdrawalAssetInfo(asset = selectedWithdrawalAsset) {
 function withdrawalAssetBalance(info) {
   const value = Number(state[info?.balanceField]);
   return Number.isFinite(value) ? value : 0;
+}
+function withdrawalMinimum(info) {
+  return info?.minimum ?? 0;
 }
 function updateWithdrawalAssetUI() {
   const info = withdrawalAssetInfo();
@@ -2508,9 +2511,7 @@ function continueWithdrawalToForm() {
     if (assetError) assetError.textContent = t("error_generic");
     return;
   }
-  const minimum = info.token === "USDT" && Number.isFinite(Number(state.minWithdrawUsdt)) && Number(state.minWithdrawUsdt) > 0
-    ? Number(state.minWithdrawUsdt)
-    : info.minimum;
+  const minimum = withdrawalMinimum(info);
   if (withdrawalAssetBalance(info) < minimum) {
     if (assetError) assetError.textContent = t("withdraw_min_note", { n: formatNumber(minimum, info.decimals), asset: info.token });
     return;
@@ -3401,7 +3402,7 @@ function renderWallet() {
     </div>
 
     <div class="card">
-      <p style="font-size:11px;margin-bottom:0">${t("wallet_rate_label", { rate: formatNumber(state.rate, 6) })} • ${t("wallet_min_withdraw_note", { n: formatNumber(state.minWithdrawUsdt, 6) })}</p>
+      <p style="font-size:11px;margin-bottom:0">${t("wallet_rate_label", { rate: formatNumber(state.rate, 6) })} • ${t("wallet_min_withdraw_note", { n: formatNumber(withdrawalMinimum(WITHDRAWAL_ASSETS.usdt), 6) })}</p>
     </div>
 
     <div class="card" id="withdrawHistoryCard">

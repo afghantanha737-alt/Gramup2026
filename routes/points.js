@@ -239,7 +239,7 @@ function hasRecentWalletProof(user) {
 
 const ASSET_CONFIG = Object.freeze({
   GRAM: { token: 'GRAM', currency: 'gram', assetType: 'native_gram', balanceField: 'gramBalance', minWithdrawal: 0.1 },
-  USDT: { token: 'USDT', currency: 'usdt', assetType: 'jetton_usdt', balanceField: 'usdtBalance', minWithdrawal: 0.1 }
+  USDT: { token: 'USDT', currency: 'usdt', assetType: 'jetton_usdt', balanceField: 'usdtBalance', minWithdrawal: 1 }
 });
 function assetConfig(value, fallback = 'USDT') {
   return ASSET_CONFIG[String(value || fallback).trim().toUpperCase()] || null;
@@ -452,7 +452,7 @@ router.get('/me', auth, async (req, res) => {
   const dailyCheckinCycleDay = cycleDayForStreak(nextStreak);
   const dailyCheckinRewardAmount = dailyCheckinReward(nextStreak);
   const fixedRate = 1 / UP_PER_USDT;
-  const minWithdrawUsdt = Number((settings.minWithdrawPoints * fixedRate).toFixed(6));
+  const minWithdrawUsdt = ASSET_CONFIG.USDT.minWithdrawal;
 
   // مجموع UP که کاربر تا امروز «کسب» کرده (بدون احتساب تبدیل USDT→UP و اصلاح دستی ادمین)
   const totalEarnedPoints = earnedAgg.length ? earnedAgg[0].total : 0;
