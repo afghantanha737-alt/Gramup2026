@@ -4887,7 +4887,7 @@ function renderProfileVip() {
         ${isFreeVip0 ? "" : `<div class="vipPlanMiningRate"><span>${t("vip_mining_package_rate")}</span><b>+${formatNumber(miningDailyRate, 2)} UP/day <small>+${formatNumber(miningDailyRate / 86400, 6)} UP/s</small></b></div>`}
         ${isNewVipPolicy || isFreeVip0 ? "" : `<div class="vipPlanDaily">${t("vip_daily_average", { n: formatPoints(dailyAveragePoints) })}</div>`}
         <button type="button" class="vipPlanButton ${available ? (canAfford ? "vipPlanButton--primary" : "vipPlanButton--insufficient") : "vipPlanButton--secondary"}" ${available && canAfford && !isPurchasing ? "" : "disabled"} onclick="${isFreeVip0 ? "activateVip0FreePlan()" : `purchaseVipPlan(${planNumber})`}">${isPurchasing ? (isFreeVip0 ? t("vip0_activating") : t("vip_buying")) : buttonLabel}</button>
-      </article>`;
+      </article>${isFreeVip0 ? renderTeamBoostCard() : ""}`;
   }).join("");
 
   const vipCatalogMarkup = `
@@ -4915,7 +4915,6 @@ function renderProfileVip() {
     </style>
     <div class="vipRedesign">
     ${renderVipMiningConsole()}
-    ${renderTeamBoostCard()}
     ${vipCatalogMarkup}
     ${renderVipExpiredPlans(subscriptions)}
     </div>
