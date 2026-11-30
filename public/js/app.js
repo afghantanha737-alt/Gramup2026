@@ -4881,6 +4881,8 @@ function renderProfileVip() {
   const iconByPlan = { 0: "⛏", 1: "◈", 2: "✦", 3: "♛", 4: "✦", 5: "⬡", 6: "✧", 7: "◆", 8: "♦", 9: "⬦", 10: "♛" };
   const planCards = visiblePlans.map(plan => {
     const planNumber = Number(plan.planNumber);
+    const planName = String(plan.displayName || minerDisplayName(plan.planNumber));
+    const normalizedPlanName = planName.toLowerCase();
     const isFreeVip0 = planNumber === 0;
     const freeSubscription = isFreeVip0 ? subscriptions.find(subscription => Number(subscription.planNumber) === 0) : null;
     const freeClaimed = isFreeVip0 && (state.vip0Claimed || Boolean(freeSubscription));
@@ -4890,7 +4892,10 @@ function renderProfileVip() {
     const canAfford = isFreeVip0 || Number(state.points) >= Number(plan.pricePoints);
     const neededPoints = Math.max(0, Number(plan.pricePoints) - (Number(state.points) || 0));
     const isOwned = isFreeVip0 ? freeActive : subscriptions.some(subscription => Number(subscription.planNumber) === planNumber && subscription.status === "active");
-    const theme = themeByPlan[planNumber] || "sapphire";
+    const theme = normalizedPlanName.includes("silver") ? "silver"
+      : normalizedPlanName.includes("gold") ? "gold"
+        : normalizedPlanName.includes("platinum") ? "ultimate"
+          : themeByPlan[planNumber] || "sapphire";
     const spotlightClass = [3, 6, 10].includes(planNumber) ? ` vipPlanCard--spotlight vipPlanCard--spotlight-${planNumber}` : "";
     const statusKey = isFreeVip0
       ? freeActive ? "vip0_active_remaining" : freeClaimed ? "vip0_claimed" : available ? "vip0_free" : "vip0_unavailable"
@@ -4920,12 +4925,20 @@ function renderProfileVip() {
     const dailyTotalPayoutPoints = Number(plan.dailyTotalPayoutPoints || 0);
     const miningDailyRate = isFreeVip0 ? dailyAveragePoints : Number(plan.miningDailyRate ?? plan.dailyTotalPayoutPoints ?? dailyAveragePoints) || 0;
     const isPurchasing = vipPurchasingPlanNumbers.has(planNumber);
+    const artwork = normalizedPlanName.includes("silver") ? "img/miners/silver-miner.png"
+      : normalizedPlanName.includes("gold") ? "img/miners/gold-miner.png"
+        : normalizedPlanName.includes("platinum") ? "img/miners/platinum-miner.png" : "";
     return `
       <article class="vipPlanCard vipPlanCard--${theme}${spotlightClass}" data-vip-plan="${planNumber}">
         <div class="vipPlanGlow" aria-hidden="true"></div>
-        <div class="vipPlanTopline">
-          <div class="vipPlanTitleWrap"><span class="vipPlanMark" aria-hidden="true">${iconByPlan[planNumber] || "✦"}</span><div class="vipPlanTitle">${escapeHTML(plan.displayName || minerDisplayName(plan.planNumber))}</div></div>
-          ${statusKey ? `<span class="vipPlanBadge ${statusClass}">${statusLabel}</span>` : ""}
+        <div class="vipPlanHero">
+          <div class="vipPlanVisual" aria-hidden="true">
+            ${artwork ? `<img class="vipPlanArtwork" src="${artwork}" alt="">` : `<span class="vipPlanFallbackArt">${iconByPlan[planNumber] || "✦"}</span>`}
+          </div>
+          <div class="vipPlanTopline">
+            <div class="vipPlanTitleWrap"><span class="vipPlanMark" aria-hidden="true">${iconByPlan[planNumber] || "✦"}</span><div class="vipPlanTitle">${escapeHTML(planName)}</div></div>
+            ${statusKey ? `<span class="vipPlanBadge ${statusClass}">${statusLabel}</span>` : ""}
+          </div>
         </div>
         <div class="vipPlanStats">
           <div class="vipPlanStat"><span>${t("vip_plan_cost_label")}</span><b>${isFreeVip0 ? t("vip0_free") : upRewardMarkup(plan.pricePoints, false)}</b></div>
