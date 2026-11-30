@@ -3424,3 +3424,109 @@ html[dir="ltr"] .publicTxMeta { justify-content: flex-start; }
   #content .vipRedesign .vipPlanStat { min-height: 75px; }
   #content .vipRedesign .vipPlanButton { min-height: 50px; font-size: 17px; }
 }
+
+
+/* Compact reference composition: keep the miner artwork present but subordinate to the plan data. */
+#content .vipRedesign .vipPlanList { gap: 12px; }
+#content .vipRedesign .vipPlanCard {
+  grid-template-rows: auto auto auto auto;
+  gap: 8px;
+  min-height: 0;
+  padding: 9px;
+  border-radius: 21px;
+}
+#content .vipRedesign .vipPlanHero {
+  min-height: 126px;
+  border-radius: 17px;
+}
+#content .vipRedesign .vipPlanArtwork {
+  left: -5px;
+  bottom: -8px;
+  width: 48%;
+  max-width: 205px;
+  height: 112px;
+  object-position: 50% 100%;
+  filter: drop-shadow(0 7px 11px rgba(0,0,0,.58)) drop-shadow(0 0 10px rgba(var(--vip-tier-rgb), .42));
+}
+#content .vipRedesign .vipPlanVisual::before,
+#content .vipRedesign .vipPlanVisual::after {
+  bottom: -30px;
+  width: 112px;
+  height: 82px;
+}
+#content .vipRedesign .vipPlanTopline {
+  inset: 11px 11px auto;
+  gap: 7px;
+}
+#content .vipRedesign .vipPlanTitleWrap {
+  max-width: 58%;
+  gap: 6px;
+}
+#content .vipRedesign .vipPlanMark {
+  width: 32px;
+  height: 32px;
+  flex-basis: 32px;
+  border-radius: 10px;
+}
+#content .vipRedesign .vipPlanTitle {
+  font-size: clamp(15px, 4.6vw, 20px);
+  line-height: 1.12;
+}
+#content .vipRedesign .vipPlanBadge {
+  padding: 5px 8px;
+  font-size: 8px;
+}
+#content .vipRedesign .vipPlanStats {
+  gap: 6px;
+}
+#content .vipRedesign .vipPlanStat {
+  min-height: 66px;
+  padding: 7px 4px;
+  border-radius: 13px;
+}
+#content .vipRedesign .vipPlanStat span {
+  min-height: 23px;
+  font-size: 8px;
+  line-height: 1.35;
+}
+#content .vipRedesign .vipPlanStat b {
+  margin-top: 3px;
+  font-size: clamp(10px, 3.2vw, 13px);
+}
+#content .vipRedesign .vipPlanMiningRate {
+  min-height: 36px;
+  padding: 7px 9px 7px 29px;
+  font-size: 9px;
+}
+#content .vipRedesign .vipPlanMiningRate::before {
+  left: 9px;
+  font-size: 15px;
+}
+#content .vipRedesign .vipPlanMiningRate b { font-size: 10px; }
+#content .vipRedesign .vipPlanMiningRate small { font-size: 8px; }
+#content .vipRedesign .vipPlanDaily {
+  margin: -2px 2px 0;
+  font-size: 8px;
+}
+#content .vipRedesign .vipPlanButton {
+  min-height: 45px;
+  padding: 9px 42px 9px 14px;
+  border-radius: 15px;
+  font-size: 15px;
+}
+#content .vipRedesign .vipPlanButton::after {
+  right: 9px;
+  width: 27px;
+  height: 27px;
+  font-size: 19px;
+}
+@media (max-width: 380px) {
+  #content .vipRedesign .vipPlanCard { padding: 8px; border-radius: 19px; }
+  #content .vipRedesign .vipPlanHero { min-height: 116px; }
+  #content .vipRedesign .vipPlanArtwork { width: 47%; height: 101px; }
+  #content .vipRedesign .vipPlanTitleWrap { max-width: 60%; }
+  #content .vipRedesign .vipPlanMark { width: 29px; height: 29px; flex-basis: 29px; }
+  #content .vipRedesign .vipPlanTitle { font-size: 15px; }
+  #content .vipRedesign .vipPlanStat { min-height: 61px; }
+  #content .vipRedesign .vipPlanButton { min-height: 43px; font-size: 14px; }
+}
