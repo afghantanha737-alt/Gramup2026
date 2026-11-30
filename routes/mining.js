@@ -15,6 +15,7 @@ const { releaseForPayout } = require('../utils/vipReserve');
 const { NEW_VIP_POLICY_VERSION } = require('../utils/vipPolicy');
 const { calculateVipSubscriptionAccrual, calculateVipSubscriptionCycleAccrual, calculateVipMiningStatus, calculateVipMiningCycleStatus, isVipMiningEligible, ACTIVE_STATUSES, MICRO_UNITS_PER_POINT, MINING_CYCLE_SECONDS } = require('../utils/vipMining');
 const { refreshQualification } = require('../utils/teamBoost');
+const { completeReferralStepInSession } = require('../utils/referralSteps');
 
 const auth = withMembership(requireUnifiedAuth(process.env.BOT_TOKEN));
 const claimRateLimit = sensitiveRateLimit('claim');
@@ -298,6 +299,12 @@ router.post('/claim', auth, claimRateLimit, async (req, res) => {
           user: updated._id, type: 'mining_claim', currency: 'points', amount: pointsToClaim,
           description: `دریافت ${pointsToClaim} UP از چرخه ۶ساعته ماینینگ VIP`, balanceAfter: updated.points,
           ...identity, session
+        });
+        await completeReferralStepInSession({
+          referredUserId: updated._id,
+          step: 'free_miner_claimed',
+          session,
+          now
         });
         const refreshedSubscriptions = await VipSubscription.find({ user: updated._id, status: { $in: ['active', 'completed'] } }).session(session).sort({ startAt: 1 });
         const mining = calculateVipMiningStatus(refreshedSubscriptions, now);

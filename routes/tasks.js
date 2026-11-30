@@ -58,8 +58,8 @@ function parseScreenshot(req, res, next) {
 }
 
 /**
- * Eligibility قدیمی برای تبدیل/برداشت و شمارنده‌ی دعوت فعال را به‌روز می‌کند؛
- * پاداش ثابت ۵۰ UP در سیستم جدید غیرفعال شده و پرداخت اولیه هنگام اتصال Referral است.
+ * Eligibility قدیمی برای تبدیل/برداشت را به‌روز می‌کند.
+ * active referral اکنون فقط با تکمیل سه مرحله‌ی Referral v3 ثبت می‌شود.
  */
 async function maybeAwardReferralBonus(userId) {
   const result = await withMongoTransaction(async session => {
@@ -81,20 +81,6 @@ async function maybeAwardReferralBonus(userId) {
       },
       { session }
     );
-
-    if (eligibility.eligible) {
-      await User.findOneAndUpdate(
-        { _id: user.referredBy, activeReferralIds: { $ne: user._id } },
-        { $addToSet: { activeReferralIds: user._id }, $inc: { activeInvitedCount: 1 } },
-        { session }
-      );
-    } else {
-      await User.findOneAndUpdate(
-        { _id: user.referredBy, activeReferralIds: user._id, activeInvitedCount: { $gt: 0 } },
-        { $pull: { activeReferralIds: user._id }, $inc: { activeInvitedCount: -1 } },
-        { session }
-      );
-    }
 
     return null;
   });

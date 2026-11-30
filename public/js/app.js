@@ -89,6 +89,8 @@ const state = {
   invited: [],
   referralMinTasks: 2,
   referralTasks: [],
+  referralSteps: [],
+  referralStepRewardPoints: 10,
   taskSection: "daily",
   tasks: [],
   completions: [],
@@ -1436,6 +1438,8 @@ function applyReferralPayload(data) {
   state.referralMinTasks = Number(data?.referralMinTasks) || 2;
   state.referralInitialRewardPoints = Number(data?.referralInitialRewardPoints ?? data?.referralBonusPoints) || 0;
   state.referralTasks = Array.isArray(data?.referralTasks) ? data.referralTasks : [];
+  state.referralSteps = Array.isArray(data?.referralSteps) ? data.referralSteps : [];
+  state.referralStepRewardPoints = Number(data?.referralStepRewardPoints) || 10;
   state.referralDataLoaded = true;
 }
 
@@ -1507,6 +1511,22 @@ async function claimReferralTask(taskId) {
   }
 }
 window.claimReferralTask = claimReferralTask;
+
+async function claimReferralStepReward(relationshipId, step) {
+  if (!readModelActionAllowed()) return;
+  try {
+    const data = await api('/api/referral/claim', { method: 'POST', body: { relationshipId, step } });
+    state.points = upBalanceFromResponse(data);
+    updateHeader();
+    await loadReferralData({ force: true });
+    haptic('success');
+    toast(t('referral_claim_success', { n: formatPoints(data.rewardPoints || 10) }), 'success');
+  } catch (error) {
+    haptic('error');
+    toast(error.message || t('error_generic'), 'error');
+  }
+}
+window.claimReferralStepReward = claimReferralStepReward;
 
 function setTaskSection(section) {
   const next = ["daily", "vip", "invite"].includes(String(section)) ? String(section) : "daily";
@@ -3908,6 +3928,33 @@ function renderProfileAbout() {
   `;
 }
 
+function renderReferralStepProgress() {
+  const relations = Array.isArray(state.referralSteps) ? state.referralSteps : [];
+  const counts = [1, 2, 3].map(step => relations.filter(relation => relation.steps?.find(item => item.step === step)?.completed).length);
+  const labels = [t('referral_step_start'), t('referral_step_wallet'), t('referral_step_miner')];
+  const icons = ['↗', '◈', '⚡'];
+  const cards = [1, 2, 3].map((step, index) => {
+    const completed = counts[index];
+    const claimable = relations.reduce((sum, relation) => sum + (relation.steps?.find(item => item.step === step)?.claimable ? 1 : 0), 0);
+    const total = relations.length;
+    const percent = total ? Math.round(completed / total * 100) : 0;
+    const claimButtons = relations.flatMap(relation => {
+      const item = relation.steps?.find(candidate => candidate.step === step);
+      return item?.claimable ? [`<button type="button" class="referralStepClaim" onclick="claimReferralStepReward('${escapeHTML(relation.relationshipId)}', ${step})">${t('referral_claim_button')} +${state.referralStepRewardPoints} UP</button>`] : [];
+    }).join('');
+    return `<article class="referralStepCard ${completed === total && total ? 'is-complete' : ''}">
+      <div class="referralStepTop"><span class="referralStepIcon">${icons[index]}</span><span class="referralStepReward">+${state.referralStepRewardPoints} UP</span></div>
+      <h3>${labels[index]}</h3><p>${t('referral_step_progress', { current: completed, total })}</p>
+      <div class="referralStepBar"><i style="width:${percent}%"></i></div><small>${percent}% · ${claimable ? `${claimable} ${t('referral_step_claimable')}` : t('referral_step_waiting')}</small>
+      ${claimButtons ? `<div class="referralStepClaims">${claimButtons}</div>` : ''}
+    </article>`;
+  }).join('');
+  return `<section class="rf-panel referralStepsPanel" aria-labelledby="referralStepsTitle">
+    <div class="rf-section-heading"><div><span class="rf-overline">${t('referral_steps_eyebrow')}</span><h2 id="referralStepsTitle">${t('referral_steps_title')}</h2></div><strong class="referralTotalReward">30 UP</strong></div>
+    <p class="rf-panel-note">${t('referral_steps_subtitle')}</p><div class="referralStepsGrid">${cards}</div>
+  </section>`;
+}
+
 function renderReferralRewardTasks() {
   if (!state.referralTasks.length) return "";
 
@@ -4128,6 +4175,7 @@ function renderProfileReferral() {
         <p class="rf-panel-note">${state.referralMiniAppConfigured ? t("referral_link_note") : t("referral_link_config_missing")}</p>
       </section>
 
+      ${renderReferralStepProgress()}
       <section class="rf-panel" aria-labelledby="rfLevelsTitle">
         <div class="rf-section-heading"><div><span class="rf-overline">${t("referral_rates_eyebrow")}</span><h2 id="rfLevelsTitle">${t("referral_levels_title")}</h2></div><span class="rf-section-glyph">◎</span></div>
         <div class="rf-level-grid">${levelCards}</div>

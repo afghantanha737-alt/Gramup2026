@@ -1,6 +1,14 @@
 'use strict';
 const mongoose = require('mongoose');
 
+const referralStepClaimSchema = new mongoose.Schema({
+  step: { type: Number, enum: [1, 2, 3], required: true },
+  amount: { type: Number, required: true, min: 0 },
+  claimedAt: { type: Date, default: Date.now },
+  sourceId: { type: String, required: true },
+  transactionId: { type: String, required: true }
+}, { _id: false });
+
 const referralRelationshipSchema = new mongoose.Schema({
   referrerId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true, index: true },
   referredUserId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true, index: true },
@@ -11,10 +19,21 @@ const referralRelationshipSchema = new mongoose.Schema({
   welcomeRewardStatus: { type: String, enum: ['not_applicable', 'pending', 'paid', 'legacy_exempt'], default: 'not_applicable' },
   welcomeRewardTransactionId: { type: String, default: '' },
   statusReason: { type: String, default: '' },
-  source: { type: String, enum: ['signup', 'migration', 'earning'], default: 'signup' }
+  source: { type: String, enum: ['signup', 'migration', 'earning'], default: 'signup' },
+
+  // Referral v3 direct-invite progress. These fields are intentionally kept on
+  // the relationship so commission relationships and legacy rewards remain intact.
+  botStartedAt: { type: Date, default: null },
+  walletConnectedAt: { type: Date, default: null },
+  freeMinerClaimedAt: { type: Date, default: null },
+  completedStepsCount: { type: Number, default: 0, min: 0, max: 3 },
+  isActiveReferral: { type: Boolean, default: false, index: true },
+  stepRewardsTotal: { type: Number, default: 0, min: 0, max: 30 },
+  claimedStepRewards: { type: [referralStepClaimSchema], default: [] }
 }, { timestamps: true });
 
 referralRelationshipSchema.index({ referrerId: 1, referredUserId: 1 }, { unique: true });
 referralRelationshipSchema.index({ referredUserId: 1, level: 1 });
+referralRelationshipSchema.index({ referrerId: 1, level: 1, isActiveReferral: 1 });
 
 module.exports = mongoose.model('ReferralRelationship', referralRelationshipSchema);

@@ -5,6 +5,7 @@ require('../utils/asyncHandler').wrapRouter(router);
 const { requireUnifiedAuth } = require('../utils/unifiedAuth');
 const { sensitiveRateLimit } = require('../utils/apiSecurity');
 const User = require('../models/User');
+const ReferralRelationship = require('../models/ReferralRelationship');
 const Settings = require('../models/Settings');
 const PointsLedger = require('../models/PointsLedger');
 const { recordLedgerRequired } = require('../utils/ledger');
@@ -19,6 +20,7 @@ const {
 } = require('../utils/referralCore');
 const { buildReferralViewData, calculateReferralEarningsTotal } = require('../utils/referralView');
 const { createBoundedTtlCache } = require('../utils/boundedTtlCache');
+const { claimReferralStep, serializeRelationship, normalizeStep, STEP_REWARD } = require('../utils/referralSteps');
 
 const { withMembership } = require('../utils/membership');
 const auth = withMembership(requireUnifiedAuth(process.env.BOT_TOKEN));
@@ -61,8 +63,13 @@ router.get('/me', auth, async (req, res) => {
   catch { referralLevelRates = normalizeReferralRates(); }
 
   const monthStart = utcMonthStart();
-  const [totalReferralCount, networkRows, referralLedgerRows, commissionSummaryRows, monthlyRows, historyRows] = await Promise.all([
+  const [totalReferralCount, activeStepReferralCount, directRelationships, networkRows, referralLedgerRows, commissionSummaryRows, monthlyRows, historyRows] = await Promise.all([
     User.countDocuments({ referredBy: u._id }),
+    ReferralRelationship.countDocuments({ referrerId: u._id, level: 1, isActiveReferral: true }),
+    ReferralRelationship.find({ referrerId: u._id, level: 1 })
+      .select('_id referredUserId botStartedAt walletConnectedAt freeMinerClaimedAt completedStepsCount isActiveReferral claimedStepRewards stepRewardsTotal')
+      .sort({ createdAt: -1, _id: -1 })
+      .lean(),
     User.aggregate([
       { $match: { _id: u._id } },
       { $graphLookup: {
@@ -127,6 +134,9 @@ router.get('/me', auth, async (req, res) => {
       && reviewStatusOf(person) === 'active';
     if (isActive) activeCounts[String(level)] = (activeCounts[String(level)] || 0) + 1;
   }
+  // Direct active referrals are authoritative in ReferralRelationship v3;
+  // task eligibility remains only a legacy commission gate.
+  activeCounts['1'] = Number(activeStepReferralCount) || 0;
 
   const earningsByLevel = referralView.earningsByLevel.filter(row => row.level != null);
   const networkLevels = referralLevelRates.map((rate, index) => {
@@ -178,12 +188,14 @@ router.get('/me', auth, async (req, res) => {
   });
 
   const monthlyTotal = Number(monthlyRows[0]?.total) || 0;
+  const referralSteps = directRelationships.map(serializeRelationship).filter(Boolean);
+  const availableStepRewards = referralSteps.reduce((sum, relation) => sum + relation.steps.filter(step => step.claimable).reduce((inner, step) => inner + STEP_REWARD, 0), 0);
   const response = {
     success: true,
     upBalance: Number(u.points) || 0,
     referralCode: u.referralCode,
     invitedCount: totalReferralCount,
-    activeInvitedCount: Number(u.activeInvitedCount) || 0,
+    activeInvitedCount: Number(activeStepReferralCount) || 0,
     shareLink,
     botUsernameConfigured: Boolean(botUsername),
     miniAppConfigured,
@@ -192,7 +204,7 @@ router.get('/me', auth, async (req, res) => {
     referralLevelRates,
     referralStats: {
       totalReferrals: totalReferralCount,
-      activeReferrals: Number(u.activeInvitedCount) || 0,
+      activeReferrals: Number(activeStepReferralCount) || 0,
       totalNetwork: referralView.totalReferrals,
       currentReferralLevel,
       thisMonthReferralEarningsPoints: monthlyTotal,
@@ -203,6 +215,8 @@ router.get('/me', auth, async (req, res) => {
       welcomeRewardPoints,
       totalInviteRewardsPoints: initialInviteRewardPoints + milestoneRewardPoints + welcomeRewardPoints,
       totalTeamCommissionPoints,
+      availableStepRewards,
+      totalStepRewardPoints: referralSteps.reduce((sum, relation) => sum + Number(relation.stepRewardsTotal || 0), 0),
       levelCounts: referralView.levelCounts,
       activeLevelCounts: activeCounts,
       earningsByLevel: referralView.earningsByLevel
@@ -214,7 +228,9 @@ router.get('/me', auth, async (req, res) => {
       minActiveDays: REFERRAL_MIN_ACTIVE_DAYS,
       waitDays: REFERRAL_WAIT_DAYS
     },
-    referralTasks: buildReferralTaskProgress(u.activeInvitedCount, u.referralRewardClaims),
+    referralTasks: buildReferralTaskProgress(activeStepReferralCount, u.referralRewardClaims),
+    referralSteps,
+    referralStepRewardPoints: STEP_REWARD,
     // Per-person identities, Telegram IDs, and earnings are deliberately omitted.
     invited: [],
     team: []
@@ -224,6 +240,23 @@ router.get('/me', auth, async (req, res) => {
 
 // POST /api/referral/claim — اتمیک و تکرارنشدنی؛ سوابق milestone قبلی حفظ می‌شوند.
 router.post('/claim', auth, sensitiveRateLimit('claim'), async (req, res) => {
+  if (req.body?.relationshipId && req.body?.step != null) {
+    const normalizedStep = normalizeStep(req.body.step);
+    if (!normalizedStep || normalizedStep < 1 || normalizedStep > 3) {
+      return res.status(400).json({ success: false, code: 'INVALID_REFERRAL_STEP', message: 'مرحله Referral نامعتبر است.' });
+    }
+    const result = await withMongoTransaction(session => claimReferralStep({
+      referrerId: req.dbUser._id,
+      relationshipId: req.body.relationshipId,
+      step: normalizedStep,
+      session
+    }));
+    if (result.status === 'not_found') return res.status(404).json({ success: false, code: 'REFERRAL_NOT_FOUND', message: 'رابطه Referral پیدا نشد.' });
+    if (result.status === 'locked') return res.status(409).json({ success: false, code: 'REFERRAL_STEP_LOCKED', message: 'این پاداش هنوز آزاد نشده است.' });
+    if (result.status === 'already_claimed') return res.status(409).json({ success: false, code: 'REFERRAL_STEP_ALREADY_CLAIMED', message: 'این پاداش قبلاً دریافت شده است.' });
+    referralResponseCache.delete(String(req.dbUser._id));
+    return res.json({ success: true, relationshipId: String(result.relationshipId), step: result.step, rewardPoints: result.rewardPoints, points: result.points, upBalance: Number(result.points) || 0 });
+  }
   const taskId = referralTaskId(req.body && req.body.taskId);
   if (!taskId) {
     return res.status(400).json({ success: false, message: 'تسک ریفرال نامعتبر است.', code: 'INVALID_REFERRAL_TASK' });

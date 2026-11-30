@@ -1,6 +1,7 @@
 'use strict';
 
 const User = require('../models/User');
+const ReferralRelationship = require('../models/ReferralRelationship');
 const TaskCompletion = require('../models/TaskCompletion');
 const { evaluateReferralEligibility } = require('./referralEligibility');
 
@@ -23,7 +24,6 @@ async function runReferralSweep() {
     } }
   ]);
   const activityMap = new Map(activity.map(item => [String(item._id), item]));
-  const eligibleByReferrer = new Map();
   const invitedCountByReferrer = new Map();
   const inviteeOps = [];
 
@@ -54,10 +54,6 @@ async function runReferralSweep() {
         }
       }
     });
-    if (eligibility.eligible && !user.referralRiskBlocked) {
-      if (!eligibleByReferrer.has(referrerKey)) eligibleByReferrer.set(referrerKey, []);
-      eligibleByReferrer.get(referrerKey).push(user._id);
-    }
   }
 
   if (inviteeOps.length > 0) await User.bulkWrite(inviteeOps);
@@ -80,6 +76,15 @@ async function runReferralSweep() {
     }
   }
 
+  const activeRelationships = await ReferralRelationship.find({ level: 1, isActiveReferral: true })
+    .select('referrerId referredUserId').lean();
+  const activeByReferrer = new Map();
+  for (const relationship of activeRelationships) {
+    const key = String(relationship.referrerId);
+    if (!activeByReferrer.has(key)) activeByReferrer.set(key, []);
+    activeByReferrer.get(key).push(relationship.referredUserId);
+  }
+
   const referrers = await User.find({ $or: [
     { referredBy: { $ne: null } },
     { invitedCount: { $gt: 0 } },
@@ -89,7 +94,7 @@ async function runReferralSweep() {
 
   for (const referrer of referrers) {
     const actualInvitedCount = invitedCountByReferrer.get(String(referrer._id)) || 0;
-    const actualActiveIds = eligibleByReferrer.get(String(referrer._id)) || [];
+    const actualActiveIds = activeByReferrer.get(String(referrer._id)) || [];
     const storedIds = (referrer.activeReferralIds || []).map(String).sort();
     const actualIds = actualActiveIds.map(String).sort();
     const changed = actualInvitedCount !== referrer.invitedCount

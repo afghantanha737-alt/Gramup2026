@@ -6,6 +6,7 @@ const Settings = require('../models/Settings');
 const ReferralRelationship = require('../models/ReferralRelationship');
 const { withMongoTransaction } = require('./mongoTransaction');
 const notificationDelivery = require('./notificationDelivery');
+const { completeReferralStepInSession } = require('./referralSteps');
 const {
   DEFAULT_REFERRAL_LEVEL_RATES,
   DEFAULT_REFERRAL_INITIAL_REWARD_POINTS,
@@ -312,6 +313,17 @@ async function linkReferral({ referredUserId, referrerId, riskScore = 0, riskFla
     if (directRelationship && !invitee.referralInitialRewardEligible && !linkedNow && directRelationship.initialRewardStatus !== 'paid') {
       directRelationship.initialRewardStatus = 'legacy_exempt';
       await directRelationship.save({ session });
+    }
+
+    // The Telegram /start is the first step of the new direct-referral flow.
+    // The legacy initial +10, when already paid above, is adopted as this
+    // step's one-time reward instead of crediting the inviter a second time.
+    if (directRelationship?.level === 1 && directRelationship.status === 'active') {
+      await completeReferralStepInSession({
+        referredUserId: invitee._id,
+        step: 'bot_started',
+        session
+      });
     }
 
     const referredName = invitee.username
