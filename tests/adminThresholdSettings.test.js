@@ -9,11 +9,12 @@ const originalGetGlobal = Settings.getGlobal;
 const originalRecordAdminLog = adminLog.recordAdminLog;
 const validTonAddress = 'EQDKbjIcfM6ezt8KjKJJLshZJJSqX7XOA4ff-W72r5gqPrHF';
 let saveCount = 0;
-const storedSettings = {
+const storedSettings = new Settings({
   rate: 0.0001,
   adMinUsers: 50,
   adMaxUsers: 50000,
   referralLevelRates: [10, 5, 3, 1, 1, 1, 1, 1, 1, 1],
+  luckySpinPrizes: [{ id: 'gram_005', kind: 'gram', amount: 0.05, label: '+0.05 GRAM', probability: 2.5 }],
   depositEnabled: false,
   depositNetwork: 'TON_MAINNET',
   depositWalletAddressUsdt: '',
@@ -21,9 +22,11 @@ const storedSettings = {
   minimumDepositUsdt: 0.1,
   minimumDepositGram: 0.1,
   minimumWithdrawalUsdt: 1,
-  minimumWithdrawalGram: 0.1,
-  async save() { saveCount += 1; },
-  toObject() { return { ...this }; }
+  minimumWithdrawalGram: 0.1
+});
+storedSettings.save = async function save() {
+  await this.validate();
+  saveCount += 1;
 };
 Settings.getGlobal = async () => storedSettings;
 adminLog.recordAdminLog = () => Promise.resolve();
@@ -39,6 +42,11 @@ function responseRecorder() {
 
 (async () => {
   try {
+    const legacySettings = new Settings({
+      luckySpinPrizes: [{ id: 'gram_005', kind: 'gram', amount: 0.05, label: '+0.05 GRAM', probability: 2.5 }]
+    });
+    await assert.doesNotReject(() => legacySettings.validate(), 'legacy GRAM prizes must not block unrelated settings saves');
+
     const router = require('../routes/admin');
     const layer = router.stack.find(item => item.route?.path === '/settings' && item.route.methods.put);
     assert.ok(layer, 'admin settings PUT endpoint must be registered');

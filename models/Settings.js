@@ -62,8 +62,9 @@ const settingsSchema = new mongoose.Schema(
     luckySpinRequiredStreak: { type: Number, default: 7, min: 7, max: 365 },
     // Legacy settings may still contain 24; spinPolicy ignores cooldown and admin writes accept only 0.
     luckySpinCooldownHours: { type: Number, default: 0, min: 0, max: 24 },
+    // Existing global Settings documents can still contain a GRAM prize from the previous spin pool.
     luckySpinPrizes: {
-      type: [{ _id: false, id: String, kind: { type: String, enum: ['points', 'usdt', 'boost', 'spins', 'none'] }, amount: { type: Number, min: 0 }, label: { type: String, default: '' }, probability: { type: Number, min: 0, max: 100 } }],
+      type: [{ _id: false, id: String, kind: { type: String, enum: ['points', 'gram', 'usdt', 'boost', 'spins', 'none'] }, amount: { type: Number, min: 0 }, label: { type: String, default: '' }, probability: { type: Number, min: 0, max: 100 } }],
       default: defaultSpinPrizes
     },
     adMarketplaceEnabled: { type: Boolean, default: true },
