@@ -67,7 +67,7 @@ assert.match(css, /\.mineConsole\{display:grid;gap:14px;min-width:0;\}/,
 assert.match(css, /\.mineProgressFill\{[^}]*background:linear-gradient\(90deg,#14b8a6,#35d7c8 65%,#8be9df\)/,
   'Mine progress must use the current teal dashboard gradient');
 
-assert.ok(html.includes('css/style.css?v=original_miner_artwork_20261201_1'), 'style.css must use the current Miner reference cache version');
+assert.ok(html.includes('css/style.css?v=team_boost_crystal_20261201_1'), 'style.css must use the current Miner reference cache version');
 assert.ok(html.includes('css/theme-selector.css?v=original_miner_artwork_20261201_1'), 'theme-selector.css must use the current Pro card cache version');
 for (const [asset, version] of Object.entries({
   maintenanceGate: '20261006-maintenance',

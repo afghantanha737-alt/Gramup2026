@@ -129,7 +129,7 @@ assert.strictEqual(fs.readFileSync(logoPath).subarray(0, 4).toString('hex'), '89
 assert.ok(indexHtml.includes('js/i18n.js?v=i18n_20261130_referral_steps_1'), 'i18n.js must use the current locale cache-busting version');
   assert.ok(indexHtml.includes('js/app.js?v=bronze_miner_art_20261201_1'), 'app.js must use the current UI cache-busting version');
   assert.doesNotMatch(indexHtml, /spinCelebration|luckySpinPage|spinWheel/i, 'Lucky Spin must not be loaded before its feature is built');
-  assert.ok(indexHtml.includes('css/style.css?v=original_miner_artwork_20261201_1'), 'main CSS must use the current token-logo cache-busting version');
+  assert.ok(indexHtml.includes('css/style.css?v=team_boost_crystal_20261201_1'), 'main CSS must use the current token-logo cache-busting version');
   assert.ok(indexHtml.includes('css/theme-selector.css?v=original_miner_artwork_20261201_1'), 'theme CSS must use the current cache-busting version');
 
   const referralRoute = fs.readFileSync(path.join(root, 'routes/referral.js'), 'utf8');

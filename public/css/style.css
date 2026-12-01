@@ -4932,3 +4932,246 @@ html[data-theme="silver"] #content .vipRedesign .vipProMinerButton.vipPlanButton
 #content .vipRedesign .vipPlanCard--ultimate[data-vip-plan="10"] .vipPlanStat { border-color:rgba(192,132,252,.58); background:linear-gradient(155deg,rgba(126,34,206,.22),rgba(12,5,25,.9)); box-shadow:0 0 13px rgba(168,85,247,.18),inset 0 1px rgba(255,255,255,.14); }
 #content .vipRedesign .vipPlanCard--ultimate[data-vip-plan="10"] .vipUltimateMiningRate { border-color:rgba(232,121,249,.78); background:linear-gradient(90deg,rgba(46,10,76,.94),rgba(126,34,206,.3),rgba(13,5,26,.94)); box-shadow:0 0 16px rgba(192,132,252,.25); }
 #content .vipRedesign .vipPlanCard--ultimate[data-vip-plan="10"] .vipPlanButton { border-color:rgba(255,255,255,.8); background:linear-gradient(180deg,#f0abfc,#a855f7 52%,#6d28d9); box-shadow:0 0 22px rgba(192,132,252,.58),inset 0 1px rgba(255,255,255,.8); }
+
+
+/* Team Boost Miner — isolated crystal/glass treatment; sibling miner cards stay untouched. */
+#content .vipRedesign .teamBoostCard {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  margin: 16px 0 18px;
+  padding: 16px;
+  border: 1px solid rgba(67, 224, 255, .78);
+  border-radius: 25px;
+  background:
+    radial-gradient(ellipse at 15% 100%, rgba(0, 145, 255, .28), transparent 42%),
+    radial-gradient(ellipse at 92% 8%, rgba(31, 214, 255, .2), transparent 38%),
+    linear-gradient(145deg, rgba(8, 38, 77, .97), rgba(4, 18, 43, .98) 54%, rgba(2, 8, 22, .99));
+  box-shadow: 0 0 0 1px rgba(45, 213, 255, .16), 0 16px 36px rgba(0, 0, 0, .48), 0 0 30px rgba(0, 128, 255, .19), inset 0 1px rgba(255, 255, 255, .24);
+  color: #f4fbff;
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+}
+#content .vipRedesign .teamBoostCard::before {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  content: "";
+  opacity: .58;
+  background:
+    linear-gradient(128deg, transparent 21%, rgba(171, 251, 255, .13) 47%, transparent 49%),
+    repeating-linear-gradient(132deg, transparent 0 27px, rgba(64, 205, 255, .055) 28px 29px);
+  pointer-events: none;
+}
+#content .vipRedesign .teamBoostCard::after {
+  position: absolute;
+  z-index: -1;
+  top: -74px;
+  right: -50px;
+  width: 185px;
+  height: 185px;
+  border: 1px solid rgba(133, 239, 255, .2);
+  border-radius: 50%;
+  content: "";
+  box-shadow: 0 0 0 14px rgba(103, 232, 249, .045), 0 0 0 29px rgba(103, 232, 249, .028), 0 0 34px rgba(34, 211, 238, .12);
+  pointer-events: none;
+}
+#content .vipRedesign .teamBoostHeader {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+#content .vipRedesign .teamBoostIdentity {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 9px;
+}
+#content .vipRedesign .teamBoostVisual {
+  position: relative;
+  width: 94px;
+  height: 100px;
+  flex: 0 0 94px;
+  border-radius: 22px;
+  background:
+    radial-gradient(ellipse at 50% 86%, rgba(0, 204, 255, .24), transparent 64%),
+    url("../img/team-boost-crystal-team.webp") center 52% / contain no-repeat;
+  filter: drop-shadow(0 0 13px rgba(34, 211, 238, .46));
+}
+#content .vipRedesign .teamBoostVisual > * { display: none; }
+#content .vipRedesign .teamBoostKicker {
+  color: #33e7ff;
+  font-size: 9px;
+  font-weight: 950;
+  letter-spacing: 1.5px;
+  text-shadow: 0 0 12px rgba(34, 211, 238, .6);
+}
+#content .vipRedesign .teamBoostHeader h3 {
+  margin: 4px 0 0;
+  color: #f7fdff;
+  font-size: clamp(16px, 4.7vw, 21px);
+  font-weight: 950;
+  line-height: 1.1;
+  text-shadow: 0 0 16px rgba(34, 211, 238, .28);
+}
+#content .vipRedesign .teamBoostHeader strong {
+  flex: 0 0 auto;
+  padding: 10px 12px;
+  border: 1px solid rgba(51, 222, 255, .7);
+  border-radius: 999px;
+  color: #29e4ff;
+  background: linear-gradient(145deg, rgba(17, 111, 186, .54), rgba(3, 29, 72, .82));
+  box-shadow: 0 0 19px rgba(0, 145, 255, .28), inset 0 1px rgba(255, 255, 255, .31);
+  font-size: 16px;
+  font-weight: 950;
+  letter-spacing: -.02em;
+  text-align: center;
+  text-shadow: 0 0 12px rgba(34, 211, 238, .48);
+  white-space: nowrap;
+  direction: ltr;
+}
+#content .vipRedesign .teamBoostRate small {
+  font-size: 9px;
+  font-weight: 850;
+  letter-spacing: 0;
+}
+#content .vipRedesign .teamBoostSub {
+  position: relative;
+  z-index: 1;
+  margin: 5px 0 13px;
+  color: #d0e9f6;
+  font-size: 12px;
+  line-height: 1.55;
+  text-shadow: 0 1px 8px rgba(0, 0, 0, .42);
+}
+#content .vipRedesign .teamBoostProgress {
+  position: relative;
+  z-index: 1;
+  min-height: 54px;
+  align-items: center;
+  padding: 10px 12px;
+  border: 1px solid rgba(83, 222, 255, .62);
+  border-radius: 18px;
+  background: linear-gradient(110deg, rgba(2, 17, 43, .82), rgba(11, 67, 111, .44));
+  box-shadow: 0 0 17px rgba(34, 211, 238, .11), inset 0 1px rgba(255, 255, 255, .17);
+  color: #effcff;
+  font-size: 13px;
+  font-weight: 850;
+}
+#content .vipRedesign .teamBoostProgressCopy { display: grid; min-width: 0; }
+#content .vipRedesign .teamBoostProgress b {
+  padding: 7px 11px;
+  border: 1px solid rgba(74, 222, 128, .42);
+  border-radius: 999px;
+  color: #74ff9c;
+  background: rgba(4, 43, 29, .78);
+  box-shadow: 0 0 15px rgba(34, 197, 94, .16), inset 0 1px rgba(255, 255, 255, .1);
+  font-size: 12px;
+  white-space: nowrap;
+  text-shadow: 0 0 9px rgba(74, 222, 128, .42);
+}
+#content .vipRedesign .teamBoostChecks {
+  position: relative;
+  z-index: 1;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+  margin: 11px 0;
+}
+#content .vipRedesign .teamBoostChecks span {
+  display: grid;
+  min-width: 0;
+  min-height: 42px;
+  place-items: center;
+  padding: 7px 5px;
+  border: 1px solid rgba(106, 183, 222, .24);
+  border-radius: 13px;
+  color: #b4ccdf;
+  background: rgba(3, 17, 38, .65);
+  font-size: 9px;
+  line-height: 1.35;
+  text-align: center;
+}
+#content .vipRedesign .teamBoostChecks span.isDone {
+  border-color: rgba(74, 222, 128, .43);
+  color: #9dffc0;
+  background: linear-gradient(135deg, rgba(11, 74, 51, .65), rgba(4, 38, 40, .58));
+  box-shadow: 0 0 12px rgba(34, 197, 94, .08), inset 0 1px rgba(255, 255, 255, .1);
+}
+#content .vipRedesign .teamBoostInstances { position: relative; z-index: 1; gap: 8px; }
+#content .vipRedesign .teamBoostInstances > p {
+  margin: 8px 0 0;
+  padding: 14px 12px;
+  border: 1px dashed rgba(93, 212, 255, .57);
+  border-radius: 16px;
+  color: #d5e9ff;
+  background: linear-gradient(105deg, rgba(2, 15, 36, .74), rgba(14, 50, 100, .38));
+  font-size: 13px;
+  line-height: 1.45;
+  text-align: center;
+  box-shadow: inset 0 1px rgba(255, 255, 255, .08);
+}
+#content .vipRedesign .teamBoostInstances > div {
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 5px 10px;
+  padding: 11px 12px;
+  border: 1px solid rgba(73, 211, 255, .39);
+  border-radius: 15px;
+  background: linear-gradient(110deg, rgba(2, 19, 48, .8), rgba(12, 83, 128, .34));
+  box-shadow: inset 0 1px rgba(255, 255, 255, .1), 0 0 13px rgba(34, 211, 238, .08);
+}
+#content .vipRedesign .teamBoostInstances b { color: #a9f7ff; }
+#content .vipRedesign .teamBoostInstances small { color: #b8d5e9; }
+#content .vipRedesign .teamBoostActions {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  gap: 8px;
+  margin-top: 13px;
+}
+#content .vipRedesign .teamBoostButton {
+  min-width: 0;
+  min-height: 45px;
+  border: 1px solid rgba(151, 246, 255, .68);
+  border-radius: 15px;
+  color: #042431;
+  background: linear-gradient(110deg, #d7ffff, #70e9f4 58%, #26bdd4);
+  box-shadow: 0 8px 19px rgba(34, 211, 238, .24), 0 0 14px rgba(34, 211, 238, .12), inset 0 1px rgba(255, 255, 255, .76);
+  font-size: 12px;
+  font-weight: 950;
+  transition: transform .2s ease, filter .2s ease, box-shadow .2s ease;
+}
+#content .vipRedesign .teamBoostButton:hover:not(:disabled) {
+  filter: brightness(1.08);
+  transform: translateY(-1px);
+}
+#content .vipRedesign .teamBoostButton--claim {
+  border-color: rgba(134, 239, 172, .5);
+  color: #05271b;
+  background: linear-gradient(110deg, #c8ffdf, #68e6a0 58%, #28c77a);
+}
+#content .vipRedesign .teamBoostButton:disabled { opacity: .58; }
+@media (max-width: 480px) {
+  #content .vipRedesign .teamBoostCard { padding: 14px; border-radius: 23px; }
+  #content .vipRedesign .teamBoostHeader { gap: 7px; }
+  #content .vipRedesign .teamBoostIdentity { gap: 6px; }
+  #content .vipRedesign .teamBoostVisual { width: 78px; height: 88px; flex-basis: 78px; }
+  #content .vipRedesign .teamBoostHeader h3 { font-size: 16px; }
+  #content .vipRedesign .teamBoostHeader strong { padding: 8px 9px; font-size: 14px; }
+  #content .vipRedesign .teamBoostSub { margin: 4px 0 11px; font-size: 11px; }
+  #content .vipRedesign .teamBoostProgress { min-height: 50px; gap: 7px; padding: 9px; font-size: 11px; }
+  #content .vipRedesign .teamBoostProgress b { padding: 6px 8px; font-size: 11px; }
+  #content .vipRedesign .teamBoostChecks { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #content .vipRedesign .teamBoostChecks span:last-child { grid-column: 1 / -1; }
+  #content .vipRedesign .teamBoostActions { flex-direction: column; }
+}
+@media (max-width: 360px) {
+  #content .vipRedesign .teamBoostCard { padding: 12px; }
+  #content .vipRedesign .teamBoostVisual { width: 66px; height: 78px; flex-basis: 66px; }
+  #content .vipRedesign .teamBoostHeader h3 { font-size: 15px; }
+  #content .vipRedesign .teamBoostHeader strong { padding: 7px 8px; font-size: 13px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #content .vipRedesign .teamBoostButton { transition: none; }
+}
