@@ -76,8 +76,8 @@ for (const [asset, version] of Object.entries({
 })) {
   assert.ok(html.includes(`js/${asset}.js?v=${version}`), `${asset} must use its current cache version`);
 }
-assert.ok(html.includes('js/i18n.js?v=team_boost_20261201_1'), 'i18n.js must use the current Team Boost locale cache version');
-assert.ok(html.includes('js/app.js?v=team_boost_signed_referral_20261201_1'), 'app.js must use the current Team Boost UI cache version');
+assert.ok(html.includes('js/i18n.js?v=home_withdrawal_removed_20261201_1'), 'i18n.js must use the current locale cache version');
+assert.ok(html.includes('js/app.js?v=home_withdrawal_removed_20261201_1'), 'app.js must use the current app cache version');
 assert.doesNotMatch(html, /gamification\.js|spinCelebration\.js/, 'unbuilt Lucky Spin scripts must remain unloaded');
 
 console.log('PASS — unified cyan/teal brand palette covers shared controls, Home stats, Mine plan tiers, and cache-busted assets');

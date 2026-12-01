@@ -1663,7 +1663,6 @@ function buildCompletionLookup(completions) {
 function renderHome() {
   const approvedTasks = state.completions.filter(c => c.status === "approved").length;
   const level = state.level || { badge: "🥉", name: "Bronze" };
-  const withdrawalProgress = Math.min(100, Math.max(0, state.withdrawalProgress));
 
   const content = $("#content");
   content.innerHTML = `
@@ -1707,17 +1706,6 @@ function renderHome() {
       </div>
       <button class="auroraInlineBtn" type="button" onclick="${state.canCheckIn ? "doCheckIn()" : "navigate('tasks')"}">${state.canCheckIn ? t("checkin_button") : t("tasks_title")}</button>
     </section>
-
-    <div class="card" style="padding:14px 16px">
-      <div class="cardHeader" style="margin-bottom:8px">
-        <div class="cardTitle">${t("withdrawal_progress_title")}</div>
-        <div class="badge info">${withdrawalProgress}%</div>
-      </div>
-      <div style="height:9px;background:var(--surface-3);border-radius:999px;overflow:hidden">
-        <div style="height:100%;width:${withdrawalProgress}%;background:linear-gradient(90deg,var(--tb-blue),var(--primary));border-radius:999px"></div>
-      </div>
-      <div class="cardSubtitle" style="margin-top:8px">${t("withdrawal_progress_remaining", { n: formatNumber(state.withdrawalRemainingUsdt, 6) })}</div>
-    </div>
 
     <div class="tbSectionHead">
       <h2 class="tbSectionTitle">${t("tb_your_progress")} <span class="tbSpark">✨</span></h2>

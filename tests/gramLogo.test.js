@@ -41,7 +41,7 @@ assert.match(proof, /function tokenIconMarkup\(token\)/);
 assert.match(proof, /asset === "GRAM" \? "img\/gram-token-logo\.png" : "img\/ton-usdt-logo\.png"/);
 assert.match(proof, /asset === "GRAM" \? "img\/gram-token-logo\.png"/);
 assert.match(index, /style\.css\?v=team_boost_20261201_1/);
-assert.match(index, /app\.js\?v=team_boost_signed_referral_20261201_1/);
+assert.match(index, /app\.js\?v=home_withdrawal_removed_20261201_1/);
 assert.match(proof, /style\.css\?v=token_logos_20261127_4/);
 assert.ok(!fs.existsSync('public/img/gramup-official-logo.jpg'), 'replaced legacy Gramup artwork must not remain');
 

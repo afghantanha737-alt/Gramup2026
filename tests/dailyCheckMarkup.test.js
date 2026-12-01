@@ -28,7 +28,7 @@ assert.match(css, /\.dailyCheckDay\{[^}]*border-radius:16px/);
 assert.match(css, /\.dailyCheckDay\.is-complete\{/);
 assert.match(css, /\.dailyCheckDay\.is-current\{/);
 assert.match(index, /style\.css\?v=team_boost_20261201_1/);
-assert.match(index, /i18n\.js\?v=team_boost_20261201_1/);
-assert.match(index, /app\.js\?v=team_boost_signed_referral_20261201_1/);
+assert.match(index, /i18n\.js\?v=home_withdrawal_removed_20261201_1/);
+assert.match(index, /app\.js\?v=home_withdrawal_removed_20261201_1/);
 
 console.log('PASS — Daily Check rewards use plain +N UP labels, safe markup, seven-card layout, and fresh asset versions');
