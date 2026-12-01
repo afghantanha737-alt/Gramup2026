@@ -1529,7 +1529,7 @@ async function claimReferralStepReward(relationshipId, step) {
 window.claimReferralStepReward = claimReferralStepReward;
 
 function setTaskSection(section) {
-  const next = ["daily", "vip", "invite"].includes(String(section)) ? String(section) : "daily";
+  const next = ["daily", "invite"].includes(String(section)) ? String(section) : "daily";
   state.taskSection = next;
   if (next === "invite" && !state.referralDataLoaded && !state.referralLoading) void loadReferralData();
   renderTasks();
@@ -1875,13 +1875,9 @@ document.addEventListener("click", event => {
   else openTaskLinkOnly(url);
 });
 
-function renderAdvertiserCard() {
+function renderAdMarketplaceModal() {
   const q = [500, 1000, 2500, 5000];
-  return `<section class="adMarketplaceEntry card">
-    <div class="adEntryIcon">✦</div><div class="adEntryCopy"><span class="eyebrow">${t("ad_marketplace_eyebrow")}</span><h3>${t("ad_marketplace_title")}</h3><p>${t("ad_marketplace_subtitle")}</p></div>
-    <button type="button" class="adEntryButton" data-ad-open>${t("ad_start_button")}</button>
-  </section>
-  <div class="adModal" data-ad-modal hidden><div class="adModalBackdrop" data-ad-close></div><section class="adSheet" role="dialog" aria-modal="true" aria-labelledby="adSheetTitle">
+  return `  <div class="adModal" data-ad-modal hidden><div class="adModalBackdrop" data-ad-close></div><section class="adSheet" role="dialog" aria-modal="true" aria-labelledby="adSheetTitle">
     <header class="adSheetHeader"><div><span class="eyebrow">${t("ad_marketplace_eyebrow")}</span><h3 id="adSheetTitle">${t("ad_marketplace_title")}</h3></div><button type="button" class="adClose" data-ad-close>×</button></header>
     <div class="adTabs"><button type="button" class="adTab active" data-ad-tab="new">${t("ad_new_order")}</button><button type="button" class="adTab" data-ad-tab="orders">${t("ad_my_orders")}</button></div>
     <div class="adPanel" data-ad-panel="new"><div class="adTypeGrid"><button type="button" class="adType active" data-ad-type="channel"><strong>◉ ${t("ad_type_channel")}</strong><small>${t("ad_type_channel_hint")}</small></button><button type="button" class="adType" data-ad-type="link"><strong>↗ ${t("ad_type_link")}</strong><small>${t("ad_type_link_hint")}</small></button></div>
@@ -2303,14 +2299,13 @@ function renderTasks() {
   const isInviteSection = taskSection === "invite";
   const visibleTasks = isInviteSection
     ? []
-    : state.tasks.filter(task => taskSection === "vip" ? task.taskKind === "vip_activation" : task.taskKind !== "vip_activation");
+    : state.tasks.filter(task => task.taskKind !== "vip_activation");
   const referralHtml = isInviteSection ? renderReferralRewardTasks() : "";
   const dailyCheckinHtml = taskSection === "daily" ? renderDailyCheckinCard() : "";
   const taskErrorHtml = tasksLoadError ? `<div class="card" role="status"><div class="emptyDesc">${t("tasks_load_error")}</div><button class="secondaryBtn" type="button" onclick="retryTasks()">${t("retry_button")}</button></div>` : "";
   const sectionTabs = `
     <div class="taskCategoryTabs taskSectionTabs" role="tablist" aria-label="${escapeHTML(t("tasks_title"))}">
       <button type="button" role="tab" aria-selected="${taskSection === "daily"}" class="taskCategoryTab ${taskSection === "daily" ? "active" : ""}" onclick="setTaskSection('daily')">☀️ ${t("daily_title")}</button>
-      <button type="button" role="tab" aria-selected="${taskSection === "vip"}" class="taskCategoryTab ${taskSection === "vip" ? "active" : ""}" onclick="setTaskSection('vip')">💎 ${t("vip_title")}</button>
       <button type="button" role="tab" aria-selected="${taskSection === "invite"}" class="taskCategoryTab ${taskSection === "invite" ? "active" : ""}" onclick="setTaskSection('invite')">👥 ${t("menu_referral")}</button>
     </div>`;
 
@@ -2354,17 +2349,10 @@ function renderTasks() {
     const completion = taskCompletionRecord(taskId);
     return completion ? completion.status : null;
   };
-  const doneCount = visibleTasks.filter(task => taskCompletionStatus(task._id) === "approved").length;
-  const taskProgress = visibleTasks.length ? Math.round((doneCount / visibleTasks.length) * 100) : 0;
 
   content.innerHTML = `
-    <section class="tasksOverview">
-      <div class="tasksOverviewTop"><div><h1>${t("tasks_title")}</h1></div><strong>${taskProgress}%</strong></div>
-      <div class="tasksProgressTrack"><i style="width:${taskProgress}%"></i></div>
-      <div class="tasksOverviewMeta"><span>${formatPoints(doneCount)} / ${formatPoints(visibleTasks.length)} ${t("task_btn_done")}</span><span>${t("tb_points_chip", { n: formatPoints(state.points) })}</span></div>
-    </section>
     ${sectionTabs}
-    ${taskSection === "daily" ? renderAdvertiserCard() : ""}
+    ${taskSection === "daily" ? renderAdMarketplaceModal() : ""}
     ${dailyCheckinHtml}
     ${taskErrorHtml}
     ${referralHtml}
