@@ -4879,7 +4879,7 @@ function renderProfileVip() {
     .sort((left, right) => Number(left.planNumber) - Number(right.planNumber));
   const themeByPlan = { 0: "cyan", 1: "bronze", 2: "silver", 3: "gold", 4: "neon", 5: "cyan", 6: "sapphire", 7: "emerald", 8: "ruby", 9: "emerald", 10: "ultimate" };
   const iconByPlan = { 0: "⛏", 1: "◈", 2: "✦", 3: "♛", 4: "✦", 5: "⬡", 6: "✧", 7: "◆", 8: "♦", 9: "⬦", 10: "♛" };
-  const proArtworkByPlan = { 4: "vip-pro-neon-crystal.webp", 5: "vip-pro-platinum-crystal.webp", 6: "vip-pro-sapphire-crystal.webp", 7: "vip-pro-emerald-crystal.webp" };
+  const proArtworkByPlan = { 4: "vip-pro-neon-crystal.webp", 5: "miners/platinum-miner.png", 6: "vip-pro-sapphire-crystal.webp", 7: "vip-pro-emerald-crystal.webp" };
   const proCardThemeByPlan = { 4: "neon", 5: "platinum", 6: "sapphire", 7: "emerald" };
   const planCards = visiblePlans.map(plan => {
     const planNumber = Number(plan.planNumber);
