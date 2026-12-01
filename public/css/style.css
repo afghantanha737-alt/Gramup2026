@@ -4191,3 +4191,105 @@ html[dir="ltr"] .publicTxMeta { justify-content: flex-start; }
   #content .vipRedesign .vipPlanHeroContent > .vipPlanStats .vipPlanStat b { font-size: 9px; }
   #content .vipRedesign .vipPlanInfo .vipPlanButton { min-height: 44px; font-size: 15px; }
 }
+
+
+/* Reference lock: Silver / Gold / Platinum Miner cards.
+   Keep purchase markup and handlers unchanged; this layer only controls the
+   visual geometry shown in the supplied mobile reference. */
+#content .vipRedesign .vipPlanList {
+  display: grid;
+  gap: 15px;
+}
+#content .vipRedesign .vipPlanCard {
+  width: 100%;
+  padding: 8px;
+  border-radius: 24px;
+  background: #050b16;
+  box-shadow: 0 0 0 1px rgba(var(--vip-tier-rgb), .22), 0 16px 36px rgba(0,0,0,.48), inset 0 1px rgba(255,255,255,.18);
+}
+#content .vipRedesign .vipPlanHero {
+  grid-template-columns: 43% minmax(0, 57%);
+  min-height: 222px;
+  border-radius: 19px;
+  background: radial-gradient(ellipse at 16% 100%, rgba(var(--vip-tier-rgb), .66), transparent 46%), radial-gradient(ellipse at 93% 0%, rgba(var(--vip-tier-rgb), .34), transparent 42%), linear-gradient(150deg, rgba(var(--vip-tier-rgb), .3), #071526 64%, #030812);
+}
+#content .vipRedesign .vipPlanVisual {
+  min-height: 222px;
+  background: radial-gradient(ellipse at 36% 100%, rgba(var(--vip-tier-rgb), .58), transparent 58%);
+}
+#content .vipRedesign .vipPlanArtwork {
+  left: -12px;
+  bottom: -13px;
+  width: 126%;
+  height: 202px;
+  max-width: none;
+  filter: drop-shadow(0 11px 15px rgba(0,0,0,.68)) drop-shadow(0 0 16px rgba(var(--vip-tier-rgb), .62));
+}
+#content .vipRedesign .vipPlanHeroContent {
+  gap: 11px;
+  padding: 14px 10px 10px 6px;
+}
+#content .vipRedesign .vipPlanTitle {
+  font-size: clamp(16px, 4.7vw, 23px);
+  text-shadow: 0 2px 12px rgba(0,0,0,.86), 0 0 18px rgba(var(--vip-tier-rgb), .82);
+}
+#content .vipRedesign .vipPlanMark {
+  width: 35px;
+  height: 35px;
+  flex-basis: 35px;
+  border-radius: 13px;
+  box-shadow: 0 0 16px rgba(var(--vip-tier-rgb), .5), inset 0 1px rgba(255,255,255,.4);
+}
+#content .vipRedesign .vipPlanHeroContent > .vipPlanStats {
+  gap: 6px;
+}
+#content .vipRedesign .vipPlanHeroContent > .vipPlanStats .vipPlanStat {
+  min-height: 80px;
+  padding: 9px 4px;
+  border-radius: 14px;
+  border-color: rgba(var(--vip-tier-rgb), .68);
+  background: linear-gradient(160deg, rgba(11,31,58,.96), rgba(3,9,19,.98));
+  box-shadow: 0 6px 13px rgba(0,0,0,.35), inset 0 1px rgba(255,255,255,.13);
+}
+#content .vipRedesign .vipPlanHeroContent > .vipPlanStats .vipPlanStat span {
+  min-height: 27px;
+  font-size: 8px;
+}
+#content .vipRedesign .vipPlanHeroContent > .vipPlanStats .vipPlanStat b {
+  font-size: clamp(10px, 3.2vw, 14px);
+}
+#content .vipRedesign .vipPlanInfo {
+  margin-top: 9px;
+}
+#content .vipRedesign .vipPlanInfo .vipPlanMiningRate {
+  min-height: 44px;
+  border-radius: 14px;
+  background: linear-gradient(90deg, rgba(var(--vip-tier-rgb), .25), rgba(3,10,20,.95));
+}
+#content .vipRedesign .vipPlanInfo .vipPlanButton {
+  min-height: 53px;
+  margin-top: 8px;
+  border-radius: 17px;
+  font-size: 18px;
+  font-weight: 950;
+}
+#content .vipRedesign .vipPlanInfo .vipPlanButton::after {
+  content: "›";
+  width: 33px;
+  height: 33px;
+  font-size: 28px;
+  line-height: 27px;
+}
+#content .vipRedesign .vipPlanCard--silver .vipPlanHero { --vip-tier-rgb: 109, 203, 255; }
+#content .vipRedesign .vipPlanCard--gold .vipPlanHero { --vip-tier-rgb: 255, 183, 38; }
+#content .vipRedesign .vipPlanCard--ultimate .vipPlanHero,
+#content .vipRedesign .vipPlanCard--spotlight-3 .vipPlanHero { --vip-tier-rgb: 184, 91, 255; }
+@media (max-width: 380px) {
+  #content .vipRedesign .vipPlanHero { grid-template-columns: 42% minmax(0, 58%); min-height: 204px; }
+  #content .vipRedesign .vipPlanVisual { min-height: 204px; }
+  #content .vipRedesign .vipPlanArtwork { width: 128%; height: 187px; }
+  #content .vipRedesign .vipPlanHeroContent { gap: 9px; padding: 12px 8px 8px 5px; }
+  #content .vipRedesign .vipPlanHeroContent > .vipPlanStats { gap: 4px; }
+  #content .vipRedesign .vipPlanHeroContent > .vipPlanStats .vipPlanStat { min-height: 72px; padding: 8px 2px; }
+  #content .vipRedesign .vipPlanInfo .vipPlanButton { min-height: 49px; font-size: 16px; }
+}
