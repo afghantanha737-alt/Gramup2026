@@ -30,13 +30,13 @@ assert.match(renderer, /onclick="purchaseVipPlan\(\$\{planNumber\}\)"/,
   'the CTA retains the existing purchase function');
 assert.doesNotMatch(renderer, /vipProMinerTotal|vipProMinerRateTrack/, 'remove the extra total row and progress track absent from the reference');
 assert.match(renderer, /activateVip0FreePlan\(\)/, 'free miner activation remains available');
-assert.match(renderer, /<article class="vipPlanCard vipPlanCard--\$\{theme\}\$\{spotlightClass\}"/,
+assert.match(renderer, /<article class="vipPlanCard vipPlanCard--\$\{theme\}\$\{ultimateClass\}\$\{spotlightClass\}"/,
   'non-Pro cards keep the existing renderer');
 assert.match(css, /\/\* Pro miner cards only:[^*]+\*\//);
 assert.match(css, /\.vipProMinerRateCaption/);
 assert.match(css, /\.vipProMinerArrow/);
 assert.match(themeCss, /html\[data-theme="silver"\] #content \.vipRedesign \.vipProMinerCard/);
-assert.match(html, /style\.css\?v=pro_crystal_cards_20261201_2/);
-assert.match(html, /app\.js\?v=pro_crystal_cards_20261201_2/);
-assert.match(html, /theme-selector\.css\?v=pro_crystal_cards_20261201_2/);
+assert.match(html, /style\.css\?v=ultimate_reference_20261201_1/);
+assert.match(html, /app\.js\?v=ultimate_reference_20261201_1/);
+assert.match(html, /theme-selector\.css\?v=ultimate_reference_20261201_1/);
 console.log('PASS — Pro miner cards use current dynamic plan data and purchase flow; Free/Starter/Ultimate paths remain intact.');
