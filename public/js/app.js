@@ -4942,7 +4942,8 @@ function renderProfileVip() {
     const dailyIncomePoints = miningDailyRate;
     const totalRewardPoints = Number(isNewVipPolicy ? plan.totalReceivedPoints : plan.totalRewardPoints) || 0;
     const isPurchasing = vipPurchasingPlanNumbers.has(planNumber);
-    const artwork = normalizedPlanName.includes("silver") ? "img/miners/silver-miner.png"
+    const artwork = normalizedPlanName.includes("bronze") ? "img/miners/bronze-miner.webp"
+      : normalizedPlanName.includes("silver") ? "img/miners/silver-miner.png"
       : normalizedPlanName.includes("gold") ? "img/miners/gold-miner.png"
         : normalizedPlanName.includes("platinum") ? "img/miners/platinum-miner.png" : "";
     if (isProPlan) {

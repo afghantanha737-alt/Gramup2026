@@ -29,6 +29,6 @@ assert.match(css, /\.dailyCheckDay\.is-complete\{/);
 assert.match(css, /\.dailyCheckDay\.is-current\{/);
 assert.match(index, /style\.css\?v=original_miner_artwork_20261201_1/);
 assert.match(index, /i18n\.js\?v=i18n_20261130_referral_steps_1/);
-assert.match(index, /app\.js\?v=original_miner_artwork_20261201_1/);
+assert.match(index, /app\.js\?v=bronze_miner_art_20261201_1/);
 
 console.log('PASS — Daily Check rewards use plain +N UP labels, safe markup, seven-card layout, and fresh asset versions');
