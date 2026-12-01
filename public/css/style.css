@@ -3876,3 +3876,136 @@ html[dir="ltr"] .publicTxMeta { justify-content: flex-start; }
   #content .vipRedesign .vipPlanInfo .vipPlanStat b { font-size: clamp(10px, 3.4vw, 13px); }
   #content .vipRedesign .vipPlanInfo .vipPlanButton { min-height: 48px; font-size: 16px; }
 }
+
+
+/* Final non-overlap layout: artwork left, title + three facts right, rate and CTA below. */
+#content .vipRedesign .vipPlanCard {
+  display: block;
+  padding: 7px;
+  border-radius: 23px;
+}
+#content .vipRedesign .vipPlanHero {
+  position: relative;
+  min-height: 210px;
+  overflow: hidden;
+  border-radius: 19px;
+  background: radial-gradient(ellipse at 15% 100%, rgba(var(--vip-tier-rgb), .62), transparent 46%), radial-gradient(ellipse at 92% 0%, rgba(var(--vip-tier-rgb), .3), transparent 43%), linear-gradient(150deg, rgba(var(--vip-tier-rgb), .28), #071526 66%, #040a13);
+}
+#content .vipRedesign .vipPlanArtwork {
+  left: -7px;
+  bottom: -13px;
+  width: 48%;
+  max-width: 215px;
+  height: 183px;
+}
+#content .vipRedesign .vipPlanVisual::before,
+#content .vipRedesign .vipPlanVisual::after {
+  bottom: -44px;
+  width: 142px;
+  height: 100px;
+}
+#content .vipRedesign .vipPlanTopline {
+  position: absolute;
+  z-index: 5;
+  inset: 12px 12px auto auto;
+  width: 55%;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 7px;
+  text-align: right;
+}
+#content .vipRedesign .vipPlanTitleWrap {
+  width: 100%;
+  flex-direction: row-reverse;
+  justify-content: flex-start;
+  align-items: center;
+  gap: 6px;
+}
+#content .vipRedesign .vipPlanTitle {
+  max-width: calc(100% - 39px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: clamp(16px, 4.8vw, 22px);
+  white-space: nowrap;
+}
+#content .vipRedesign .vipPlanMark {
+  width: 33px;
+  height: 33px;
+  flex-basis: 33px;
+}
+#content .vipRedesign .vipPlanBadge {
+  align-self: flex-end;
+  padding: 5px 8px;
+  font-size: 8px;
+}
+#content .vipRedesign .vipPlanHero > .vipPlanStats {
+  position: absolute;
+  z-index: 5;
+  top: 79px;
+  right: 8px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  width: calc(55% - 8px);
+  gap: 5px;
+  margin: 0;
+  padding: 0;
+}
+#content .vipRedesign .vipPlanHero > .vipPlanStats .vipPlanStat {
+  min-height: 78px;
+  padding: 8px 3px;
+  border: 1px solid rgba(var(--vip-tier-rgb), .62);
+  border-radius: 13px;
+  background: linear-gradient(160deg, rgba(12,30,54,.96), rgba(3,9,19,.98));
+  box-shadow: 0 6px 13px rgba(0,0,0,.34), inset 0 1px rgba(255,255,255,.12);
+}
+#content .vipRedesign .vipPlanCard--gold .vipPlanHero > .vipPlanStats .vipPlanStat { background: linear-gradient(160deg, rgba(72,43,12,.96), rgba(23,14,5,.98)); }
+#content .vipRedesign .vipPlanCard--ultimate .vipPlanHero > .vipPlanStats .vipPlanStat { background: linear-gradient(160deg, rgba(53,23,85,.96), rgba(18,7,35,.98)); }
+#content .vipRedesign .vipPlanHero > .vipPlanStats .vipPlanStat span {
+  min-height: 26px;
+  color: #dce8f8;
+  font-size: 8px;
+  line-height: 1.35;
+}
+#content .vipRedesign .vipPlanHero > .vipPlanStats .vipPlanStat b {
+  margin-top: 5px;
+  color: #fff;
+  font-size: clamp(10px, 3.2vw, 13px);
+  text-shadow: 0 0 9px rgba(var(--vip-tier-rgb), .55);
+}
+#content .vipRedesign .vipPlanInfo {
+  position: static;
+  margin: 8px 0 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+#content .vipRedesign .vipPlanInfo .vipPlanMiningRate {
+  min-height: 40px;
+  margin: 0;
+  padding: 8px 11px 8px 34px;
+  border: 1px solid rgba(var(--vip-tier-rgb), .58);
+  border-radius: 13px;
+  background: linear-gradient(90deg, rgba(var(--vip-tier-rgb), .22), rgba(3,10,20,.94));
+}
+#content .vipRedesign .vipPlanInfo .vipPlanMiningRate::before { left: 10px; font-size: 16px; }
+#content .vipRedesign .vipPlanInfo .vipPlanMiningRate b { font-size: 11px; }
+#content .vipRedesign .vipPlanInfo .vipPlanMiningRate small { font-size: 9px; }
+#content .vipRedesign .vipPlanInfo .vipPlanDaily { margin: 4px 3px 0; font-size: 8px; }
+#content .vipRedesign .vipPlanInfo .vipPlanButton {
+  min-height: 49px;
+  margin-top: 7px;
+  border-radius: 15px;
+  font-size: 16px;
+}
+@media (max-width: 380px) {
+  #content .vipRedesign .vipPlanHero { min-height: 196px; }
+  #content .vipRedesign .vipPlanArtwork { width: 47%; height: 170px; }
+  #content .vipRedesign .vipPlanTopline { width: 57%; inset-inline-end: 10px; }
+  #content .vipRedesign .vipPlanHero > .vipPlanStats { top: 75px; right: 7px; width: calc(57% - 7px); gap: 4px; }
+  #content .vipRedesign .vipPlanHero > .vipPlanStats .vipPlanStat { min-height: 71px; }
+  #content .vipRedesign .vipPlanHero > .vipPlanStats .vipPlanStat span { font-size: 7px; }
+  #content .vipRedesign .vipPlanHero > .vipPlanStats .vipPlanStat b { font-size: clamp(9px, 3.1vw, 12px); }
+  #content .vipRedesign .vipPlanInfo .vipPlanButton { min-height: 46px; font-size: 15px; }
+}
