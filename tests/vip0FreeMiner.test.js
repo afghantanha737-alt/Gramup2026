@@ -138,6 +138,6 @@ assert.match(i18n, /vip0_free: "رایگان"/);
 assert.match(i18n, /vip0_free: "وړیا"/);
 assert.match(i18n, /vip0_activate: "Activate Free"/);
 assert.match(index, /i18n\.js\?v=i18n_20261130_referral_steps_1/);
-assert.match(index, /app\.js\?v=official_bot_task_removed_20261201_1/);
+assert.match(index, /app\.js\?v=task_descriptions_hidden_20261201_1/);
 
 console.log('PASS — VIP0 free miner has validated terms, atomic one-time claim protections, 20 UP/day accrual, localized UI/admin controls, and expiry handling');

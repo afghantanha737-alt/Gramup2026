@@ -204,7 +204,7 @@ assert.ok(appSource.includes('data-latest-post-cooldown'));
 assert.ok(appSource.includes('data-task-open-url="${escapeHTML(safeUrl)}"'), 'task URL is escaped into a data attribute, never an inline JavaScript string');
 assert.ok(!appSource.includes("onclick=\"openTaskLinkOnly('${safeUrl}')\""), 'untrusted task URL is not interpolated into onclick');
 assert.ok(appSource.includes('window.open(safeUrl, "_blank", "noopener,noreferrer")'), 'external task links cannot control their opener tab');
-assert.ok(appSource.includes('task_latest_post_open_hint'));
+assert.ok(!appSource.includes('task_latest_post_open_hint'), 'explanatory latest-post copy is not rendered on task cards');
 assert.ok(!appSource.includes('task_latest_post_reaction_hint'));
 assert.ok(appSource.includes('document.addEventListener("visibilitychange", refreshLatestPostTasksOnReturn)'));
 assert.ok(!appSource.includes('else if (!Number.isSafeInteger(Number(task.latestPostMessageId))'));

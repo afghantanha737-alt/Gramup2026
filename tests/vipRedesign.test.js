@@ -74,7 +74,7 @@ assert.match(css, /vipPlanCard--ultimate \.ultimateMinerVisual[^}]*flex:0 0 34%/
 assert.match(css, /vipPlanCard--ultimate \.vipPlanStat[^}]*min-height:68px/);
 assert.match(css, /vipPlanCard--ultimate \.vipPlanButton[^}]*min-height:43px/);
 assert.match(css, /@media\(max-width:380px\)[\s\S]*vipPlanCard--ultimate \.ultimateMinerVisual[^}]*flex-basis:32%/);
-assert.match(html, /app\.js\?v=official_bot_task_removed_20261201_1/);
+assert.match(html, /app\.js\?v=task_descriptions_hidden_20261201_1/);
 assert.match(themeCss, /html\[data-theme="silver"\] \.vipMiningConsole/);
 assert.match(themeCss, /html\[data-theme="silver"\] \.vipPlanCard/);
 assert.match(themeCss, /html\[data-theme="silver"\] #content \.vipRedesign \.vipPlanCard/);

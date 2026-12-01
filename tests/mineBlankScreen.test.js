@@ -48,5 +48,5 @@ assert.doesNotMatch(html, /data-tab="mine"/);
 assert.match(html, /style\.css\?v=team_boost_crystal_20261201_1/);
 assert.match(html, /theme-selector\.css\?v=original_miner_artwork_20261201_1/);
 assert.match(html, /i18n\.js\?v=i18n_20261130_referral_steps_1/);
-assert.match(html, /app\.js\?v=official_bot_task_removed_20261201_1/);
+assert.match(html, /app\.js\?v=task_descriptions_hidden_20261201_1/);
 console.log('PASS — VIP mining data loads with visible retry state, ticks every second, and localized cache-busted assets');

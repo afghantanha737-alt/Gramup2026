@@ -2367,7 +2367,6 @@ function renderTasks() {
         const status = taskCompletionStatus(task._id);
         const icon = taskIconMarkup(task);
         const taskTitle = task.taskKind === "bio_link" ? t("bio_link_task_title") : task.title;
-        const taskDescription = task.taskKind === "bio_link" ? t("bio_link_task_desc") : task.description;
         const safeUrl = safeTaskHttpUrl(task.url).replaceAll("'", "\\'");
         let actionHtml;
 
@@ -2439,8 +2438,6 @@ function renderTasks() {
           <div class="taskIcon">${icon}</div>
           <div class="taskBody">
             <div class="taskTitle">${task.isSpecialOfDay ? `<span class="sponsoredTag">⭐ ${t("special_task_badge")}</span> ` : ""}${task.isSponsored ? `<span class="sponsoredTag">${t("task_sponsored_tag")}</span> ` : ""}${escapeHTML(taskTitle)}</div>
-            ${taskDescription ? `<div class="taskDesc">${escapeHTML(taskDescription)}</div>` : ""}
-            ${task.verifyType === "latest_post" ? `<div class="taskDesc">${t("task_latest_post_open_hint")}</div>` : ""}
             ${task.isSpecialOfDay && task.expiresAt ? `<div class="taskDesc" style="color:var(--warning)">⏳ ${t("special_task_deadline", { date: new Date(task.expiresAt).toLocaleString(state.language === "en" ? "en-US" : "fa-IR") })}</div>` : ""}
             <div class="taskReward">${upRewardMarkup(task.reward)}</div>
           </div>
