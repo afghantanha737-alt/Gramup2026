@@ -4900,7 +4900,15 @@ function renderProfileVip() {
           : themeByPlan[planNumber] || "sapphire";
     const isUltimate = planNumber >= 8;
     const ultimateMinerType = planNumber === 8 ? "obsidian" : planNumber === 9 ? "crown" : "imperial";
-    const ultimateMinerIcon = planNumber === 8 ? "⛏" : "♛";
+    const ultimateMinerArtworkByType = { obsidian: "img/miners/obsidian-miner-original.webp", crown: "img/miners/crown-miner-original.webp", imperial: "img/miners/ultimate-imperial-reference.webp" };
+    const ultimateMinerIcon = planNumber === 8
+      ? '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="m7 6 18 18M9 24 24 9"/><path d="m4 8 10 10M18 14l10 10"/></svg>'
+      : '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M4 11 9 7l7 3 7-3 5 4-3 12H7L4 11Z"/><path d="m9 7 7 13L23 7M4 11h24M8 27h16"/></svg>';
+    const ultimateMinerBadgeIcon = planNumber === 8
+      ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 5 14 14M7 19 19 7"/><path d="m3 7 8 8M13 11l8 8"/></svg>'
+      : planNumber === 9
+        ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 8 4 3 5-6 5 6 4-3-2 11H5L3 8Zm3 14h12"/></svg>'
+        : iconByPlan[planNumber] || "✦";
     const ultimateClass = isUltimate ? " vipPlanCard--ultimate" : "";
     const spotlightClass = [3, 6, 10].includes(planNumber) ? ` vipPlanCard--spotlight vipPlanCard--spotlight-${planNumber}` : "";
     const statusKey = isFreeVip0
@@ -4982,11 +4990,11 @@ function renderProfileVip() {
         <div class="vipPlanGlow" aria-hidden="true"></div>
         <div class="vipPlanHero">
           <div class="vipPlanVisual${isUltimate ? ` ultimateMinerVisual ultimateMinerVisual--${ultimateMinerType}` : ""}" aria-hidden="true">
-            ${isUltimate ? `<img class="ultimateMinerArtwork" src="img/miners/ultimate-${ultimateMinerType}-reference.webp" alt="" loading="lazy" decoding="async"><span class="ultimateMinerArtifact ultimateMinerArtifact--${ultimateMinerType}">${ultimateMinerIcon}</span>` : artwork ? `<img class="vipPlanArtwork" src="${artwork}" alt="">` : `<span class="vipPlanFallbackArt">${iconByPlan[planNumber] || "✦"}</span>`}
+            ${isUltimate ? `<img class="ultimateMinerArtwork" src="${ultimateMinerArtworkByType[ultimateMinerType]}" alt="" loading="lazy" decoding="async"><span class="ultimateMinerArtifact ultimateMinerArtifact--${ultimateMinerType}">${ultimateMinerIcon}</span>` : artwork ? `<img class="vipPlanArtwork" src="${artwork}" alt="">` : `<span class="vipPlanFallbackArt">${iconByPlan[planNumber] || "✦"}</span>`}
           </div>
           <div class="vipPlanHeroContent">
             <div class="vipPlanTopline">
-              <div class="vipPlanTitleWrap${isUltimate ? " vipUltimateTitleWrap" : ""}"><span class="vipPlanMark" aria-hidden="true">${iconByPlan[planNumber] || "✦"}</span><div class="vipPlanTitle">${escapeHTML(planName)}</div></div>
+              <div class="vipPlanTitleWrap${isUltimate ? " vipUltimateTitleWrap" : ""}"><span class="vipPlanMark" aria-hidden="true">${isUltimate ? ultimateMinerBadgeIcon : iconByPlan[planNumber] || "✦"}</span><div class="vipPlanTitle">${escapeHTML(planName)}</div></div>
               ${statusKey ? `<span class="vipPlanBadge ${statusClass}">${statusLabel}</span>` : ""}
             </div>
             <div class="vipPlanStats">

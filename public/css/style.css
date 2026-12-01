@@ -4712,7 +4712,7 @@ html[data-theme="silver"] #content .vipRedesign .vipProMinerButton.vipPlanButton
 @media(max-width:480px) { #content .vipRedesign .vipPlanCard--ultimate .ultimateMinerVisual { flex-basis:108px; min-height:132px; } }
 @media(max-width:380px) { #content .vipRedesign .vipPlanCard--ultimate .vipPlanHero { gap:8px; } #content .vipRedesign .vipPlanCard--ultimate .ultimateMinerVisual { flex-basis:92px; min-height:118px; } #content .vipRedesign .vipPlanCard--ultimate .ultimateMinerCrystal { width:45px; height:64px; } #content .vipRedesign .vipPlanCard--ultimate .ultimateMinerArtifact { transform:translate(21px,25px) rotate(10deg); } }
 
-/* Reference-match pass: use the supplied artwork crops as the large left visual. */
+/* Reference-match pass: use standalone miner artwork as the large left visual. */
 #content .vipRedesign .vipPlanCard--ultimate { border-width:2px; border-radius:24px; padding:12px; background:#07080d; box-shadow:0 0 0 1px rgba(var(--ultimate-rgb),.22),0 0 28px rgba(var(--ultimate-rgb),.25),inset 0 0 30px rgba(var(--ultimate-rgb),.08); }
 #content .vipRedesign .vipPlanCard--ultimate .vipPlanHero { display:flex; direction:ltr; align-items:stretch; gap:12px; min-height:190px; }
 #content .vipRedesign .vipPlanCard--ultimate .ultimateMinerVisual { flex:0 0 45%; min-height:190px; border:1px solid rgba(var(--ultimate-rgb),.62); border-radius:19px; background:#020307; box-shadow:0 0 18px rgba(var(--ultimate-rgb),.25),inset 0 0 20px rgba(var(--ultimate-rgb),.12); }
@@ -4733,6 +4733,8 @@ html[data-theme="silver"] #content .vipRedesign .vipProMinerButton.vipPlanButton
 #content .vipRedesign .vipPlanCard--ultimate .vipPlanArrow { position:absolute; right:8px; display:grid; width:38px; height:38px; place-items:center; border-radius:50%; color:#fff; background:rgba(0,0,0,.38); box-shadow:0 0 10px rgba(0,0,0,.22); font-size:30px; line-height:1; }
 #content .vipRedesign .vipPlanCard--ultimate .vipUltimateTitleWrap { width:100%; padding:7px 10px; border:1px solid rgba(var(--ultimate-rgb),.7); border-radius:999px; background:linear-gradient(110deg,rgba(0,0,0,.62),rgba(var(--ultimate-rgb),.22)); box-shadow:0 0 14px rgba(var(--ultimate-rgb),.2),inset 0 1px rgba(255,255,255,.12); }
 #content .vipRedesign .vipPlanCard--ultimate .vipUltimateTitleWrap .vipPlanMark { order:2; width:34px; height:34px; flex-basis:34px; border-color:rgba(255,255,255,.35); background:rgba(0,0,0,.32); }
+#content .vipRedesign .vipPlanCard--ultimate .vipUltimateTitleWrap .vipPlanMark svg { width:22px; height:22px; fill:none; stroke:currentColor; stroke-linecap:round; stroke-linejoin:round; stroke-width:1.8; filter:drop-shadow(0 0 5px currentColor); }
+#content .vipRedesign .vipPlanCard--ultimate .ultimateMinerArtifact svg { width:22px; height:22px; fill:none; stroke:currentColor; stroke-linecap:round; stroke-linejoin:round; stroke-width:1.8; }
 #content .vipRedesign .vipPlanCard--ultimate .vipUltimateMiningRate { position:relative; display:flex; align-items:center; gap:8px; padding-left:42px; }
 #content .vipRedesign .vipPlanCard--ultimate .vipUltimateMiningRate::before { position:absolute; left:12px; display:grid; width:25px; height:25px; place-items:center; border-radius:50%; color:#fff5b1; background:rgba(255,255,255,.12); box-shadow:0 0 10px currentColor; content:"⚡"; font-size:15px; }
 #content .vipRedesign .vipPlanCard--ultimate .vipUltimateMiningRate > span { flex:1; color:#f7faff; font-size:10px; font-weight:850; }
