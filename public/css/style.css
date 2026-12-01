@@ -4293,3 +4293,191 @@ html[dir="ltr"] .publicTxMeta { justify-content: flex-start; }
   #content .vipRedesign .vipPlanHeroContent > .vipPlanStats .vipPlanStat { min-height: 72px; padding: 8px 2px; }
   #content .vipRedesign .vipPlanInfo .vipPlanButton { min-height: 49px; font-size: 16px; }
 }
+
+
+/* Bronze + Team Boost companion cards: same reference language, separate identity. */
+#content .vipRedesign .vipPlanCard[data-vip-plan="0"] {
+  --vip-tier-rgb: 34, 211, 238;
+  --vip-tier-accent: #8ff8ff;
+  border-color: rgba(67, 232, 249, .72);
+  background: #06131f;
+  box-shadow: 0 0 0 1px rgba(34,211,238,.18), 0 16px 36px rgba(0,0,0,.48), inset 0 1px rgba(255,255,255,.2);
+}
+#content .vipRedesign .vipPlanCard[data-vip-plan="0"] .vipPlanHero {
+  background: radial-gradient(ellipse at 16% 100%, rgba(34,211,238,.66), transparent 46%), radial-gradient(ellipse at 93% 0%, rgba(45,212,191,.28), transparent 42%), linear-gradient(150deg, #0b5269, #071c30 61%, #030b14);
+}
+#content .vipRedesign .vipPlanCard[data-vip-plan="0"] .vipPlanVisual {
+  background: radial-gradient(ellipse at 36% 100%, rgba(45,212,191,.58), transparent 58%);
+}
+#content .vipRedesign .vipPlanCard[data-vip-plan="0"] .vipPlanFallbackArt {
+  left: 17%;
+  bottom: 29px;
+  width: 108px;
+  height: 108px;
+  border: 1px solid rgba(158,247,255,.62);
+  border-radius: 30px;
+  color: #d6ffff;
+  background: linear-gradient(145deg, rgba(141,247,255,.25), rgba(5,47,69,.74));
+  box-shadow: 0 0 31px rgba(34,211,238,.48), inset 0 1px rgba(255,255,255,.5);
+  font-size: 58px;
+  text-shadow: 0 0 16px rgba(103,232,249,.9);
+  transform: rotate(-8deg);
+}
+#content .vipRedesign .vipPlanCard[data-vip-plan="0"] .vipPlanFallbackArt::after {
+  position: absolute;
+  right: -35px;
+  bottom: -34px;
+  width: 150px;
+  height: 86px;
+  content: "";
+  background: linear-gradient(145deg, rgba(23,91,123,.65), rgba(3,18,32,.9));
+  clip-path: polygon(0 100%, 18% 34%, 34% 68%, 52% 9%, 70% 59%, 100% 20%, 100% 100%);
+  filter: drop-shadow(0 0 9px rgba(34,211,238,.65));
+  transform: rotate(8deg);
+}
+#content .vipRedesign .vipPlanCard[data-vip-plan="0"] .vipPlanInfo .vipPlanButton {
+  color: #042431;
+  background: linear-gradient(110deg, #d4ffff, #77e8f4 54%, #25c9d7);
+  box-shadow: 0 10px 24px rgba(34,211,238,.28), inset 0 1px rgba(255,255,255,.78);
+}
+#content .vipRedesign .vipPlanCard[data-vip-plan="0"] .vipPlanInfo .vipPlanButton:disabled {
+  color: #b8d7df;
+  background: linear-gradient(110deg, #253d50, #142638);
+}
+
+#content .vipRedesign .teamBoostCard {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  margin: 15px 0 17px;
+  padding: 16px;
+  border: 1px solid rgba(66, 221, 247, .46);
+  border-radius: 24px;
+  background: radial-gradient(ellipse at 92% 0%, rgba(34,211,238,.22), transparent 35%), linear-gradient(145deg, #082a3b, #061522 58%, #030a13);
+  box-shadow: 0 0 0 1px rgba(34,211,238,.1), 0 16px 34px rgba(0,0,0,.42), inset 0 1px rgba(255,255,255,.16);
+}
+#content .vipRedesign .teamBoostCard::before {
+  position: absolute;
+  z-index: -1;
+  top: 0;
+  right: 12%;
+  left: 12%;
+  height: 2px;
+  content: "";
+  background: linear-gradient(90deg, transparent, #7cf7ff, #38d6ff, transparent);
+  box-shadow: 0 0 12px rgba(34,211,238,.7);
+}
+#content .vipRedesign .teamBoostHeader {
+  align-items: center;
+  gap: 12px;
+}
+#content .vipRedesign .teamBoostIdentity {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 10px;
+}
+#content .vipRedesign .teamBoostMark {
+  display: grid;
+  width: 49px;
+  height: 49px;
+  flex: 0 0 49px;
+  place-items: center;
+  border: 1px solid rgba(143,248,255,.64);
+  border-radius: 16px;
+  color: #bfffff;
+  background: linear-gradient(145deg, rgba(73,218,238,.3), rgba(3,39,57,.8));
+  box-shadow: 0 0 22px rgba(34,211,238,.4), inset 0 1px rgba(255,255,255,.4);
+  font-size: 27px;
+  text-shadow: 0 0 11px rgba(103,232,249,.9);
+  transform: rotate(-8deg);
+}
+#content .vipRedesign .teamBoostHeader h3 {
+  margin: 3px 0 0;
+  color: #f2feff;
+  font-size: clamp(16px, 4.8vw, 21px);
+  text-shadow: 0 0 15px rgba(34,211,238,.28);
+}
+#content .vipRedesign .teamBoostHeader strong {
+  color: #9df9ff;
+  font-size: 12px;
+  text-shadow: 0 0 10px rgba(34,211,238,.42);
+}
+#content .vipRedesign .teamBoostSub {
+  margin: 13px 0 12px;
+  color: #bfd6e2;
+  font-size: 11px;
+}
+#content .vipRedesign .teamBoostProgress {
+  min-height: 45px;
+  align-items: center;
+  padding: 9px 12px;
+  border: 1px solid rgba(34,211,238,.2);
+  border-radius: 14px;
+  background: rgba(1,12,23,.52);
+  color: #deffff;
+  box-shadow: inset 0 1px rgba(255,255,255,.06);
+}
+#content .vipRedesign .teamBoostProgress b { color: #83f4d2; }
+#content .vipRedesign .teamBoostChecks {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  margin: 11px 0;
+}
+#content .vipRedesign .teamBoostChecks span {
+  min-height: 42px;
+  display: grid;
+  place-items: center;
+  padding: 7px 5px;
+  border: 1px solid rgba(123,180,207,.18);
+  border-radius: 12px;
+  color: #9eb8c7;
+  background: rgba(2,13,24,.5);
+  font-size: 9px;
+  line-height: 1.35;
+  text-align: center;
+}
+#content .vipRedesign .teamBoostChecks span.isDone {
+  border-color: rgba(74,222,128,.34);
+  color: #9affc5;
+  background: rgba(34,197,94,.12);
+}
+#content .vipRedesign .teamBoostInstances > p {
+  margin: 9px 0 0;
+  padding: 11px;
+  border: 1px dashed rgba(103,232,249,.2);
+  border-radius: 12px;
+  color: #a7bfcc;
+  background: rgba(0,10,19,.3);
+  text-align: center;
+}
+#content .vipRedesign .teamBoostInstances > div {
+  border-color: rgba(103,232,249,.24);
+  border-radius: 13px;
+  background: rgba(0,12,23,.5);
+}
+#content .vipRedesign .teamBoostInstances b { color: #aefaff; }
+#content .vipRedesign .teamBoostActions { gap: 8px; margin-top: 13px; }
+#content .vipRedesign .teamBoostButton {
+  min-height: 45px;
+  border: 1px solid rgba(103,232,249,.4);
+  border-radius: 14px;
+  color: #062934;
+  background: linear-gradient(110deg, #bffcff, #5edeea 58%, #20b9c8);
+  box-shadow: 0 8px 19px rgba(34,211,238,.2), inset 0 1px rgba(255,255,255,.58);
+  font-size: 12px;
+  font-weight: 950;
+}
+#content .vipRedesign .teamBoostButton--claim {
+  border-color: rgba(134,239,172,.38);
+  color: #05271b;
+  background: linear-gradient(110deg, #c8ffdf, #68e6a0 58%, #28c77a);
+}
+@media (max-width: 390px) {
+  #content .vipRedesign .vipPlanCard[data-vip-plan="0"] .vipPlanFallbackArt { width: 94px; height: 94px; font-size: 50px; }
+  #content .vipRedesign .teamBoostCard { padding: 13px; border-radius: 21px; }
+  #content .vipRedesign .teamBoostMark { width: 43px; height: 43px; flex-basis: 43px; font-size: 23px; }
+  #content .vipRedesign .teamBoostHeader h3 { font-size: 16px; }
+  #content .vipRedesign .teamBoostChecks { grid-template-columns: 1fr; }
+  #content .vipRedesign .teamBoostActions { flex-direction: column; }
+}

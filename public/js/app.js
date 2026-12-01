@@ -4862,7 +4862,7 @@ function renderTeamBoostCard() {
   const checks = row ? [row.channelJoined, row.walletConnected, row.freeMinerActivatedCount >= 1 && row.claimedCount >= 1] : [];
   const labels = ["team_boost_check_channel", "team_boost_check_wallet", "team_boost_check_free_claim"];
   return `<section class="teamBoostCard" aria-label="${escapeHTML(t("team_boost_title", {}, "Team Boost Miner"))}">
-    <div class="teamBoostHeader"><div><span class="teamBoostKicker">TEAM BOOST</span><h3>${t("team_boost_title", {}, "Team Boost Miner")}</h3></div><strong>+30 UP/day</strong></div>
+    <div class="teamBoostHeader"><div class="teamBoostIdentity"><span class="teamBoostMark" aria-hidden="true">⛏</span><div><span class="teamBoostKicker">TEAM BOOST</span><h3>${t("team_boost_title", {}, "Team Boost Miner")}</h3></div></div><strong>+30 UP/day</strong></div>
     <p class="teamBoostSub">${t("team_boost_subtitle", {}, "Qualify 10 successful referrals to activate a 10-day miner.")}</p>
     <div class="teamBoostProgress"><span>${t("team_boost_progress", { x: data.progressToNext || 0, n: data.progressTotal || 10 }, `${data.progressToNext || 0}/${data.progressTotal || 10} qualified referrals`)}</span><b>${data.availableActivations || 0} ${t("team_boost_ready", {}, "ready")}</b></div>
     ${row ? `<div class="teamBoostChecks">${checks.map((ok, index) => `<span class="${ok ? "isDone" : ""}">${ok ? "✓" : "○"} ${t(labels[index], {}, ["Official channel", "2 active tasks", "Free Miner", "Mining claim", "3 active days"][index])}</span>`).join("")}</div>` : ""}
