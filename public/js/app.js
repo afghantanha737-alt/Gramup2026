@@ -4900,7 +4900,7 @@ function renderProfileVip() {
           : themeByPlan[planNumber] || "sapphire";
     const isUltimate = planNumber >= 8;
     const ultimateMinerType = planNumber === 8 ? "obsidian" : planNumber === 9 ? "crown" : "imperial";
-    const ultimateMinerArtworkByType = { obsidian: "img/miners/obsidian-miner-original.webp", crown: "img/miners/crown-miner-original.webp", imperial: "img/miners/ultimate-imperial-reference.webp" };
+    const ultimateMinerArtworkByType = { obsidian: "img/miners/obsidian-miner-user.webp", crown: "img/miners/crown-miner-original.webp", imperial: "img/miners/ultimate-imperial-reference.webp" };
     const ultimateMinerIcon = planNumber === 8
       ? '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="m7 6 18 18M9 24 24 9"/><path d="m4 8 10 10M18 14l10 10"/></svg>'
       : '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M4 11 9 7l7 3 7-3 5 4-3 12H7L4 11Z"/><path d="m9 7 7 13L23 7M4 11h24M8 27h16"/></svg>';
