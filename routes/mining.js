@@ -15,7 +15,7 @@ const { releaseForPayout } = require('../utils/vipReserve');
 const { NEW_VIP_POLICY_VERSION } = require('../utils/vipPolicy');
 const { calculateVipSubscriptionAccrual, calculateVipSubscriptionCycleAccrual, calculateVipMiningStatus, calculateVipMiningCycleStatus, isVipMiningEligible, ACTIVE_STATUSES, MICRO_UNITS_PER_POINT, MINING_CYCLE_SECONDS } = require('../utils/vipMining');
 const { refreshQualification } = require('../utils/teamBoost');
-const { completeReferralStepInSession } = require('../utils/referralSteps');
+const { completeReferralStepInSession, notifyReferralStep } = require('../utils/referralSteps');
 
 const auth = withMembership(requireUnifiedAuth(process.env.BOT_TOKEN));
 const claimRateLimit = sensitiveRateLimit('claim');
@@ -300,7 +300,7 @@ router.post('/claim', auth, claimRateLimit, async (req, res) => {
           description: `دریافت ${pointsToClaim} UP از چرخه ۶ساعته ماینینگ VIP`, balanceAfter: updated.points,
           ...identity, session
         });
-        await completeReferralStepInSession({
+        const referralStep = await completeReferralStepInSession({
           referredUserId: updated._id,
           step: 'free_miner_claimed',
           session,
@@ -312,10 +312,15 @@ router.post('/claim', auth, claimRateLimit, async (req, res) => {
         return {
           status: 200,
           body: { success: true, claimedPoints: pointsToClaim, newBalance: updated.points, userPoints: updated.points, points: updated.points, balance: updated.points, upBalance: updated.points, mining, vipMining: mining, cycle: mining.cycle, message: `${pointsToClaim} UP با موفقیت دریافت و چرخه بعدی شروع شد.` },
-          resourceId: updated._id
+          resourceId: updated._id,
+          referralRelationshipId: referralStep?.relationshipId || null
         };
       }
     });
+    if (result.referralRelationshipId) {
+      void notifyReferralStep({ relationshipId: result.referralRelationshipId, step: 3 })
+        .catch(error => console.warn('Referral mining step notification failed:', error.message || error));
+    }
     refreshQualification(req.dbUser._id).catch(error => console.warn('Team Boost mining update failed:', error.message || error));
     return sendOperationResult(res, result);
   } catch (error) {

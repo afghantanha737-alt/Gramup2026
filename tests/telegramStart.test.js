@@ -72,11 +72,11 @@ function fixture(existingUser = null) {
   assert.strictEqual(fresh.linked.length, 0, 'referral attribution is applied during authenticated Mini App bootstrap');
   assert.strictEqual(fresh.users.get('123').pendingReferralIdentifier, 'inviter_42');
   assert.strictEqual(fresh.sent.length, 1);
-  assert.strictEqual(fresh.sent[0][1], 'welcome:fa:Ava');
+  assert.strictEqual(fresh.sent[0][1], 'referralWelcome:fa:Ava');
   const freshButton = fresh.sent[0][2].reply_markup.inline_keyboard[0][0];
-  assert.strictEqual(freshButton.text, 'Open Mini App');
+  assert.strictEqual(freshButton.text, '🚀 Open Gram App');
   assert.strictEqual(new URL(freshButton.web_app.url).searchParams.get('ref'), 'inviter_42');
-  assert.deepStrictEqual(fresh.sent[0][2].reply_markup.inline_keyboard[1].map(button => button.text), ['Community', 'Payouts']);
+  assert.deepStrictEqual(fresh.sent[0][2].reply_markup.inline_keyboard[1].map(button => button.text), ['👥 Community', '💸 Payouts']);
   const duplicateStart = await handleTelegramStart({
     ...fresh.dependencies,
     message: { text: '/start inviter_42', from: { id: 123, first_name: 'Ava' }, chat: { id: 123 } }

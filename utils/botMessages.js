@@ -112,6 +112,59 @@ const MESSAGES = {
 
 To keep growing your team and receive up to 30 UP, ask your friend to connect a wallet, activate the Free Miner, and make a Claim.`
   },
+  referralWelcome: {
+    fa: fullName => `سلام ${fullName || 'دوست عزیز'} عزیز! به ربات رسمی Gramup خوش آمدید 🎉
+
+شما با دعوت یکی از دوستانتان وارد این مسیر شدید. برای شروع سریع و استفاده کامل از برنامه، کافی است این ۳ قدم ساده را انجام دهید:
+
+1️⃣ وارد مینی‌اپ شوید و ربات را فعال نگه دارید.
+2️⃣ کیف پول خود را متصل کنید.
+3️⃣ ماینر رایگان (Free Miner) را فعال کنید و اولین Claim خود را انجام دهید.
+
+🚀 همین الان مینی‌اپ را باز کنید و شروع کنید!`,
+    ps: fullName => `سلام ${fullName || 'ملګري'}! د Gramup رسمي روباټ ته ښه راغلاست 🎉
+
+تاسو د یوه ملګري په بلنه دې لارې ته راغلي یاست. د چټک پیل لپاره دا ۳ ساده ګامونه بشپړ کړئ:
+
+1️⃣ Mini App پرانیزئ او روباټ فعال وساتئ.
+2️⃣ خپل Wallet وصل کړئ.
+3️⃣ وړیا Miner فعال کړئ او لومړی Claim ترسره کړئ.
+
+🚀 همدا اوس Mini App پرانیزئ او پیل وکړئ!`,
+    en: fullName => `Hello ${fullName || 'dear friend'}! Welcome to the official Gramup bot 🎉
+
+You joined through a friend's invitation. To get started and use the app fully, complete these 3 simple steps:
+
+1️⃣ Open the Mini App and keep the bot active.
+2️⃣ Connect your wallet.
+3️⃣ Activate the Free Miner and make your first Claim.
+
+🚀 Open the Mini App now and get started!`
+  },
+  referralStepTwo: (function () {
+    const render = (fullName, username, telegramId, language) => language === 'en'
+      ? `🔗 Your invited friend connected a wallet! ✅\n\n👤 Name: ${fullName}\n🔗 Username: ${username}\n🆔 Telegram ID: ${telegramId}\n\n📌 Step 2 of 3 completed (Wallet connection)\n🎁 +10 UP is now unlocked and ready to Claim in Friends. (Total so far: 20 of 30 UP)\n\nOnly one step remains; when your friend activates the Free Miner and makes the first Claim, this referral becomes active.`
+      : language === 'ps'
+        ? `🔗 ستاسو بلل شوي ملګري Wallet وصل کړ! ✅\n\n👤 نوم: ${fullName}\n🔗 یوزرنیم: ${username}\n🆔 د ټیلیګرام ID: ${telegramId}\n\n📌 ۲ له ۳ پړاو بشپړ شو (د Wallet اتصال)\n🎁 +۱۰ UP آزاد او په Friends کې Claim ته چمتو شول. (تر اوسه: ۲۰ له ۳۰ UP)\n\nیوازې یو پړاو پاتې دی؛ د وړیا Miner په فعالولو او لومړي Claim سره دا Referral فعالېږي.`
+        : `🔗 دوست دعوت‌شده شما کیف پول خود را متصل کرد! ✅\n\n👤 نام: ${fullName}\n🔗 یوزرنیم: ${username}\n🆔 آیدی تلگرام: ${telegramId}\n\n📌 مرحله ۲ از ۳ تکمیل شد (اتصال کیف پول)\n🎁 +۱۰ UP دیگر برای شما آزاد شد و در بخش دوستان آماده Claim است. (مجموع تا اینجا: ۲۰ از ۳۰ UP)\n\nفقط یک مرحله باقی مانده؛ با فعال‌سازی ماینر رایگان و اولین Claim توسط دوستتان، این زیرمجموعه به عنوان «ریفرال فعال» ثبت می‌شود.`;
+    return {
+      fa: (...args) => render(...args, 'fa'),
+      ps: (...args) => render(...args, 'ps'),
+      en: (...args) => render(...args, 'en')
+    };
+  }()),
+  referralStepThree: (function () {
+    const render = (fullName, username, telegramId, language) => language === 'en'
+      ? `🏆 Congratulations! Your friend activated the Free Miner and made the first Claim! 🎉\n\n👤 Name: ${fullName}\n🔗 Username: ${username}\n🆔 Telegram ID: ${telegramId}\n\n📌 Step 3 of 3 completed (Free Miner + first Claim)\n🎁 The final +10 UP is unlocked and ready to Claim in Friends. (Total: 30 of 30 UP)\n⭐ This user is now registered as an active referral in your team!\n\nKeep inviting friends to grow your team and rewards.`
+      : language === 'ps'
+        ? `🏆 مبارک شه! ستاسو ملګري وړیا Miner فعال کړ او لومړی Claim یې ترسره کړ! 🎉\n\n👤 نوم: ${fullName}\n🔗 یوزرنیم: ${username}\n🆔 د ټیلیګرام ID: ${telegramId}\n\n📌 ۳ له ۳ پړاو بشپړ شو (وړیا Miner + لومړی Claim)\n🎁 وروستی +۱۰ UP آزاد او په Friends کې Claim ته چمتو شول. (ټول: ۳۰ له ۳۰ UP)\n⭐ دا کاروونکی اوس ستاسو په ټیم کې د فعال Referral په توګه ثبت شو!\n\nد ټیم او انعامونو د لویولو لپاره نورو ملګرو ته بلنه ورکړئ.`
+        : `🏆 تبریک! دوست شما ماینر رایگان را فعال کرد و اولین Claim را انجام داد! 🎉\n\n👤 نام: ${fullName}\n🔗 یوزرنیم: ${username}\n🆔 آیدی تلگرام: ${telegramId}\n\n📌 مرحله ۳ از ۳ تکمیل شد (ماینر رایگان + اولین Claim)\n🎁 +۱۰ UP پایانی برای شما آزاد شد و در بخش دوستان آماده Claim است. (مجموع: ۳۰ از ۳۰ UP)\n⭐ این کاربر اکنون به عنوان «ریفرال فعال» در تیم شما ثبت شد!\n\nبه دعوت دوستان ادامه دهید تا تیم و پاداش‌های خود را بزرگ‌تر کنید.`;
+    return {
+      fa: (...args) => render(...args, 'fa'),
+      ps: (...args) => render(...args, 'ps'),
+      en: (...args) => render(...args, 'en')
+    };
+  }()),
   referralCommissionEarned: {
     fa: (points, level, rate) => `کمیسیون دعوت به موجودی شما اضافه شد: ${points} UP.\nسطح دعوت: ${level} — نرخ: ${rate}٪.\nاین کمیسیون فقط از درآمد اصلی واجد شرایط محاسبه شده است.`,
     ps: (points, level, rate) => `د بلنې کمېسیون ستاسو بیلانس ته زیات شو: ${points} UP.\nد بلنې کچه: ${level} — نرخ: ${rate}٪.\nدا کمېسیون یوازې له وړ اصلي عاید څخه محاسبه شوی دی.`,

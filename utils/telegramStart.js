@@ -35,7 +35,7 @@ function normalizePublicUrl(value, fallback = '') {
   }
 }
 
-function buildWelcomeReplyMarkup(webAppUrl) {
+function buildWelcomeReplyMarkup(webAppUrl, { referralWelcome = false } = {}) {
   if (!webAppUrl) return undefined;
   const communityUrl = normalizePublicUrl(
     process.env.COMMUNITY_CHANNEL_URL ||
@@ -49,10 +49,10 @@ function buildWelcomeReplyMarkup(webAppUrl) {
   );
   return {
     inline_keyboard: [
-      [{ text: 'Open Mini App', web_app: { url: webAppUrl } }],
+      [{ text: referralWelcome ? '🚀 Open Gram App' : 'Open Mini App', web_app: { url: webAppUrl } }],
       [
-        { text: 'Community', url: communityUrl },
-        { text: 'Payouts', url: payoutsUrl }
+        { text: referralWelcome ? '👥 Community' : 'Community', url: communityUrl },
+        { text: referralWelcome ? '💸 Payouts' : 'Payouts', url: payoutsUrl }
       ]
     ]
   };
@@ -82,6 +82,25 @@ async function releaseWelcomeTrigger(User, user, triggerKey) {
   } catch { /* Optional welcome metadata must not interrupt registration. */ }
 }
 
+async function claimReferralWelcome(User, user) {
+  if (!User || !user?._id || typeof User.updateOne !== 'function') return true;
+  const result = await User.updateOne(
+    { _id: user._id, referralWelcomeSentAt: null },
+    { $set: { referralWelcomeSentAt: new Date() } }
+  );
+  return Number(result?.modifiedCount ?? result?.nModified ?? 0) > 0;
+}
+
+async function releaseReferralWelcome(User, user) {
+  if (!User || !user?._id || typeof User.updateOne !== 'function') return;
+  try {
+    await User.updateOne(
+      { _id: user._id, referralWelcomeSentAt: { $ne: null } },
+      { $set: { referralWelcomeSentAt: null } }
+    );
+  } catch { /* Optional welcome metadata must not interrupt registration. */ }
+}
+
 async function sendWelcomeMessage({
   message,
   user,
@@ -93,19 +112,26 @@ async function sendWelcomeMessage({
   User,
   welcomeImagePath = process.env.WELCOME_IMAGE_PATH || DEFAULT_WELCOME_IMAGE_PATH,
   triggerKey = '',
+  isReferralWelcome = false,
   logger = console
 }) {
   let claimed = false;
+  let referralClaimed = false;
   try {
+    if (isReferralWelcome) {
+      referralClaimed = await claimReferralWelcome(User, user);
+      if (!referralClaimed) return { sent: false, hasMiniAppButton: Boolean(appUrl) };
+    }
     claimed = await claimWelcomeTrigger(User, user, triggerKey);
     if (!claimed) return { sent: false, hasMiniAppButton: Boolean(appUrl) };
     const language = user?.language || 'fa';
     const webAppUrl = buildMiniAppUrl(appUrl, payload, isNewUser);
-    const replyMarkup = buildWelcomeReplyMarkup(webAppUrl);
+    const replyMarkup = buildWelcomeReplyMarkup(webAppUrl, { referralWelcome: isReferralWelcome });
     const fallbackName = language === 'en' ? 'friend' : 'دوست عزیز';
-    const name = message?.from?.first_name || user?.firstName || fallbackName;
+    const name = [message?.from?.first_name || user?.firstName, message?.from?.last_name || user?.lastName]
+      .filter(Boolean).join(' ') || fallbackName;
     const options = replyMarkup ? { reply_markup: replyMarkup } : {};
-    const welcomeText = botText('welcome', language, name);
+    const welcomeText = botText(isReferralWelcome ? 'referralWelcome' : 'welcome', language, name);
     let welcomeImage = null;
     if (welcomeImagePath) {
       try { welcomeImage = fs.readFileSync(welcomeImagePath); }
@@ -119,6 +145,7 @@ async function sendWelcomeMessage({
     return { sent: true, hasMiniAppButton: Boolean(replyMarkup) };
   } catch (error) {
     if (claimed) await releaseWelcomeTrigger(User, user, triggerKey);
+    if (referralClaimed) await releaseReferralWelcome(User, user);
     logTelegramNotificationFailure(error, 'welcome', logger);
     return { sent: false, hasMiniAppButton: false };
   }
@@ -191,6 +218,7 @@ async function handleTelegramStart({
     User,
     welcomeImagePath,
     triggerKey: welcomeTriggerKey(command.payload),
+    isReferralWelcome: Boolean(isNewUser && payload && payload !== 'verify_chat'),
     logger
   });
 

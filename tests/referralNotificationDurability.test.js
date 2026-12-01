@@ -24,6 +24,7 @@ function matchesCondition(value, condition) {
     if ('$lte' in condition) return value == null || value <= condition.$lte;
     if ('$exists' in condition) return condition.$exists ? value !== undefined : value === undefined;
     if ('$nin' in condition) return !condition.$nin.some(item => value === item);
+    if ('$in' in condition) return condition.$in.some(item => value === item);
   }
   return value === condition;
 }

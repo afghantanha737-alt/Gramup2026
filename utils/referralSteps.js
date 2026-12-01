@@ -5,6 +5,8 @@ const User = require('../models/User');
 const PointsLedger = require('../models/PointsLedger');
 const { recordLedgerRequired } = require('./ledger');
 const { withMongoTransaction } = require('./mongoTransaction');
+const { enqueuePendingNotification, sendNotificationOnce } = require('./notificationDelivery');
+const { botText } = require('./botMessages');
 
 const STEP_REWARD = 10;
 const STEP_DEFINITIONS = Object.freeze({
@@ -34,6 +36,45 @@ function stepTransactionId(relationshipId, step) {
 
 function hasClaim(relation, step) {
   return (relation.claimedStepRewards || []).some(item => Number(item.step) === step);
+}
+
+async function resolveLean(query) {
+  return query && typeof query.lean === 'function' ? query.lean() : query;
+}
+
+async function notifyReferralStep({ relationshipId, step, now = new Date(), notificationDelivery = {} }) {
+  const definition = definitionFor(step);
+  if (!definition || !relationshipId || definition.step === 1) return { status: 'invalid_step' };
+  const relation = await ReferralRelationship.findById(relationshipId);
+  if (!relation || relation.level !== 1) return { status: 'not_found' };
+  const notificationField = `step${definition.step}NotifiedAt`;
+  if (relation[notificationField]) return { status: 'already_notified' };
+  const [referrer, referred] = await Promise.all([
+    resolveLean(User.findById(relation.referrerId)),
+    resolveLean(User.findById(relation.referredUserId))
+  ]);
+  if (!referrer || !referred || referrer.referralMessageConsent !== 'granted') return { status: 'skipped' };
+  const fullName = [referred.firstName, referred.lastName].filter(Boolean).join(' ') || '—';
+  const username = referred.username ? `@${referred.username}` : '—';
+  const telegramId = referred.telegramId || '—';
+  const language = referrer.language || 'fa';
+  const key = definition.step === 2 ? 'referralStepTwo' : 'referralStepThree';
+  const text = botText(key, language, fullName, username, telegramId);
+  const eventKey = `referral-step:${relation._id}:${definition.step}`;
+  const type = 'referral_step';
+  await enqueuePendingNotification({ eventKey, type, user: referrer._id, telegramId: referrer.telegramId, text }, notificationDelivery);
+  const claimed = await ReferralRelationship.findOneAndUpdate(
+    { _id: relation._id, [notificationField]: null },
+    { $set: { [notificationField]: now } },
+    { new: true }
+  );
+  if (!claimed) return { status: 'already_notified' };
+  try {
+    await sendNotificationOnce({ eventKey, type, user: referrer._id, telegramId: referrer.telegramId, text }, notificationDelivery);
+  } catch (error) {
+    console.warn('Referral step notification failed:', error.message || error);
+  }
+  return { status: 'queued', eventKey, step: definition.step };
 }
 
 async function findDirectRelationship(referredUserId, session) {
@@ -196,6 +237,7 @@ module.exports = {
   completeReferralStep,
   completeReferralStepInSession,
   claimReferralStep,
+  notifyReferralStep,
   serializeRelationship,
   normalizeStep
 };

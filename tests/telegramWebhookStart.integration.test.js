@@ -79,7 +79,7 @@ app.use('/api/telegram', telegramRouter);
     assert.strictEqual(sentMessages.length, 1, 'bot must send the Welcome message');
     assert.strictEqual(sentMessages[0].photo, true, 'welcome must be sent as a photo when the asset is available');
     assert.ok(sentMessages[0].text.includes('سلام New'), 'the bot sends the existing localized Welcome');
-    assert.ok(sentMessages[0].text.includes('به Gramup خوش آمدی'));
+    assert.ok(sentMessages[0].text.includes('با دعوت یکی از دوستانتان وارد این مسیر شدید'));
     const firstUrl = sentMessages[0].options.reply_markup.inline_keyboard[0][0].web_app.url;
     assert.strictEqual(new URL(firstUrl).searchParams.get('ref'), 'invite_CODE');
     assert.strictEqual(users.get('111').pendingReferralIdentifier, 'invite_CODE');

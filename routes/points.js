@@ -34,7 +34,7 @@ const {
 const { utcDayKey, wasUtcYesterday } = require('../utils/utcDay');
 const { claimDailyCheckin } = require('../utils/dailyAutoCheckin');
 const { refreshQualification } = require('../utils/teamBoost');
-const { completeReferralStep } = require('../utils/referralSteps');
+const { completeReferralStep, notifyReferralStep } = require('../utils/referralSteps');
 const {
   DAY_MS,
   calculateTotalRewardCents,
@@ -284,6 +284,7 @@ router.post('/wallet/connection/restore', auth, async (req, res) => {
     { new: true }
   );
   completeReferralStep({ referredUserId: updated._id, step: 'wallet_connected' })
+    .then(result => result?.relationshipId && notifyReferralStep({ relationshipId: result.relationshipId, step: 2 }))
     .catch(error => console.warn('Referral wallet step update failed:', error.message || error));
   return res.json({ success: true, verified: true, wallet: publicConnectedWallet(updated) });
 });
@@ -331,6 +332,7 @@ router.post('/wallet/connection', auth, async (req, res) => {
     { new: true }
   );
   completeReferralStep({ referredUserId: updated._id, step: 'wallet_connected' })
+    .then(result => result?.relationshipId && notifyReferralStep({ relationshipId: result.relationshipId, step: 2 }))
     .catch(error => console.warn('Referral wallet step update failed:', error.message || error));
   refreshQualification(req.dbUser._id).catch(error => console.warn('Team Boost wallet update failed:', error.message || error));
   res.json({ success: true, wallet: publicConnectedWallet(updated) });

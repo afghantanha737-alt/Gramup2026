@@ -324,6 +324,20 @@ async function linkReferral({ referredUserId, referrerId, riskScore = 0, riskFla
       });
     }
 
+    // Claim the stage-one notification marker atomically. The outbox row is
+    // created in this transaction, while Telegram delivery remains best effort
+    // after commit and can be retried independently.
+    const stepOneNotificationClaim = initialCreditCreated && initialPaid && directRelationship
+      ? (directRelationship._id
+        ? await ReferralRelationship.findOneAndUpdate(
+          { _id: directRelationship._id, level: 1, step1NotifiedAt: null },
+          { $set: { step1NotifiedAt: new Date() } },
+          { new: true, session }
+        )
+        : directRelationship)
+      : null;
+    const stepOneEventId = directRelationship?._id || invitee._id;
+
     const referredFullName = [invitee.firstName, invitee.lastName].filter(Boolean).join(' ') || '—';
     const referredUsername = invitee.username ? `@${invitee.username}` : '—';
     const referredName = referredUsername !== '—' ? referredUsername : referredFullName;
@@ -335,10 +349,10 @@ async function linkReferral({ referredUserId, referrerId, riskScore = 0, riskFla
       welcomeRewardPoints: welcomeCreditCreated ? welcomeRewardPoints : 0,
       referrerId: referrer._id,
       referredUserId: invitee._id,
-      notification: initialCreditCreated && initialPaid && Number(initialRewardPoints) === 10
+      notification: Boolean(stepOneNotificationClaim) && Number(initialRewardPoints) === 10
         && referrer.referralMessageConsent === 'granted' ? {
-        eventKey: `referral-initial:${invitee._id}`,
-        type: 'referral_initial',
+        eventKey: `referral-step:${stepOneEventId}:1`,
+        type: directRelationship?._id ? 'referral_step' : 'referral_initial',
         user: referrer._id,
         telegramId: referrer.telegramId,
         language: referrer.language,

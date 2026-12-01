@@ -104,7 +104,9 @@ const userSchema = new mongoose.Schema(
     // آخرین باری که یادآوری ورود روزانه برایش ارسال شد (برای جلوگیری از ارسال تکراری در همان روز)
     lastReminderSentAt: { type: Date, default: null },
     // آخرین payloadای که برای آن welcome خودکار از startapp/auth ارسال شده است.
-    lastAutoWelcomeKey: { type: String, default: '' }
+    lastAutoWelcomeKey: { type: String, default: '' },
+    // Atomic one-time guard for the dedicated welcome sent after a referral /start.
+    referralWelcomeSentAt: { type: Date, default: null }
   },
   { timestamps: true }
 );

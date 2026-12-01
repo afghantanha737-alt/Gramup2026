@@ -27,7 +27,7 @@ function retryQuery(now, maxAttempts) {
     ]
   };
   return {
-    type: 'referral_initial',
+    type: { $in: ['referral_initial', 'referral_step'] },
     // Historical rows have no durable message payload. Never claim them.
     text: { $exists: true, $nin: ['', null] },
     attempts: { $lt: maxAttempts },
@@ -95,6 +95,7 @@ async function runReferralNotificationRetrySweep(options = {}) {
   const maxAttempts = Math.max(1, Number(options.maxAttempts || REFERRAL_NOTIFICATION_MAX_ATTEMPTS));
   const limit = Math.max(1, Math.min(1000, Number(options.limit || 100)));
   const finalized = await require('./notificationExhaustion').finalizeExhaustedNotifications('referral_initial', Model, now, maxAttempts);
+  const finalizedSteps = await require('./notificationExhaustion').finalizeExhaustedNotifications('referral_step', Model, now, maxAttempts);
   const rows = await resolveCandidates(Model, retryQuery(now, maxAttempts), limit);
   const summary = {
     scanned: rows.length,
@@ -103,7 +104,7 @@ async function runReferralNotificationRetrySweep(options = {}) {
     unknown: 0,
     duplicate: 0,
     skipped: 0,
-    exhausted: Number(finalized.modifiedCount) || 0
+    exhausted: (Number(finalized.modifiedCount) || 0) + (Number(finalizedSteps.modifiedCount) || 0)
   };
 
   for (const row of rows) {
