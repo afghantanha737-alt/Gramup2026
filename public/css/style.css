@@ -4684,3 +4684,30 @@ html[data-theme="silver"] #content .vipRedesign .vipProMinerButton.vipPlanButton
 
 #content .vipRedesign .vipProMinerButton.vipPlanButton--primary,
 #content .vipRedesign .vipProMinerButton.vipPlanButton--insufficient { color: #06121b; border-color: rgba(var(--vip-tier-rgb), .92); background: linear-gradient(110deg, var(--vip-tier-cta-start), var(--vip-tier-cta-end)); box-shadow: 0 0 19px rgba(var(--vip-tier-rgb), .48), 0 9px 23px rgba(var(--vip-tier-rgb), .28), inset 0 1px rgba(255,255,255,.8); }
+
+/* Ultimate miner showcase: scoped to plans 8–10; Starter/Pro styles remain unchanged. */
+#content .vipRedesign .vipPlanCard--ultimate { --ultimate-accent:#d8b4fe; --ultimate-rgb:168,85,247; border-color:rgba(var(--ultimate-rgb),.66); background:radial-gradient(ellipse at 5% 85%,rgba(var(--ultimate-rgb),.16),transparent 42%),linear-gradient(145deg,#191120,#0d111b 72%); }
+#content .vipRedesign .vipPlanCard--ultimate .vipPlanHero { gap:12px; }
+#content .vipRedesign .vipPlanCard--ultimate .ultimateMinerVisual { position:relative; display:grid; flex:0 0 128px; min-height:146px; place-items:center; overflow:hidden; border:1px solid rgba(var(--ultimate-rgb),.34); border-radius:17px; background:radial-gradient(circle at 50% 45%,rgba(var(--ultimate-rgb),.24),transparent 54%),linear-gradient(155deg,rgba(255,255,255,.07),rgba(0,0,0,.4)); box-shadow:inset 0 1px rgba(255,255,255,.12),0 0 22px rgba(var(--ultimate-rgb),.13); }
+#content .vipRedesign .vipPlanCard--ultimate .ultimateMinerBackdrop { position:absolute; inset:13px; border:1px solid rgba(255,255,255,.08); border-radius:50%; transform:rotate(-19deg) scaleX(.72); box-shadow:0 0 0 10px rgba(var(--ultimate-rgb),.035),0 0 0 22px rgba(var(--ultimate-rgb),.025); }
+#content .vipRedesign .vipPlanCard--ultimate .ultimateMinerCrystal { position:relative; z-index:1; width:56px; height:78px; clip-path:polygon(50% 0,91% 24%,76% 83%,50% 100%,20% 80%,6% 25%); transform:rotate(-17deg); background:linear-gradient(112deg,#fff 0 5%,var(--ultimate-accent) 8% 17%,rgba(var(--ultimate-rgb),.95) 18% 52%,#09070e 53% 69%,rgba(var(--ultimate-rgb),.72) 70% 88%,#fff 90%); filter:drop-shadow(0 0 10px rgba(var(--ultimate-rgb),.78)); }
+#content .vipRedesign .vipPlanCard--ultimate .ultimateMinerCrystal::after { position:absolute; inset:9px 18px 8px 13px; content:""; clip-path:polygon(50% 0,100% 100%,0 76%); background:rgba(255,255,255,.35); opacity:.7; }
+#content .vipRedesign .vipPlanCard--ultimate .ultimateMinerArtifact { position:absolute; z-index:2; display:grid; place-items:center; width:32px; height:32px; border:1px solid rgba(255,255,255,.4); border-radius:11px; color:#fff; background:rgba(4,5,10,.65); box-shadow:0 0 14px rgba(var(--ultimate-rgb),.8); font-size:18px; text-shadow:0 0 8px currentColor; transform:translate(25px,29px) rotate(10deg); }
+#content .vipRedesign .vipPlanCard--ultimate .ultimateMinerArtifact--obsidian { color:#ff5e73; }
+#content .vipRedesign .vipPlanCard--ultimate .ultimateMinerArtifact--crown { color:#f8d36b; }
+#content .vipRedesign .vipPlanCard--ultimate .ultimateMinerArtifact--imperial { color:#e9d5ff; }
+#content .vipRedesign .vipPlanCard--ultimate .ultimateMinerSpark { position:absolute; width:4px; height:4px; border-radius:50%; background:#fff; box-shadow:0 0 9px 2px var(--ultimate-accent); animation:ultimateSpark 2.5s ease-in-out infinite alternate; }
+#content .vipRedesign .vipPlanCard--ultimate .ultimateMinerSpark--one { top:24%; right:18%; }
+#content .vipRedesign .vipPlanCard--ultimate .ultimateMinerSpark--two { bottom:18%; left:18%; animation-delay:.8s; }
+#content .vipRedesign .vipPlanCard--ultimate .vipPlanStats .vipPlanStat:nth-child(1) { order:3; }
+#content .vipRedesign .vipPlanCard--ultimate .vipPlanStats .vipPlanStat:nth-child(2) { order:2; }
+#content .vipRedesign .vipPlanCard--ultimate .vipPlanStats .vipPlanStat:nth-child(3) { order:1; }
+#content .vipRedesign .vipPlanCard--ultimate[data-vip-plan="8"] { --ultimate-accent:#ff5b70; --ultimate-rgb:225,29,72; border-color:rgba(225,29,72,.7); background:radial-gradient(ellipse at 4% 85%,rgba(225,29,72,.19),transparent 42%),linear-gradient(145deg,#1b0c13,#0b0e16 72%); }
+#content .vipRedesign .vipPlanCard--ultimate[data-vip-plan="8"] .ultimateMinerVisual { background:radial-gradient(circle at 50% 45%,rgba(225,29,72,.3),transparent 53%),linear-gradient(155deg,rgba(255,255,255,.06),rgba(0,0,0,.42)); }
+#content .vipRedesign .vipPlanCard--ultimate[data-vip-plan="9"] { --ultimate-accent:#f6d365; --ultimate-rgb:16,185,129; border-color:rgba(52,211,153,.72); background:radial-gradient(ellipse at 4% 85%,rgba(16,185,129,.2),transparent 42%),linear-gradient(145deg,#09251f,#0b1418 72%); }
+#content .vipRedesign .vipPlanCard--ultimate[data-vip-plan="9"] .ultimateMinerVisual { background:radial-gradient(circle at 50% 45%,rgba(16,185,129,.34),transparent 53%),linear-gradient(155deg,rgba(255,255,255,.06),rgba(0,0,0,.42)); }
+#content .vipRedesign .vipPlanCard--ultimate[data-vip-plan="9"] .ultimateMinerCrystal { background:linear-gradient(112deg,#fff 0 5%,#f6d365 8% 18%,#10b981 19% 55%,#06251e 56% 70%,#34d399 71% 88%,#fff 90%); }
+#content .vipRedesign .vipPlanCard--ultimate[data-vip-plan="10"] { --ultimate-accent:#eadcff; --ultimate-rgb:139,92,246; border-color:rgba(192,132,252,.74); }
+@keyframes ultimateSpark { from { opacity:.35; transform:scale(.7); } to { opacity:1; transform:scale(1.25); } }
+@media(max-width:480px) { #content .vipRedesign .vipPlanCard--ultimate .ultimateMinerVisual { flex-basis:108px; min-height:132px; } }
+@media(max-width:380px) { #content .vipRedesign .vipPlanCard--ultimate .vipPlanHero { gap:8px; } #content .vipRedesign .vipPlanCard--ultimate .ultimateMinerVisual { flex-basis:92px; min-height:118px; } #content .vipRedesign .vipPlanCard--ultimate .ultimateMinerCrystal { width:45px; height:64px; } #content .vipRedesign .vipPlanCard--ultimate .ultimateMinerArtifact { transform:translate(21px,25px) rotate(10deg); } }

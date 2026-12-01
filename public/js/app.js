@@ -4898,6 +4898,10 @@ function renderProfileVip() {
       : normalizedPlanName.includes("gold") ? "gold"
         : normalizedPlanName.includes("platinum") ? "ultimate"
           : themeByPlan[planNumber] || "sapphire";
+    const isUltimate = planNumber >= 8;
+    const ultimateMinerType = planNumber === 8 ? "obsidian" : planNumber === 9 ? "crown" : "imperial";
+    const ultimateMinerIcon = planNumber === 8 ? "⛏" : "♛";
+    const ultimateClass = isUltimate ? " vipPlanCard--ultimate" : "";
     const spotlightClass = [3, 6, 10].includes(planNumber) ? ` vipPlanCard--spotlight vipPlanCard--spotlight-${planNumber}` : "";
     const statusKey = isFreeVip0
       ? freeActive ? "vip0_active_remaining" : freeClaimed ? "vip0_claimed" : available ? "vip0_free" : "vip0_unavailable"
@@ -4974,11 +4978,11 @@ function renderProfileVip() {
       </article>`;
     }
     return `
-      <article class="vipPlanCard vipPlanCard--${theme}${spotlightClass}" data-vip-plan="${planNumber}">
+      <article class="vipPlanCard vipPlanCard--${theme}${ultimateClass}${spotlightClass}" data-vip-plan="${planNumber}">
         <div class="vipPlanGlow" aria-hidden="true"></div>
         <div class="vipPlanHero">
-          <div class="vipPlanVisual" aria-hidden="true">
-            ${artwork ? `<img class="vipPlanArtwork" src="${artwork}" alt="">` : `<span class="vipPlanFallbackArt">${iconByPlan[planNumber] || "✦"}</span>`}
+          <div class="vipPlanVisual${isUltimate ? " ultimateMinerVisual" : ""}" aria-hidden="true">
+            ${isUltimate ? `<div class="ultimateMinerBackdrop"></div><div class="ultimateMinerCrystal ultimateMinerCrystal--${ultimateMinerType}"></div><div class="ultimateMinerArtifact ultimateMinerArtifact--${ultimateMinerType}">${ultimateMinerIcon}</div><span class="ultimateMinerSpark ultimateMinerSpark--one"></span><span class="ultimateMinerSpark ultimateMinerSpark--two"></span>` : artwork ? `<img class="vipPlanArtwork" src="${artwork}" alt="">` : `<span class="vipPlanFallbackArt">${iconByPlan[planNumber] || "✦"}</span>`}
           </div>
           <div class="vipPlanHeroContent">
             <div class="vipPlanTopline">
