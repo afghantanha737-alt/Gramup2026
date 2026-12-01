@@ -14,20 +14,29 @@ const renderer = app.slice(start, end);
 assert.match(renderer, /Number\(planNumber\) <= 3 \? "starter" : Number\(planNumber\) <= 7 \? "pro"/);
 assert.match(renderer, /const isProPlan = !isFreeVip0 && getPlanCategory\(planNumber\) === "pro"/);
 assert.match(renderer, /plan\.displayName \|\| minerDisplayName\(plan\.planNumber\)/, 'existing dynamic plan names remain in use');
+assert.match(renderer, /proTitleMarkup[\s\S]*vipProMinerTitleType/);
+assert.match(renderer, /const proBadgeIcon[\s\S]*<svg viewBox=/);
 for (const filename of ['neon', 'platinum', 'sapphire', 'emerald']) {
   assert.ok(renderer.includes(`vip-pro-${filename}-crystal.webp`), `${filename} art mapping exists`);
   assert.ok(css.includes(`vipProMinerCard--${filename}`), `${filename} visual palette exists`);
 }
-assert.match(renderer, /vipProMinerStat[\s\S]*displayedDurationDays[\s\S]*upRewardMarkup\(plan\.pricePoints, false\)[\s\S]*dailyIncomePoints/,
-  'duration, actual plan price and daily rate are data-driven');
-assert.match(renderer, /formatNumber\(miningDailyRate, 2\)[\s\S]*UP\/day[\s\S]*UP\/s/);
-assert.match(renderer, /onclick="purchaseVipPlan\(\$\{planNumber\}\)"/);
+assert.match(renderer, /vipProMinerBody[\s\S]*vipProMinerArtwork[\s\S]*vipProMinerStats[\s\S]*vip_plan_duration_label[\s\S]*vip_daily_total_label[\s\S]*vip_plan_cost_label/,
+  'the crystal sits left of the duration, daily-income, and cost tiles in reference order');
+assert.match(renderer, /vipProMinerRateDaily[\s\S]*formatNumber\(miningDailyRate, 2\)[\s\S]*vipProMinerRateSecond[\s\S]*vipProMinerRateCaption/,
+  'the rate ribbon shows live daily and per-second values with its label');
+assert.match(renderer, /vipProMinerButtonText[\s\S]*vipProMinerArrow/,
+  'the full-width CTA includes its centered label and arrow');
+assert.match(renderer, /onclick="purchaseVipPlan\(\$\{planNumber\}\)"/,
+  'the CTA retains the existing purchase function');
+assert.doesNotMatch(renderer, /vipProMinerTotal|vipProMinerRateTrack/, 'remove the extra total row and progress track absent from the reference');
 assert.match(renderer, /activateVip0FreePlan\(\)/, 'free miner activation remains available');
 assert.match(renderer, /<article class="vipPlanCard vipPlanCard--\$\{theme\}\$\{spotlightClass\}"/,
   'non-Pro cards keep the existing renderer');
 assert.match(css, /\/\* Pro miner cards only:[^*]+\*\//);
-assert.match(css, /\.vipProMinerRateTrack/);
+assert.match(css, /\.vipProMinerRateCaption/);
+assert.match(css, /\.vipProMinerArrow/);
 assert.match(themeCss, /html\[data-theme="silver"\] #content \.vipRedesign \.vipProMinerCard/);
-assert.match(html, /style\.css\?v=pro_crystal_cards_20261201_1/);
-assert.match(html, /app\.js\?v=pro_crystal_cards_20261201_1/);
+assert.match(html, /style\.css\?v=pro_crystal_cards_20261201_2/);
+assert.match(html, /app\.js\?v=pro_crystal_cards_20261201_2/);
+assert.match(html, /theme-selector\.css\?v=pro_crystal_cards_20261201_2/);
 console.log('PASS — Pro miner cards use current dynamic plan data and purchase flow; Free/Starter/Ultimate paths remain intact.');

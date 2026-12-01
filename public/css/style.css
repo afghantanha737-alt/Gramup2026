@@ -4526,3 +4526,161 @@ html[data-theme="silver"] #content .vipRedesign .vipProMinerStat span,html[data-
 html[data-theme="silver"] #content .vipRedesign .vipProMinerStat,html[data-theme="silver"] #content .vipRedesign .vipProMinerTotal,html[data-theme="silver"] #content .vipRedesign .vipProMinerRate{border-color:rgba(15,23,42,.12);background:rgba(255,255,255,.68)}
 html[data-theme="silver"] #content .vipRedesign .vipProMinerButton.vipPlanButton--primary{color:#0f172a;text-shadow:none}
 html[data-theme="silver"] #content .vipRedesign .vipProMinerButton.vipPlanButton--insufficient{color:#475569;border-color:rgba(71,85,105,.22);background:rgba(148,163,184,.18)}
+
+
+/* Pro crystal cards — reference-aligned composition (Starter and Ultimate are untouched). */
+#content .vipRedesign .vipProMinerCard {
+  --vip-tier-cta-start: #a5f3fc;
+  --vip-tier-cta-end: #13cde2;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 11px;
+  min-width: 0;
+  padding: 13px;
+  border: 1px solid rgba(var(--vip-tier-rgb), .82);
+  border-radius: 28px;
+  background: radial-gradient(ellipse at 16% 48%, rgba(var(--vip-tier-rgb), .2), transparent 42%), radial-gradient(ellipse at 94% 4%, rgba(var(--vip-tier-rgb), .22), transparent 40%), linear-gradient(145deg, rgba(255,255,255,.1), rgba(5,11,22,.94) 58%, rgba(3,8,17,.98));
+  box-shadow: 0 0 0 1px rgba(var(--vip-tier-rgb), .18), 0 0 20px rgba(var(--vip-tier-rgb), .32), 0 13px 30px rgba(0,0,0,.34), inset 0 1px rgba(255,255,255,.18);
+  backdrop-filter: blur(15px);
+  -webkit-backdrop-filter: blur(15px);
+}
+#content .vipRedesign .vipProMinerCard--neon { --vip-tier-rgb: 34,211,238; --vip-tier-accent: #67f4ff; --vip-tier-cta-start: #9cfaff; --vip-tier-cta-end: #08bfe0; }
+#content .vipRedesign .vipProMinerCard--platinum { --vip-tier-rgb: 168,85,247; --vip-tier-accent: #e4b5ff; --vip-tier-cta-start: #efbaff; --vip-tier-cta-end: #972cff; }
+#content .vipRedesign .vipProMinerCard--sapphire { --vip-tier-rgb: 14,165,233; --vip-tier-accent: #70e8ff; --vip-tier-cta-start: #8ff5ff; --vip-tier-cta-end: #087df5; }
+#content .vipRedesign .vipProMinerCard--emerald { --vip-tier-rgb: 16,185,129; --vip-tier-accent: #71ffc0; --vip-tier-cta-start: #c9ff63; --vip-tier-cta-end: #00d76a; }
+#content .vipRedesign .vipProMinerCard .vipPlanGlow { z-index: -1; opacity: .9; }
+#content .vipRedesign .vipProMinerHeader,
+#content .vipRedesign .vipProMinerBody,
+#content .vipRedesign .vipProMinerRate,
+#content .vipRedesign .vipProMinerButton { position: relative; z-index: 1; }
+#content .vipRedesign .vipProMinerHeader { direction: rtl; justify-content: space-between; min-height: 43px; padding: 0; border: 0; }
+#content .vipRedesign .vipProMinerHeader .vipPlanTitleWrap { flex-direction: row; gap: 10px; min-width: 0; }
+#content .vipRedesign .vipProMinerHeader .vipPlanMark {
+  display: grid;
+  width: 48px;
+  height: 48px;
+  flex: 0 0 48px;
+  place-items: center;
+  clip-path: polygon(25% 4%, 75% 4%, 100% 50%, 75% 96%, 25% 96%, 0 50%);
+  border: 0;
+  border-radius: 0;
+  color: var(--vip-tier-accent);
+  background: linear-gradient(145deg, rgba(var(--vip-tier-rgb), .46), rgba(2,14,28,.9));
+  box-shadow: 0 0 18px rgba(var(--vip-tier-rgb), .5), inset 0 0 0 1px rgba(255,255,255,.42);
+  font-size: 22px;
+  line-height: 1;
+  text-shadow: 0 0 12px rgba(var(--vip-tier-rgb), .9);
+}
+#content .vipRedesign .vipProMinerTitle { color: #f7fbff; font-size: 19px; font-weight: 950; line-height: 1.15; text-shadow: 0 0 16px rgba(var(--vip-tier-rgb), .44); }
+#content .vipRedesign .vipProMinerBody { direction: ltr; grid-template-columns: minmax(0, .94fr) minmax(0, 1.2fr); align-items: stretch; gap: 9px; min-width: 0; }
+#content .vipRedesign .vipProMinerArtwork {
+  min-height: 164px;
+  height: 164px;
+  overflow: hidden;
+  border: 0;
+  border-radius: 20px;
+  background: radial-gradient(ellipse at 50% 69%, rgba(var(--vip-tier-rgb), .3), rgba(var(--vip-tier-rgb), .08) 38%, transparent 72%);
+}
+#content .vipRedesign .vipProMinerArtwork img { width: 122%; height: 172px; max-width: none; object-fit: contain; transform: scale(1.12); filter: drop-shadow(0 0 13px rgba(var(--vip-tier-rgb), .55)); }
+#content .vipRedesign .vipProMinerOrbit { width: 82%; height: 27%; bottom: 8%; border-color: rgba(var(--vip-tier-rgb), .85); box-shadow: 0 0 20px rgba(var(--vip-tier-rgb), .72), inset 0 0 12px rgba(var(--vip-tier-rgb), .36); }
+#content .vipRedesign .vipProMinerStats { direction: ltr; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; min-width: 0; }
+#content .vipRedesign .vipProMinerStat {
+  min-height: 150px;
+  gap: 5px;
+  padding: 9px 5px;
+  border: 1px solid rgba(var(--vip-tier-rgb), .55);
+  border-radius: 17px;
+  background: linear-gradient(155deg, rgba(var(--vip-tier-rgb), .2), rgba(2,11,25,.84) 62%, rgba(3,8,18,.94));
+  box-shadow: 0 0 13px rgba(var(--vip-tier-rgb), .15), inset 0 1px rgba(255,255,255,.16);
+}
+#content .vipRedesign .vipProMinerStat .vipProMinerStatIcon { display: grid; width: 21px; height: 21px; min-height: 0; place-items: center; color: var(--vip-tier-accent); }
+#content .vipRedesign .vipProMinerStat .vipProMinerStatIcon svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.8; filter: drop-shadow(0 0 5px rgba(var(--vip-tier-rgb), .65)); }
+#content .vipRedesign .vipProMinerStat > span:not(.vipProMinerStatIcon) { min-height: 22px; color: #d6e4f5; font-size: 9px; font-weight: 850; line-height: 1.35; }
+#content .vipRedesign .vipProMinerStat b { color: #f8fbff; font-size: 12px; font-weight: 950; line-height: 1.25; white-space: normal; }
+#content .vipRedesign .vipProMinerStat .upAmountWithLogo { flex-wrap: wrap; column-gap: 3px; row-gap: 1px; }
+#content .vipRedesign .vipProMinerStat .upTokenIcon { width: 12px; height: 12px; flex-basis: 12px; }
+#content .vipRedesign .vipProMinerRate {
+  direction: ltr;
+  display: grid;
+  grid-template-columns: 22px max-content max-content minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  min-height: 50px;
+  padding: 8px 12px;
+  border: 1px solid rgba(var(--vip-tier-rgb), .72);
+  border-radius: 999px;
+  background: linear-gradient(100deg, rgba(var(--vip-tier-rgb), .2), rgba(2,10,22,.92) 48%, rgba(var(--vip-tier-rgb), .14));
+  box-shadow: 0 0 16px rgba(var(--vip-tier-rgb), .22), inset 0 1px rgba(255,255,255,.14);
+}
+#content .vipRedesign .vipProMinerBolt { display: grid; width: 22px; height: 25px; place-items: center; }
+#content .vipRedesign .vipProMinerBolt svg { width: 22px; height: 25px; fill: #ffd84d; filter: drop-shadow(0 0 7px rgba(255,216,77,.78)); }
+#content .vipRedesign .vipProMinerRateDaily { color: #ffe05a; font-size: 13px; font-weight: 950; white-space: nowrap; text-shadow: 0 0 10px rgba(255,216,77,.3); }
+#content .vipRedesign .vipProMinerRateSecond { color: #f3f8ff; font-size: 10px; font-weight: 850; white-space: nowrap; }
+#content .vipRedesign .vipProMinerRateCaption { display: flex; align-items: center; justify-content: flex-end; gap: 7px; min-width: 0; color: #f1f7ff; direction: rtl; font-size: 10px; font-weight: 900; white-space: nowrap; }
+#content .vipRedesign .vipProMinerRateCaption svg { width: 26px; height: 26px; flex: 0 0 26px; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 2; filter: drop-shadow(0 0 6px rgba(var(--vip-tier-rgb), .75)); }
+#content .vipRedesign .vipProMinerButton {
+  display: flex;
+  width: 100%;
+  min-height: 58px;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  padding: 10px 55px;
+  border: 1px solid rgba(var(--vip-tier-rgb), .92);
+  border-radius: 999px;
+  color: #06121b;
+  direction: ltr;
+  background: linear-gradient(110deg, var(--vip-tier-cta-start), var(--vip-tier-cta-end));
+  box-shadow: 0 0 19px rgba(var(--vip-tier-rgb), .48), 0 9px 23px rgba(var(--vip-tier-rgb), .28), inset 0 1px rgba(255,255,255,.8);
+  font-size: 18px;
+  font-weight: 950;
+  line-height: 1.15;
+  text-align: center;
+  text-shadow: 0 1px rgba(255,255,255,.32);
+}
+#content .vipRedesign .vipProMinerButtonText { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#content .vipRedesign .vipProMinerArrow { position: absolute; right: 8px; display: grid; width: 40px; height: 40px; place-items: center; border-radius: 50%; color: var(--vip-tier-accent); background: rgba(0,18,30,.88); box-shadow: 0 0 12px rgba(var(--vip-tier-rgb), .5); font-size: 31px; font-weight: 700; line-height: 1; }
+#content .vipRedesign .vipProMinerButton.vipPlanButton--insufficient { opacity: .82; filter: saturate(.85); }
+#content .vipRedesign .vipProMinerButton.vipPlanButton--secondary { color: #dce9f8; background: linear-gradient(110deg, rgba(var(--vip-tier-rgb), .28), rgba(11,20,33,.95)); }
+#content .vipRedesign .vipProMinerButton:active:not(:disabled) { transform: translateY(1px) scale(.99); }
+#content .vipRedesign .vipProMinerButton:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+@media (min-width: 520px) {
+  #content .vipRedesign .vipProMinerBody { grid-template-columns: minmax(0, .94fr) minmax(0, 1.2fr); gap: 10px; }
+  #content .vipRedesign .vipProMinerArtwork, #content .vipRedesign .vipProMinerArtwork img { height: 178px; min-height: 178px; }
+  #content .vipRedesign .vipProMinerStat { min-height: 162px; padding: 11px 7px; }
+  #content .vipRedesign .vipProMinerStat > span:not(.vipProMinerStatIcon) { font-size: 10px; }
+  #content .vipRedesign .vipProMinerStat b { font-size: 13px; }
+}
+@media (max-width: 420px) {
+  #content .vipRedesign .vipProMinerCard { gap: 9px; padding: 10px; border-radius: 23px; }
+  #content .vipRedesign .vipProMinerBody { grid-template-columns: minmax(0, .78fr) minmax(0, 1.22fr); gap: 6px; }
+  #content .vipRedesign .vipProMinerArtwork, #content .vipRedesign .vipProMinerArtwork img { height: 130px; min-height: 130px; }
+  #content .vipRedesign .vipProMinerStats { gap: 4px; }
+  #content .vipRedesign .vipProMinerStat { min-height: 124px; gap: 4px; padding: 7px 3px; border-radius: 13px; }
+  #content .vipRedesign .vipProMinerStat .vipProMinerStatIcon { width: 17px; height: 17px; }
+  #content .vipRedesign .vipProMinerStat .vipProMinerStatIcon svg { width: 15px; height: 15px; }
+  #content .vipRedesign .vipProMinerStat > span:not(.vipProMinerStatIcon) { min-height: 20px; font-size: 7px; }
+  #content .vipRedesign .vipProMinerStat b { font-size: 8px; }
+  #content .vipRedesign .vipProMinerStat .upTokenIcon { width: 9px; height: 9px; flex-basis: 9px; }
+  #content .vipRedesign .vipProMinerHeader .vipPlanMark { width: 40px; height: 40px; flex-basis: 40px; font-size: 19px; }
+  #content .vipRedesign .vipProMinerTitle { font-size: 16px; }
+  #content .vipRedesign .vipProMinerRate { grid-template-columns: 18px minmax(0, 1fr) auto; gap: 5px; padding: 7px 9px; }
+  #content .vipRedesign .vipProMinerBolt, #content .vipRedesign .vipProMinerBolt svg { width: 18px; height: 21px; }
+  #content .vipRedesign .vipProMinerRateDaily { font-size: 10px; }
+  #content .vipRedesign .vipProMinerRateSecond { font-size: 8px; }
+  #content .vipRedesign .vipProMinerRateCaption { grid-column: 1 / -1; justify-self: end; font-size: 8px; }
+  #content .vipRedesign .vipProMinerRateCaption svg { width: 20px; height: 20px; flex-basis: 20px; }
+  #content .vipRedesign .vipProMinerButton { min-height: 51px; font-size: 15px; }
+  #content .vipRedesign .vipProMinerArrow { width: 34px; height: 34px; right: 6px; font-size: 26px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #content .vipRedesign .vipProMinerCard, #content .vipRedesign .vipProMinerButton { transition: none; }
+}
+
+#content .vipRedesign .vipProMinerHeader .vipPlanMark svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.7; filter: drop-shadow(0 0 5px rgba(var(--vip-tier-rgb), .7)); }
+#content .vipRedesign .vipProMinerTitleType { color: var(--vip-tier-accent); }
+
+#content .vipRedesign .vipProMinerButton.vipPlanButton--primary,
+#content .vipRedesign .vipProMinerButton.vipPlanButton--insufficient { color: #06121b; border-color: rgba(var(--vip-tier-rgb), .92); background: linear-gradient(110deg, var(--vip-tier-cta-start), var(--vip-tier-cta-end)); box-shadow: 0 0 19px rgba(var(--vip-tier-rgb), .48), 0 9px 23px rgba(var(--vip-tier-rgb), .28), inset 0 1px rgba(255,255,255,.8); }

@@ -4881,7 +4881,6 @@ function renderProfileVip() {
   const iconByPlan = { 0: "⛏", 1: "◈", 2: "✦", 3: "♛", 4: "✦", 5: "⬡", 6: "✧", 7: "◆", 8: "♦", 9: "⬦", 10: "♛" };
   const proArtworkByPlan = { 4: "vip-pro-neon-crystal.webp", 5: "vip-pro-platinum-crystal.webp", 6: "vip-pro-sapphire-crystal.webp", 7: "vip-pro-emerald-crystal.webp" };
   const proCardThemeByPlan = { 4: "neon", 5: "platinum", 6: "sapphire", 7: "emerald" };
-  const proRateCeiling = Math.max(1, ...visiblePlans.map(plan => Number(plan.miningDailyRate ?? plan.dailyTotalPayoutPoints ?? plan.dailyRewardAveragePoints) || 0));
   const planCards = visiblePlans.map(plan => {
     const planNumber = Number(plan.planNumber);
     const planName = String(plan.displayName || minerDisplayName(plan.planNumber));
@@ -4929,7 +4928,6 @@ function renderProfileVip() {
     const miningDailyRate = isFreeVip0 ? dailyAveragePoints : Number(plan.miningDailyRate ?? plan.dailyTotalPayoutPoints ?? dailyAveragePoints) || 0;
     const isProPlan = !isFreeVip0 && getPlanCategory(planNumber) === "pro";
     const dailyIncomePoints = miningDailyRate;
-    const proRatePercent = Math.min(100, Math.max(8, (miningDailyRate / proRateCeiling) * 100));
     const totalRewardPoints = Number(isNewVipPolicy ? plan.totalReceivedPoints : plan.totalRewardPoints) || 0;
     const isPurchasing = vipPurchasingPlanNumbers.has(planNumber);
     const artwork = normalizedPlanName.includes("silver") ? "img/miners/silver-miner.png"
@@ -4941,27 +4939,38 @@ function renderProfileVip() {
         : normalizedPlanName.includes("sapphire") ? "sapphire"
           : normalizedPlanName.includes("emerald") ? "emerald"
             : proCardThemeByPlan[planNumber] || "neon";
+      const proStateLabel = (isOwned || !available) && statusKey ? statusLabel : "";
+      const proTitleParts = planName.match(/^(.*?)\s+(Miner)$/i);
+      const proTitleMarkup = proTitleParts
+        ? `${escapeHTML(proTitleParts[1])} <span class="vipProMinerTitleType">${escapeHTML(proTitleParts[2])}</span>`
+        : escapeHTML(planName);
+      const proBadgeIcon = planNumber === 5
+        ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 7 5 4 4-7 4 7 5-4-2 12H5L3 7Zm2 14h14"/></svg>'
+        : planNumber === 4
+          ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 2.5 6.5L21 11l-6.5 2.5L12 20l-2.5-6.5L3 11l6.5-2.5L12 2Z"/></svg>'
+          : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14l3 4-10 10L2 11l3-4Zm0 0 7 14 7-14M2 11h20M9 7l3 4 3-4Z"/></svg>';
       return `
       <article class="vipPlanCard vipProMinerCard vipPlanCard--${theme} vipProMinerCard--${proTheme}" data-vip-plan="${planNumber}" data-pro-miner="${planNumber}">
         <div class="vipPlanGlow" aria-hidden="true"></div>
         <div class="vipProMinerHeader">
-          <div class="vipPlanTitleWrap"><span class="vipPlanMark" aria-hidden="true">${iconByPlan[planNumber] || "✦"}</span><div class="vipProMinerTitle">${escapeHTML(planName)}</div></div>
-          ${statusKey ? `<span class="vipPlanBadge ${statusClass}">${statusLabel}</span>` : ""}
+          <div class="vipPlanTitleWrap"><span class="vipPlanMark" aria-hidden="true">${proBadgeIcon}</span><div class="vipProMinerTitle">${proTitleMarkup}</div></div>
+          ${proStateLabel ? `<span class="vipPlanBadge ${statusClass}">${proStateLabel}</span>` : ""}
         </div>
         <div class="vipProMinerBody">
           <div class="vipProMinerArtwork"><img src="img/${proArtwork}" alt="" loading="lazy" decoding="async"><span class="vipProMinerOrbit" aria-hidden="true"></span></div>
           <div class="vipProMinerStats">
-            <div class="vipProMinerStat"><span>${t("vip_plan_duration_label")}</span><b>${t("vip_plan_duration_value", { n: formatPoints(displayedDurationDays) })}</b></div>
-            <div class="vipProMinerStat"><span>${t("vip_plan_cost_label")}</span><b>${upRewardMarkup(plan.pricePoints, false)}</b></div>
-            <div class="vipProMinerStat"><span>${t("vip_daily_total_label")}</span><b>${upRewardMarkup(dailyIncomePoints, false)}</b></div>
+            <div class="vipProMinerStat"><span class="vipProMinerStatIcon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 3v3m10-3v3M4 9h16M5 5h14v15H5z"/></svg></span><span>${t("vip_plan_duration_label")}</span><b>${t("vip_plan_duration_value", { n: formatPoints(displayedDurationDays) })}</b></div>
+            <div class="vipProMinerStat"><span class="vipProMinerStatIcon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m12 2 9 5v10l-9 5-9-5V7l9-5Zm-9 5 9 5 9-5m-9 5v10"/></svg></span><span>${t("vip_daily_total_label")}</span><b>${upRewardMarkup(dailyIncomePoints, false)}</b></div>
+            <div class="vipProMinerStat"><span class="vipProMinerStatIcon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m6 3 12 0 4 6-10 12L2 9l4-6Zm-4 6h20M6 3l6 6 6-6"/></svg></span><span>${t("vip_plan_cost_label")}</span><b>${upRewardMarkup(plan.pricePoints, false)}</b></div>
           </div>
         </div>
-        <div class="vipProMinerTotal"><span>${t(isNewVipPolicy ? "vip_total_received_label" : "vip_total_reward_label")}</span><b>${upRewardMarkup(totalRewardPoints, false)}</b></div>
-        <div class="vipProMinerRate">
-          <div class="vipProMinerRateLabel"><span>${t("vip_mining_package_rate")}</span><b>+${formatNumber(miningDailyRate, 2)} UP/day <small>+${formatNumber(miningDailyRate / 86400, 6)} UP/s</small></b></div>
-          <div class="vipProMinerRateTrack" role="img" aria-label="${t("vip_mining_package_rate")}: +${formatNumber(miningDailyRate, 2)} UP/day"><span style="width:${proRatePercent.toFixed(1)}%"></span></div>
+        <div class="vipProMinerRate" role="img" aria-label="${t("vip_mining_package_rate")}: +${formatNumber(miningDailyRate, 2)} UP/day, +${formatNumber(miningDailyRate / 86400, 6)} UP/s">
+          <span class="vipProMinerBolt" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M13.2 1.8 4.6 13h6.1l-.7 9.2L19.4 10h-6.2l1.1-8.2Z"/></svg></span>
+          <b class="vipProMinerRateDaily">+${formatNumber(miningDailyRate, 2)} UP/day</b>
+          <small class="vipProMinerRateSecond">+${formatNumber(miningDailyRate / 86400, 6)} UP/s</small>
+          <span class="vipProMinerRateCaption"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20V4M3 20h18M6 16l4-5 3 3 5-8"/><path d="M14 6h4v4"/></svg><span>${t("vip_mining_package_rate")}</span></span>
         </div>
-        <button type="button" class="vipPlanButton vipProMinerButton ${available ? (canAfford ? "vipPlanButton--primary" : "vipPlanButton--insufficient") : "vipPlanButton--secondary"}" ${available && canAfford && !isPurchasing ? "" : "disabled"} onclick="purchaseVipPlan(${planNumber})">${isPurchasing ? t("vip_buying") : buttonLabel}</button>
+        <button type="button" class="vipPlanButton vipProMinerButton ${available ? (canAfford ? "vipPlanButton--primary" : "vipPlanButton--insufficient") : "vipPlanButton--secondary"}" ${available && canAfford && !isPurchasing ? "" : "disabled"} onclick="purchaseVipPlan(${planNumber})"><span class="vipProMinerButtonText">${isPurchasing ? t("vip_buying") : buttonLabel}</span><span class="vipProMinerArrow" aria-hidden="true">›</span></button>
       </article>`;
     }
     return `
