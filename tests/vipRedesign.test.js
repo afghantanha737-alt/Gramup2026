@@ -53,7 +53,7 @@ assert.match(css, /vipPlanCard--spotlight-6/);
 assert.match(css, /vipPlanCard--spotlight-10/);
 assert.match(app, /vipPlanCard--spotlight-\$\{planNumber\}/);
 assert.match(app, /data-vip-plan="\$\{planNumber\}"/);
-assert.match(html, /app\.js\?v=home_withdrawal_removed_20261201_1/);
+assert.match(html, /app\.js\?v=tasks_red_sections_removed_20261201_1/);
 assert.match(themeCss, /html\[data-theme="silver"\] \.vipMiningConsole/);
 assert.match(themeCss, /html\[data-theme="silver"\] \.vipPlanCard/);
 assert.match(themeCss, /html\[data-theme="silver"\] #content \.vipRedesign \.vipPlanCard/);

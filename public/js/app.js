@@ -2264,7 +2264,6 @@ function renderTasks() {
   const sectionTabs = `
     <div class="taskCategoryTabs taskSectionTabs" role="tablist" aria-label="${escapeHTML(t("tasks_title"))}">
       <button type="button" role="tab" aria-selected="${taskSection === "daily"}" class="taskCategoryTab ${taskSection === "daily" ? "active" : ""}" onclick="setTaskSection('daily')">☀️ ${t("daily_title")}</button>
-      <button type="button" role="tab" aria-selected="${taskSection === "vip"}" class="taskCategoryTab ${taskSection === "vip" ? "active" : ""}" onclick="setTaskSection('vip')">💎 ${t("vip_title")}</button>
       <button type="button" role="tab" aria-selected="${taskSection === "invite"}" class="taskCategoryTab ${taskSection === "invite" ? "active" : ""}" onclick="setTaskSection('invite')">👥 ${t("menu_referral")}</button>
     </div>`;
 
@@ -2308,17 +2307,9 @@ function renderTasks() {
     const completion = taskCompletionRecord(taskId);
     return completion ? completion.status : null;
   };
-  const doneCount = visibleTasks.filter(task => taskCompletionStatus(task._id) === "approved").length;
-  const taskProgress = visibleTasks.length ? Math.round((doneCount / visibleTasks.length) * 100) : 0;
 
   content.innerHTML = `
-    <section class="tasksOverview">
-      <div class="tasksOverviewTop"><div><h1>${t("tasks_title")}</h1></div><strong>${taskProgress}%</strong></div>
-      <div class="tasksProgressTrack"><i style="width:${taskProgress}%"></i></div>
-      <div class="tasksOverviewMeta"><span>${formatPoints(doneCount)} / ${formatPoints(visibleTasks.length)} ${t("task_btn_done")}</span><span>${t("tb_points_chip", { n: formatPoints(state.points) })}</span></div>
-    </section>
     ${sectionTabs}
-    ${taskSection === "daily" ? renderAdvertiserCard() : ""}
     ${dailyCheckinHtml}
     ${taskErrorHtml}
     ${referralHtml}
