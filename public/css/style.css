@@ -4744,3 +4744,53 @@ html[data-theme="silver"] #content .vipRedesign .vipProMinerButton.vipPlanButton
 #content .vipRedesign .vipPlanCard--ultimate[data-vip-plan="10"] .vipPlanButton { background:linear-gradient(180deg,#e889ff,#7b20ec); color:#fff; }
 @media(max-width:480px) { #content .vipRedesign .vipPlanCard--ultimate .vipPlanHero { gap:8px; min-height:170px; } #content .vipRedesign .vipPlanCard--ultimate .ultimateMinerVisual { flex-basis:42%; min-height:170px; } #content .vipRedesign .vipPlanCard--ultimate .vipPlanStat { min-height:76px; } }
 @media(max-width:380px) { #content .vipRedesign .vipPlanCard--ultimate { padding:9px; } #content .vipRedesign .vipPlanCard--ultimate .vipPlanHero { min-height:150px; } #content .vipRedesign .vipPlanCard--ultimate .ultimateMinerVisual { min-height:150px; } #content .vipRedesign .vipPlanCard--ultimate .vipPlanStat span { font-size:7px; } #content .vipRedesign .vipPlanCard--ultimate .vipPlanStat b { font-size:9px; } }
+
+/* Reference geometry pass for the Obsidian and Crown cards. */
+#content .vipRedesign .vipPlanCard--ultimate[data-vip-plan="8"],
+#content .vipRedesign .vipPlanCard--ultimate[data-vip-plan="9"] { margin:16px 0; padding:10px; border-radius:30px; }
+#content .vipRedesign .vipPlanCard--ultimate[data-vip-plan="8"] .vipPlanHero,
+#content .vipRedesign .vipPlanCard--ultimate[data-vip-plan="9"] .vipPlanHero { min-height:232px; gap:11px; }
+#content .vipRedesign .vipPlanCard--ultimate[data-vip-plan="8"] .ultimateMinerVisual,
+#content .vipRedesign .vipPlanCard--ultimate[data-vip-plan="9"] .ultimateMinerVisual { flex-basis:46%; min-height:232px; border-radius:23px; }
+#content .vipRedesign .vipPlanCard--ultimate[data-vip-plan="8"] .ultimateMinerArtwork,
+#content .vipRedesign .vipPlanCard--ultimate[data-vip-plan="9"] .ultimateMinerArtwork { object-position:center center; }
+#content .vipRedesign .vipPlanCard--ultimate[data-vip-plan="8"] .vipPlanHeroContent,
+#content .vipRedesign .vipPlanCard--ultimate[data-vip-plan="9"] .vipPlanHeroContent { direction:ltr; }
+#content .vipRedesign .vipPlanCard--ultimate[data-vip-plan="8"] .vipPlanTopline,
+#content .vipRedesign .vipPlanCard--ultimate[data-vip-plan="9"] .vipPlanTopline { direction:ltr; margin-bottom:11px; padding:0 0 10px; }
+#content .vipRedesign .vipPlanCard--ultimate[data-vip-plan="8"] .vipUltimateTitleWrap,
+#content .vipRedesign .vipPlanCard--ultimate[data-vip-plan="9"] .vipUltimateTitleWrap { flex-direction:row-reverse; min-height:48px; padding:6px 8px; }
+#content .vipRedesign .vipPlanCard--ultimate[data-vip-plan="8"] .vipPlanTitle,
+#content .vipRedesign .vipPlanCard--ultimate[data-vip-plan="9"] .vipPlanTitle { overflow:visible; font-size:clamp(13px,4vw,19px); text-align:center; text-overflow:clip; }
+#content .vipRedesign .vipPlanCard--ultimate[data-vip-plan="8"] .vipPlanStats,
+#content .vipRedesign .vipPlanCard--ultimate[data-vip-plan="9"] .vipPlanStats { direction:ltr; gap:6px; }
+#content .vipRedesign .vipPlanCard--ultimate[data-vip-plan="8"] .vipPlanStat,
+#content .vipRedesign .vipPlanCard--ultimate[data-vip-plan="9"] .vipPlanStat { min-height:112px; padding:8px 5px; border-radius:16px; }
+#content .vipRedesign .vipPlanCard--ultimate[data-vip-plan="8"] .vipPlanStat span,
+#content .vipRedesign .vipPlanCard--ultimate[data-vip-plan="9"] .vipPlanStat span { min-height:34px; font-size:8px; }
+#content .vipRedesign .vipPlanCard--ultimate[data-vip-plan="8"] .vipPlanStat b,
+#content .vipRedesign .vipPlanCard--ultimate[data-vip-plan="9"] .vipPlanStat b { font-size:clamp(10px,3.5vw,15px); }
+#content .vipRedesign .vipPlanCard--ultimate[data-vip-plan="8"] .vipPlanInfo,
+#content .vipRedesign .vipPlanCard--ultimate[data-vip-plan="9"] .vipPlanInfo { gap:10px; margin-top:12px; }
+#content .vipRedesign .vipPlanCard--ultimate[data-vip-plan="8"] .vipUltimateMiningRate,
+#content .vipRedesign .vipPlanCard--ultimate[data-vip-plan="9"] .vipUltimateMiningRate { min-height:55px; padding:9px 12px 9px 46px; border-radius:999px; }
+#content .vipRedesign .vipPlanCard--ultimate[data-vip-plan="8"] .vipUltimateMiningRate b,
+#content .vipRedesign .vipPlanCard--ultimate[data-vip-plan="9"] .vipUltimateMiningRate b { font-size:clamp(11px,3.2vw,16px); white-space:nowrap; }
+#content .vipRedesign .vipPlanCard--ultimate[data-vip-plan="8"] .vipPlanButton,
+#content .vipRedesign .vipPlanCard--ultimate[data-vip-plan="9"] .vipPlanButton { min-height:59px; border-radius:999px; font-size:clamp(16px,4.4vw,22px); }
+@media(max-width:480px) {
+  #content .vipRedesign .vipPlanCard--ultimate[data-vip-plan="8"] .vipPlanHero,
+  #content .vipRedesign .vipPlanCard--ultimate[data-vip-plan="9"] .vipPlanHero { min-height:205px; }
+  #content .vipRedesign .vipPlanCard--ultimate[data-vip-plan="8"] .ultimateMinerVisual,
+  #content .vipRedesign .vipPlanCard--ultimate[data-vip-plan="9"] .ultimateMinerVisual { min-height:205px; }
+}
+@media(max-width:380px) {
+  #content .vipRedesign .vipPlanCard--ultimate[data-vip-plan="8"],
+  #content .vipRedesign .vipPlanCard--ultimate[data-vip-plan="9"] { padding:8px; border-radius:25px; }
+  #content .vipRedesign .vipPlanCard--ultimate[data-vip-plan="8"] .vipPlanHero,
+  #content .vipRedesign .vipPlanCard--ultimate[data-vip-plan="9"] .vipPlanHero { min-height:178px; gap:7px; }
+  #content .vipRedesign .vipPlanCard--ultimate[data-vip-plan="8"] .ultimateMinerVisual,
+  #content .vipRedesign .vipPlanCard--ultimate[data-vip-plan="9"] .ultimateMinerVisual { min-height:178px; }
+  #content .vipRedesign .vipPlanCard--ultimate[data-vip-plan="8"] .vipPlanStat,
+  #content .vipRedesign .vipPlanCard--ultimate[data-vip-plan="9"] .vipPlanStat { min-height:92px; }
+}
