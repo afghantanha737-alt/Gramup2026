@@ -415,3 +415,12 @@ html[data-theme="light"] .dailyCheckDay strong { color: #475569; }
 html[data-theme="light"] .dailyCheckCountdown { color: #0f766e; background: #ecfeff; border-color: rgba(13,148,136,.24); }
 html[data-theme="light"] .adSheet { color: #0f172a; background: linear-gradient(145deg,#fff,#f1f5f9); }
 html[data-theme="light"] .adSheet :is(.adLabel,.adNotice,.adCheckMessage,.adOrder small,.adEmpty) { color: #475569; }
+
+
+/* Silver-mode support for the new Pro-only crystal miner cards. */
+html[data-theme="silver"] #content .vipRedesign .vipProMinerCard{color:#0f172a;border-color:rgba(var(--vip-tier-rgb),.45);background:radial-gradient(ellipse at 90% 0%,rgba(var(--vip-tier-rgb),.2),transparent 42%),linear-gradient(145deg,rgba(255,255,255,.97),rgba(232,237,243,.94) 60%,rgba(217,223,229,.96));box-shadow:0 12px 28px rgba(15,23,42,.1),inset 0 1px rgba(255,255,255,.95)}
+html[data-theme="silver"] #content .vipRedesign .vipProMinerTitle,html[data-theme="silver"] #content .vipRedesign .vipProMinerStat b,html[data-theme="silver"] #content .vipRedesign .vipProMinerTotal b{color:#0f172a;text-shadow:none}
+html[data-theme="silver"] #content .vipRedesign .vipProMinerStat span,html[data-theme="silver"] #content .vipRedesign .vipProMinerTotal,html[data-theme="silver"] #content .vipRedesign .vipProMinerRateLabel,html[data-theme="silver"] #content .vipRedesign .vipProMinerRateLabel small{color:#475569}
+html[data-theme="silver"] #content .vipRedesign .vipProMinerStat,html[data-theme="silver"] #content .vipRedesign .vipProMinerTotal,html[data-theme="silver"] #content .vipRedesign .vipProMinerRate{border-color:rgba(15,23,42,.12);background:rgba(255,255,255,.68)}
+html[data-theme="silver"] #content .vipRedesign .vipProMinerButton.vipPlanButton--primary{color:#0f172a;text-shadow:none}
+html[data-theme="silver"] #content .vipRedesign .vipProMinerButton.vipPlanButton--insufficient{color:#475569;border-color:rgba(71,85,105,.22);background:rgba(148,163,184,.18)}

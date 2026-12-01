@@ -4481,3 +4481,48 @@ html[dir="ltr"] .publicTxMeta { justify-content: flex-start; }
   #content .vipRedesign .teamBoostChecks { grid-template-columns: 1fr; }
   #content .vipRedesign .teamBoostActions { flex-direction: column; }
 }
+
+
+/* Pro miner cards only: consistent crystal-card layout; Starter and Ultimate retain their existing styles. */
+#content .vipRedesign .vipProMinerCard{--vip-tier-rgb:34,211,238;display:grid;gap:11px;padding:14px;border:1px solid rgba(var(--vip-tier-rgb),.5);border-inline-start-width:1px;border-radius:23px;background:radial-gradient(ellipse at 88% 2%,rgba(var(--vip-tier-rgb),.2),transparent 42%),linear-gradient(145deg,rgba(255,255,255,.105),rgba(12,17,30,.8) 58%,rgba(7,12,22,.94));box-shadow:0 16px 34px rgba(0,0,0,.28),0 0 24px rgba(var(--vip-tier-rgb),.1),inset 0 1px rgba(255,255,255,.12);backdrop-filter:blur(15px);-webkit-backdrop-filter:blur(15px);transition:transform .2s ease,border-color .2s ease,box-shadow .2s ease}
+#content .vipRedesign .vipProMinerCard::after{content:none}
+#content .vipRedesign .vipProMinerCard--neon{--vip-tier-rgb:34,211,238;--vip-tier-accent:#a5f3fc}
+#content .vipRedesign .vipProMinerCard--platinum{--vip-tier-rgb:203,213,225;--vip-tier-accent:#f1f5f9}
+#content .vipRedesign .vipProMinerCard--sapphire{--vip-tier-rgb:59,130,246;--vip-tier-accent:#bfdbfe}
+#content .vipRedesign .vipProMinerCard--emerald{--vip-tier-rgb:16,185,129;--vip-tier-accent:#a7f3d0}
+#content .vipRedesign .vipProMinerHeader{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0;padding-bottom:10px;border-bottom:1px solid rgba(var(--vip-tier-rgb),.2)}
+#content .vipRedesign .vipProMinerHeader .vipPlanTitleWrap{gap:8px}
+#content .vipRedesign .vipProMinerHeader .vipPlanMark{width:38px;height:38px;flex-basis:38px;border-color:rgba(var(--vip-tier-rgb),.48);color:var(--vip-tier-accent);background:linear-gradient(145deg,rgba(var(--vip-tier-rgb),.22),rgba(255,255,255,.05));box-shadow:0 0 19px rgba(var(--vip-tier-rgb),.18),inset 0 1px rgba(255,255,255,.15)}
+#content .vipRedesign .vipProMinerTitle{overflow:hidden;color:#f8fbff;font-size:15px;font-weight:950;letter-spacing:.01em;text-overflow:ellipsis;white-space:nowrap;text-shadow:0 0 16px rgba(var(--vip-tier-rgb),.22)}
+#content .vipRedesign .vipProMinerBody{display:grid;grid-template-columns:minmax(82px,.68fr) minmax(0,1.32fr);align-items:stretch;gap:9px;min-width:0}
+#content .vipRedesign .vipProMinerArtwork{position:relative;display:grid;min-width:0;min-height:128px;place-items:center;overflow:hidden;border:1px solid rgba(var(--vip-tier-rgb),.22);border-radius:17px;background:radial-gradient(ellipse at 50% 55%,rgba(var(--vip-tier-rgb),.2),rgba(var(--vip-tier-rgb),.04) 48%,rgba(4,9,17,.18) 78%);isolation:isolate}
+#content .vipRedesign .vipProMinerArtwork img{position:relative;z-index:1;width:100%;height:128px;object-fit:contain;filter:drop-shadow(0 8px 12px rgba(var(--vip-tier-rgb),.28))}
+#content .vipRedesign .vipProMinerOrbit{position:absolute;z-index:0;width:70%;height:32%;bottom:9%;border:1px solid rgba(var(--vip-tier-rgb),.55);border-radius:50%;box-shadow:0 0 13px rgba(var(--vip-tier-rgb),.25),inset 0 0 10px rgba(var(--vip-tier-rgb),.12);transform:rotate(-13deg)}
+#content .vipRedesign .vipProMinerStats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:stretch;gap:5px;min-width:0}
+#content .vipRedesign .vipProMinerStat{display:flex;min-width:0;flex-direction:column;align-items:center;justify-content:center;gap:5px;padding:7px 4px;border:1px solid rgba(var(--vip-tier-rgb),.2);border-radius:12px;background:linear-gradient(155deg,rgba(var(--vip-tier-rgb),.11),rgba(0,0,0,.22));text-align:center}
+#content .vipRedesign .vipProMinerStat span{display:block;min-height:23px;color:#aeb8c9;font-size:8px;font-weight:800;line-height:1.4}
+#content .vipRedesign .vipProMinerStat b{display:block;max-width:100%;overflow:hidden;color:#fff;font-size:10px;font-weight:950;line-height:1.25;text-overflow:ellipsis;direction:ltr;white-space:nowrap;font-variant-numeric:tabular-nums}
+#content .vipRedesign .vipProMinerStat .upAmountWithLogo{max-width:100%;justify-content:center;gap:2px;font-size:inherit}
+#content .vipRedesign .vipProMinerStat .upTokenIcon{width:11px;height:11px;flex-basis:11px}
+#content .vipRedesign .vipProMinerTotal{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border:1px solid rgba(var(--vip-tier-rgb),.2);border-radius:12px;color:#bbc7d7;background:linear-gradient(100deg,rgba(var(--vip-tier-rgb),.12),rgba(var(--vip-tier-rgb),.035));font-size:9px;font-weight:800}
+#content .vipRedesign .vipProMinerTotal b{color:var(--vip-tier-accent);font-size:12px;font-weight:950;direction:ltr;white-space:nowrap;font-variant-numeric:tabular-nums}
+#content .vipRedesign .vipProMinerRate{display:grid;gap:7px;padding:9px 10px;border:1px solid rgba(var(--vip-tier-rgb),.2);border-radius:13px;background:rgba(0,0,0,.16)}
+#content .vipRedesign .vipProMinerRateLabel{display:flex;align-items:center;justify-content:space-between;gap:7px;color:#aeb8c9;font-size:8px;font-weight:800}
+#content .vipRedesign .vipProMinerRateLabel b{display:flex;align-items:baseline;gap:5px;color:var(--vip-tier-accent);font-size:10px;font-weight:950;direction:ltr;white-space:nowrap;font-variant-numeric:tabular-nums}
+#content .vipRedesign .vipProMinerRateLabel small{color:#aeb8c9;font-size:8px;font-weight:750}
+#content .vipRedesign .vipProMinerRateTrack{height:6px;overflow:hidden;border:1px solid rgba(var(--vip-tier-rgb),.16);border-radius:999px;background:rgba(255,255,255,.07)}
+#content .vipRedesign .vipProMinerRateTrack span{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,rgba(var(--vip-tier-rgb),.62),var(--vip-tier-accent));box-shadow:0 0 12px rgba(var(--vip-tier-rgb),.58);transition:width .35s ease}
+#content .vipRedesign .vipProMinerButton{margin-top:0;border-color:rgba(var(--vip-tier-rgb),.48);border-radius:14px}
+#content .vipRedesign .vipProMinerButton.vipPlanButton--primary{color:#07131b;background:linear-gradient(110deg,var(--vip-tier-accent),rgba(var(--vip-tier-rgb),.82));box-shadow:0 9px 22px rgba(var(--vip-tier-rgb),.2),inset 0 1px rgba(255,255,255,.62)}
+#content .vipRedesign .vipProMinerButton.vipPlanButton--secondary{color:var(--vip-tier-accent);background:rgba(var(--vip-tier-rgb),.09)}
+#content .vipRedesign .vipProMinerCard .vipPlanBadge--status{border-color:rgba(var(--vip-tier-rgb),.3);color:var(--vip-tier-accent);background:rgba(var(--vip-tier-rgb),.1)}
+@media(hover:hover){#content .vipRedesign .vipProMinerCard:hover{transform:translateY(-3px);border-color:rgba(var(--vip-tier-rgb),.82);box-shadow:0 20px 42px rgba(0,0,0,.32),0 0 28px rgba(var(--vip-tier-rgb),.17),inset 0 1px rgba(255,255,255,.15)}}
+@media(max-width:380px){#content .vipRedesign .vipProMinerCard{gap:9px;padding:11px;border-radius:20px}#content .vipRedesign .vipProMinerBody{grid-template-columns:minmax(70px,.62fr) minmax(0,1.38fr);gap:7px}#content .vipRedesign .vipProMinerArtwork,#content .vipRedesign .vipProMinerArtwork img{min-height:112px;height:112px}#content .vipRedesign .vipProMinerStats{gap:3px}#content .vipRedesign .vipProMinerStat{gap:4px;padding:6px 2px;border-radius:10px}#content .vipRedesign .vipProMinerStat span{font-size:7px}#content .vipRedesign .vipProMinerStat b{font-size:9px}#content .vipRedesign .vipProMinerHeader .vipPlanMark{width:34px;height:34px;flex-basis:34px}#content .vipRedesign .vipProMinerTitle{font-size:13px}#content .vipRedesign .vipProMinerRateLabel b{font-size:9px}}
+@media(min-width:520px){#content .vipRedesign .vipProMinerBody{grid-template-columns:minmax(120px,.72fr) minmax(0,1.28fr)}#content .vipRedesign .vipProMinerArtwork,#content .vipRedesign .vipProMinerArtwork img{min-height:148px;height:148px}#content .vipRedesign .vipProMinerStat{padding:9px 6px}#content .vipRedesign .vipProMinerStat b{font-size:12px}}
+@media(prefers-reduced-motion:reduce){#content .vipRedesign .vipProMinerCard,#content .vipRedesign .vipProMinerRateTrack span{transition:none}}
+html[data-theme="silver"] #content .vipRedesign .vipProMinerCard{color:#0f172a;border-color:rgba(var(--vip-tier-rgb),.45);background:radial-gradient(ellipse at 90% 0%,rgba(var(--vip-tier-rgb),.2),transparent 42%),linear-gradient(145deg,rgba(255,255,255,.97),rgba(232,237,243,.94) 60%,rgba(217,223,229,.96));box-shadow:0 12px 28px rgba(15,23,42,.1),inset 0 1px rgba(255,255,255,.95)}
+html[data-theme="silver"] #content .vipRedesign .vipProMinerTitle,html[data-theme="silver"] #content .vipRedesign .vipProMinerStat b,html[data-theme="silver"] #content .vipRedesign .vipProMinerTotal b{color:#0f172a;text-shadow:none}
+html[data-theme="silver"] #content .vipRedesign .vipProMinerStat span,html[data-theme="silver"] #content .vipRedesign .vipProMinerTotal,html[data-theme="silver"] #content .vipRedesign .vipProMinerRateLabel,html[data-theme="silver"] #content .vipRedesign .vipProMinerRateLabel small{color:#475569}
+html[data-theme="silver"] #content .vipRedesign .vipProMinerStat,html[data-theme="silver"] #content .vipRedesign .vipProMinerTotal,html[data-theme="silver"] #content .vipRedesign .vipProMinerRate{border-color:rgba(15,23,42,.12);background:rgba(255,255,255,.68)}
+html[data-theme="silver"] #content .vipRedesign .vipProMinerButton.vipPlanButton--primary{color:#0f172a;text-shadow:none}
+html[data-theme="silver"] #content .vipRedesign .vipProMinerButton.vipPlanButton--insufficient{color:#475569;border-color:rgba(71,85,105,.22);background:rgba(148,163,184,.18)}
