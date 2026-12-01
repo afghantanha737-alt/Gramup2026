@@ -40,6 +40,6 @@ assert.match(css, /\.vipProMinerRateCaption/);
 assert.match(css, /\.vipProMinerArrow/);
 assert.match(themeCss, /html\[data-theme="silver"\] #content \.vipRedesign \.vipProMinerCard/);
 assert.match(html, /style\.css\?v=team_boost_crystal_20261201_1/);
-assert.match(html, /app\.js\?v=tasks_sections_removed_20261201_1/);
+assert.match(html, /app\.js\?v=official_bot_task_removed_20261201_1/);
 assert.match(html, /theme-selector\.css\?v=original_miner_artwork_20261201_1/);
 console.log('PASS — Pro miner cards use current dynamic plan data and purchase flow; Free/Starter/Ultimate paths remain intact.');

@@ -35,6 +35,6 @@ assert.match(css, /--text: #0f172a/);
 assert.match(css, /background: linear-gradient\(145deg, rgba\(250,251,252/);
 assert.match(html, /theme-selector\.css\?v=original_miner_artwork_20261201_1/);
 assert.match(html, /i18n\.js\?v=i18n_20261130_referral_steps_1/);
-assert.match(html, /app\.js\?v=tasks_sections_removed_20261201_1/);
+assert.match(html, /app\.js\?v=official_bot_task_removed_20261201_1/);
 
 console.log('PASS — Silver Metallic theme is selectable, persisted across reloads, localized, and styled across key app sections');

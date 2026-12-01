@@ -1694,8 +1694,14 @@ function buildCompletionLookup(completions) {
   return lookup;
 }
 
+function getUserVisibleTasks() {
+  return state.tasks.filter(task => task.taskKind !== "official_bot");
+}
+
 function renderHome() {
-  const approvedTasks = state.completions.filter(c => c.status === "approved").length;
+  const visibleTasks = getUserVisibleTasks();
+  const hiddenTaskIds = new Set(state.tasks.filter(task => task.taskKind === "official_bot").map(task => String(task._id)));
+  const approvedTasks = state.completions.filter(c => c.status === "approved" && !hiddenTaskIds.has(String(c.task))).length;
   const level = state.level || { badge: "🥉", name: "Bronze" };
   const withdrawalProgress = Math.min(100, Math.max(0, state.withdrawalProgress));
 
@@ -1780,12 +1786,12 @@ function renderHome() {
       <div class="auroraSectionHead">
         <div>
           <h2>${t("tasks_title")}</h2>
-          <span>${formatPoints(approvedTasks)} / ${formatPoints(state.tasks.length)} ${t("task_btn_done")}</span>
+          <span>${formatPoints(approvedTasks)} / ${formatPoints(visibleTasks.length)} ${t("task_btn_done")}</span>
         </div>
         <button type="button" onclick="navigate('tasks')">${t("tb_view_all")} <span>←</span></button>
       </div>
       <div class="auroraTaskPreviewList">
-        ${state.tasks.slice(0, 2).map(task => {
+        ${visibleTasks.slice(0, 2).map(task => {
           const status = completionStatus(task._id);
           const icon = taskIconMarkup(task);
           return `<button type="button" class="auroraPreviewTask" onclick="navigate('tasks')">
@@ -2299,7 +2305,7 @@ function renderTasks() {
   const isInviteSection = taskSection === "invite";
   const visibleTasks = isInviteSection
     ? []
-    : state.tasks.filter(task => task.taskKind !== "vip_activation");
+    : getUserVisibleTasks().filter(task => task.taskKind !== "vip_activation");
   const referralHtml = isInviteSection ? renderReferralRewardTasks() : "";
   const dailyCheckinHtml = taskSection === "daily" ? renderDailyCheckinCard() : "";
   const taskErrorHtml = tasksLoadError ? `<div class="card" role="status"><div class="emptyDesc">${t("tasks_load_error")}</div><button class="secondaryBtn" type="button" onclick="retryTasks()">${t("retry_button")}</button></div>` : "";
