@@ -4440,7 +4440,7 @@ function formatVipCountdown(milliseconds) {
 let vipCountdownTimer = null;
 let vipCountdownRefreshPending = false;
 const vipPurchasingPlanNumbers = new Set();
-let vipSelectedCategory = "ultimate";
+let vipSelectedCategory = "starter";
 let vipSubscriptionFilter = "active";
 let vipMiningStatusPromise = null;
 let vipMiningTickerTimer = null;
