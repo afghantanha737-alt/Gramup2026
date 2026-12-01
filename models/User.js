@@ -56,6 +56,9 @@ const userSchema = new mongoose.Schema(
     referralCode: { type: String, required: true, unique: true, index: true },
     referredBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
     referredByTier2: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null, index: true },
+    // Only invitees linked under the current referral policy can create new
+    // stage completions/rewards. Missing or older values are legacy-safe.
+    referralPolicyVersion: { type: Number, default: 0, index: true },
     referralInitialRewardEligible: { type: Boolean, default: false },
     accountReviewStatus: { type: String, enum: ['normal', 'under_review', 'restricted', 'fraud_review'], default: 'normal', index: true },
     // فقط HMAC هش شبکه و Device ذخیره می‌شود؛ IP/User-Agent خام هرگز در دیتابیس ثبت نمی‌شود.

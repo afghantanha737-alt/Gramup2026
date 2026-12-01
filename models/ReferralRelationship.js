@@ -20,9 +20,11 @@ const referralRelationshipSchema = new mongoose.Schema({
   welcomeRewardTransactionId: { type: String, default: '' },
   statusReason: { type: String, default: '' },
   source: { type: String, enum: ['signup', 'migration', 'earning'], default: 'signup' },
+  // Captured at link time; legacy relationships remain permanently exempt.
+  referralPolicyVersion: { type: Number, default: 0, index: true },
 
-  // Referral v3 direct-invite progress. These fields are intentionally kept on
-  // the relationship so commission relationships and legacy rewards remain intact.
+  // Referral v3 direct-invite progress. Legacy reward fields remain only for
+  // audit compatibility; they are not used by the current payout policy.
   botStartedAt: { type: Date, default: null },
   walletConnectedAt: { type: Date, default: null },
   freeMinerClaimedAt: { type: Date, default: null },

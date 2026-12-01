@@ -707,15 +707,9 @@
         <label>پاداش اضافه به ازای هر روز استریک</label>
         <input id="setStreakBonus" type="number">
         <div style="border:1px solid var(--line);border-radius:14px;padding:12px;margin:14px 0;background:var(--surface2)">
-          <b>Referral — پاداش و کمیسیون</b>
-          <p class="small">پاداش مستقیم برای هر دعوت معتبر دقیقاً ۱۰ Points است. کمیسیون فقط از Points واقعاً کسب‌شده در task، check-in و leaderboard محاسبه می‌شود؛ تبدیل موجودی و پاداش‌های Referral کمیسیون ایجاد نمی‌کنند.</p>
-          <label>پاداش ثابت دعوت مستقیم (Points)</label>
-          <input id="setReferralInitialReward" type="number" value="10" disabled>
-          <label>پاداش یک‌بارۀ خوش‌آمدگویی دعوت‌شده (Points)</label>
-          <input id="setReferralWelcomeReward" type="number" value="5" min="0" max="1000000" step="1">
-          <p class="small">پیش‌فرض ۵ پوینت است؛ مقدار صفر این پاداش را برای دعوت‌های جدید غیرفعال می‌کند. موجودی قبلی کاربران تغییر نمی‌کند.</p>
-          <label>نرخ ثابت کمیسیون Referral (قابل‌گسترش تا ۱۰ Level)</label>
-          <div id="referralLevelRates"></div>
+          <b>Referral — پاداش مرحله‌ای</b>
+          <p class="small">برای کاربران جدید، هر مرحله پس از تکمیل دقیقاً ۱۰ UP دارد. کاربران قدیمی از هر پاداش یا شمارش فعال جدید مستثنا هستند.</p>
+          <div class="small">مقدار ثابت هر مرحله: <strong>۱۰ UP</strong> · سه مرحله · غیرقابل‌تغییر</div>
         </div>
         <div style="border:1px solid var(--line);border-radius:14px;padding:12px;margin:14px 0;background:var(--surface2)">
           <b>🏆 Weekly Leaderboard</b>
@@ -992,7 +986,6 @@ async function loadStats() {
     referralGrid.innerHTML = `
       <div class="card" style="margin-bottom:0"><div class="small">کل Referralهای ثبت‌شده</div><div style="font-size:20px;font-weight:850">${formatFaNumber(s.totalReferred || 0)}</div></div>
       <div class="card" style="margin-bottom:0"><div class="small">Referral فعال</div><div style="font-size:20px;font-weight:850">${formatFaNumber(s.activeReferred || 0)}</div></div>
-      <div class="card" style="margin-bottom:0"><div class="small">Points توزیع‌شده به‌صورت کمیسیون</div><div style="font-size:20px;font-weight:850">${formatFaNumber(s.referralCommissionTotalPoints || 0)}</div><div class="small">${formatFaNumber(s.referralCommissionTransactions || 0)} رویداد Ledger</div></div>
       <div class="card" style="margin-bottom:0"><div class="small">تبدیل دعوت‌ها</div><div style="font-size:20px;font-weight:850">٪${s.referralConversionRate || 0}</div><div class="small">${formatFaNumber(s.convertedReferred || 0)} از ${formatFaNumber(s.totalReferred || 0)}</div></div>`;
     const levelRows = Array.isArray(s.referralLevelStats) ? s.referralLevelStats : [];
     document.getElementById("referralLevelStats").innerHTML = `
@@ -2070,7 +2063,7 @@ function renderUserAccount(data) {
       </div>
     </div>
     <div class="card"><b>تاریخچه‌ی تراکنش‌ها (تا ۱۰۰ مورد)</b>
-      ${tx.length ? `<div style="overflow:auto;margin-top:8px"><table><thead><tr><th>زمان</th><th>نوع</th><th>مقدار</th><th>Level / نرخ</th><th>Source User → Recipient</th><th>Transaction ID</th><th>منبع درآمد</th></tr></thead><tbody>${tx.map(x => `<tr><td>${new Date(x.createdAt).toLocaleString("fa-IR")}</td><td>${escapeHtml(x.type || "—")}<div class="small">${escapeHtml(x.description || "")}</div></td><td>${Number(x.amount || 0)} ${escapeHtml(x.currency || "points")}</td><td>${x.referralLevel ? `L${x.referralLevel} · ${x.commissionRatePercent ?? 0}%` : "—"}</td><td>${escapeHtml(x.sourceUserId || "—")} → ${escapeHtml(x.recipientUserId || "—")}</td><td>${escapeHtml(x.transactionId || x.sourceId || "—")}</td><td>${escapeHtml(x.earningTransactionId || "—")}</td></tr>`).join("")}</tbody></table></div>` : '<div class="empty">تراکنشی ثبت نشده است.</div>'}
+      ${tx.length ? `<div style="overflow:auto;margin-top:8px"><table><thead><tr><th>زمان</th><th>نوع</th><th>مقدار</th><th>Level</th><th>Source User → Recipient</th><th>Transaction ID</th><th>منبع</th></tr></thead><tbody>${tx.map(x => `<tr><td>${new Date(x.createdAt).toLocaleString("fa-IR")}</td><td>${escapeHtml(x.type || "—")}<div class="small">${escapeHtml(x.description || "")}</div></td><td>${Number(x.amount || 0)} ${escapeHtml(x.currency || "points")}</td><td>${x.referralLevel ? `L${x.referralLevel}` : "—"}</td><td>${escapeHtml(x.sourceUserId || "—")} → ${escapeHtml(x.recipientUserId || "—")}</td><td>${escapeHtml(x.transactionId || x.sourceId || "—")}</td><td>${escapeHtml(x.earningTransactionId || "—")}</td></tr>`).join("")}</tbody></table></div>` : '<div class="empty">تراکنشی ثبت نشده است.</div>'}
     </div>
     <div class="card"><b>تاریخچه‌ی تغییرات مدیریتی</b>
       ${audits.length ? `<div style="overflow:auto;margin-top:8px"><table><thead><tr><th>زمان</th><th>ادمین / Session ID</th><th>عملیات</th><th>قبل</th><th>تغییر</th><th>بعد</th><th>دلیل / Action ID</th></tr></thead><tbody>${audits.map(a => `<tr><td>${new Date(a.createdAt).toLocaleString("fa-IR")}</td><td>${escapeHtml(a.actor || "ادمین")}<div class="small">${escapeHtml(a.adminId || "—")}</div></td><td>${escapeHtml(a.action)} · ${escapeHtml(a.currency)}</td><td>${a.before ?? a.statusBefore ?? "—"}</td><td>${a.change ?? "—"}</td><td>${a.after ?? a.statusAfter ?? "—"}</td><td>${escapeHtml(a.reason || "")}<div class="small">${escapeHtml(a.actionId || "")}</div></td></tr>`).join("")}</tbody></table></div>` : '<div class="empty">Audit ثبت نشده است.</div>'}
@@ -2428,16 +2421,6 @@ function renderReminderStatus(s) {
   const statusLabel = REMINDER_STATUS_FA[s.dailyReminderLastStatus] || s.dailyReminderLastStatus;
   box.innerHTML = `آخرین اجرا: ${escapeHtml(when)}<br>وضعیت: ${escapeHtml(statusLabel)}<br>تعداد کاربرانی که پیام گرفتند: <b>${Number(s.dailyReminderLastSentCount) || 0}</b>` +
     (s.dailyReminderLastError ? `<br><span style="color:var(--danger)">خطا: ${escapeHtml(s.dailyReminderLastError)}</span>` : "");
-}
-
-function renderReferralRates() {
-  const container = document.getElementById("referralLevelRates");
-  const values = [10, 5, 3, 1, 1, 1, 1, 1, 1, 1];
-  container.innerHTML = values.map((value, index) => `
-    <div class="row referral-rate-row" style="align-items:center;gap:8px">
-      <label style="flex:1;margin:0">Level ${index + 1} (%)</label>
-      <input class="referral-rate-input" type="number" value="${value}" style="flex:2;margin:0" disabled>
-    </div>`).join("");
 }
 
 let vipAdminCurrentPage = 1;
@@ -2993,9 +2976,6 @@ async function loadSettings() {
     document.getElementById("setMinimumWithdrawalGram").value = s.minimumWithdrawalGram ?? 0.1;
     document.getElementById("setDaily").value = s.dailyCheckInPoints ?? "";
     document.getElementById("setStreakBonus").value = s.streakBonusPoints ?? "";
-    document.getElementById("setReferralInitialReward").value = s.referralInitialRewardPoints ?? 10;
-    document.getElementById("setReferralWelcomeReward").value = s.referralWelcomeRewardPoints ?? 5;
-    renderReferralRates();
     document.getElementById("setWeeklyLeaderboardEnabled").checked = s.weeklyLeaderboardEnabled !== false;
     [0, 1, 2].forEach(i => { document.getElementById(`setWeeklyPrize${i + 1}`).value = s.weeklyLeaderboardPrizes?.[i] ?? [500, 250, 100][i]; });
     document.getElementById("setAdMarketplaceEnabled").checked = s.adMarketplaceEnabled !== false;
@@ -3059,9 +3039,6 @@ async function saveSettings() {
     adPlayerRewardUp: Number(document.getElementById("setAdPlayerRewardUp").value),
     adMinUsers: Number(document.getElementById("setAdMinUsers").value),
     adMaxUsers: Number(document.getElementById("setAdMaxUsers").value),
-    referralInitialRewardPoints: Number(document.getElementById("setReferralInitialReward").value),
-    referralWelcomeRewardPoints: Number(document.getElementById("setReferralWelcomeReward").value),
-    referralLevelRates: [10, 5, 3, 1, 1, 1, 1, 1, 1, 1],
     depositEnabled: document.getElementById("setDepositEnabled").checked,
     depositNetwork: "TON_MAINNET",
     depositWalletAddressUsdt: document.getElementById("setDepositWalletAddressUsdt").value.trim(),
@@ -3072,7 +3049,6 @@ async function saveSettings() {
   try {
     const data = await api("/api/admin/settings", { method: "PUT", body: JSON.stringify(body) });
     renderReminderStatus(data.settings || {});
-    renderReferralRates();
     showMsg("تنظیمات ذخیره شد.", "success");
   } catch (error) {
     showMsg(error.message, "error");

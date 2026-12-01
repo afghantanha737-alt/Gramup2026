@@ -88,15 +88,13 @@ const { distributeReferralCommissions } = require('../utils/referralSystem');
   const paid = [...entries.values()]
     .filter(entry => entry.type === 'referral_commission')
     .sort((a, b) => a.referralLevel - b.referralLevel);
-  assert.deepStrictEqual(paid.map(entry => [entry.referralLevel, entry.amount]), [[1, 10], [2, 5], [3, 3], [4, 1]]);
-  assert.deepStrictEqual([parent1, parent2, parent3, parent4].map(user => user.points), [10, 5, 3, 1]);
-  assert.ok(paid.every(entry => entry.currency === 'points'));
-  assert.deepStrictEqual(relationships.map(row => row.level), [1, 2, 3, 4]);
-  assert.strictEqual(journalEntries.size, entries.size, 'every earning and commission must have a Transactions mirror');
+  assert.deepStrictEqual(paid, [], 'no new percentage commission ledger may be created');
+  assert.deepStrictEqual([parent1, parent2, parent3, parent4].map(user => user.points), [0, 0, 0, 0]);
+  assert.deepStrictEqual(relationships, [], 'commission payouts must not create relationships');
 
   const duplicate = await distributeReferralCommissions(earning, { id: 'tx-2' });
   assert.deepStrictEqual(duplicate, []);
-  assert.deepStrictEqual([parent1, parent2, parent3, parent4].map(user => user.points), [10, 5, 3, 1]);
+  assert.deepStrictEqual([parent1, parent2, parent3, parent4].map(user => user.points), [0, 0, 0, 0]);
 
   const youngOrigin = { ...origin, _id: 'young', referredBy: parent1._id, createdAt: new Date(), referralEligibilityStatus: 'pending', referralEligibleAt: null };
   users.set(youngOrigin._id, youngOrigin);
@@ -105,10 +103,10 @@ const { distributeReferralCommissions } = require('../utils/referralSystem');
 
   parent2.referralRiskScore = 50;
   const blocked = await distributeReferralCommissions({ ...earning, sourceId: 'task-risk-100' }, { id: 'tx-4' });
-  assert.deepStrictEqual(blocked.map(item => [item.level, item.amount]), [[1, 10]], 'a risky L2 ancestor blocks L2+ without invalidating a clean L1');
+  assert.deepStrictEqual(blocked, [], 'risk and legacy paths cannot create commission payouts');
   assert.strictEqual(notificationCount, 0, 'partial referral commissions must never send a Telegram message');
 
-  console.log('ALL PASS — L1-L4 commission math, no commission notifications, young account, anti-abuse and idempotency');
+  console.log('PASS — no referral_commission ledger is created under the fixed stage-reward policy');
 })().catch(error => {
   console.error(error);
   process.exitCode = 1;

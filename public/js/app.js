@@ -3997,21 +3997,6 @@ function renderReferralRewardTasks() {
     </section>`;
 }
 
-function renderTeamCommissionCard() {
-  if (!state.referralLevelRates.length) return "";
-  const rows = state.referralLevelRates.map((rate, index) => `
-    <div class="flexBetween" style="padding:10px 12px;border:1px solid var(--line);border-radius:13px;background:var(--surface-2);margin-top:8px">
-      <span style="font-weight:700">${t("referral_level_label", { n: index + 1 })}</span>
-      <span class="badge gold">${formatNumber(rate)}%</span>
-    </div>`).join("");
-  return `
-    <div class="card">
-      <div class="cardHeader"><div class="cardTitle">💰 ${t("referral_team_commission_title")}</div></div>
-      <p class="cardSubtitle" style="line-height:1.8">${t("referral_team_commission_desc")}</p>
-      ${rows}
-    </div>`;
-}
-
 function renderReferralStatsCard() {
   const stats = state.referralStats;
   if (!stats) return "";
@@ -4089,7 +4074,7 @@ function renderProfileReferral() {
   const networkSize = Math.max(0, Number(stats.totalNetwork) || 0);
   const currentLevel = Math.max(0, Number(stats.currentReferralLevel) || 0);
   const rawNetwork = Array.isArray(state.referralNetworkLevels) ? state.referralNetworkLevels : [];
-  const configuredRates = Array.isArray(state.referralLevelRates) ? state.referralLevelRates : [];
+  const configuredRates = [];
   const buckets = [
     { key: "1", label: t("referral_level_label", { n: 1 }), min: 1, max: 1 },
     { key: "2", label: t("referral_level_label", { n: 2 }), min: 2, max: 2 },
@@ -4097,9 +4082,7 @@ function renderProfileReferral() {
     { key: "4plus", label: t("referral_level_4_plus"), min: 4, max: Infinity }
   ].map(bucket => {
     const rows = rawNetwork.filter(row => Number(row.level) >= bucket.min && Number(row.level) <= bucket.max);
-    const configuredRateValues = bucket.key === "4plus"
-      ? configuredRates.slice(3)
-      : [configuredRates[bucket.min - 1]];
+    const configuredRateValues = [];
     const rateValues = configuredRateValues.filter(Number.isFinite);
     return {
       ...bucket,
@@ -4141,10 +4124,7 @@ function renderProfileReferral() {
       </li>`;
   }).join("");
   const currentLevelLabel = currentLevel > 0 ? t("referral_level_label", { n: formatPoints(currentLevel) }) : "—";
-  const rewardPoints = Number(state.referralInitialRewardPoints);
-  const rewardDisplay = Number.isFinite(rewardPoints) && rewardPoints > 0
-    ? formatPoints(rewardPoints)
-    : t("referral_reward_unconfigured");
+  const rewardDisplay = formatPoints(10);
 
   return `
     <div class="referralPage referralDashboard">
@@ -4176,10 +4156,10 @@ function renderProfileReferral() {
       </section>
 
       ${renderReferralStepProgress()}
-      <section class="rf-panel" aria-labelledby="rfLevelsTitle">
-        <div class="rf-section-heading"><div><span class="rf-overline">${t("referral_rates_eyebrow")}</span><h2 id="rfLevelsTitle">${t("referral_levels_title")}</h2></div><span class="rf-section-glyph">◎</span></div>
-        <div class="rf-level-grid">${levelCards}</div>
-        <p class="rf-panel-note">${t("referral_eligible_earnings_note")}</p>
+      <section class="rf-panel" aria-labelledby="rfStagesTitle">
+        <div class="rf-section-heading"><div><span class="rf-overline">${t("referral_steps_title")}</span><h2 id="rfStagesTitle">${t("referral_levels_title")}</h2></div><span class="rf-section-glyph">✦</span></div>
+        <p class="rf-panel-note">${t("referral_how_step_3")}</p>
+        <p class="rf-panel-note">${t("referral_step_reward_fixed", { n: rewardDisplay })}</p>
       </section>
 
       <section class="rf-panel" aria-labelledby="rfNetworkTitle">

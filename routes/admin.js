@@ -1453,7 +1453,6 @@ function referralTransactionSummary(user) {
     referralLevel: user.referralLevel || null,
     sourceUserId: user.sourceUserId || null,
     recipientUserId: user.recipientUserId || null,
-    commissionRatePercent: user.commissionRatePercent ?? null,
     earningTransactionId: user.earningTransactionId || ''
   };
 }
@@ -2436,15 +2435,19 @@ router.get('/vip/reserve/export.xlsx', async (req, res) => {
   }
 });
 
+function publicAdminSettings(settings) {
+  const output = settings.toObject();
+  delete output.referralInitialRewardPoints;
+  delete output.referralWelcomeRewardPoints;
+  delete output.referralLevelRates;
+  return { ...output, referralStepRewardPoints: 10 };
+}
+
 router.get('/settings', async (req, res) => {
   const settings = await Settings.getGlobal();
   res.json({
     success: true,
-    settings: {
-      ...settings.toObject(),
-      referralInitialRewardPoints: DEFAULT_REFERRAL_INITIAL_REWARD_POINTS,
-      referralLevelRates: safeAdminReferralRates(settings)
-    },
+    settings: publicAdminSettings(settings),
     timezones: COMMON_TIMEZONES
   });
 });
@@ -2550,7 +2553,6 @@ router.put('/settings', async (req, res) => {
     adPlayerRewardUp: v => Number.isSafeInteger(v) && v >= 1 && v <= 1000000,
     adMinUsers: v => Number.isSafeInteger(v) && v >= 1 && v <= 1000000,
     adMaxUsers: v => Number.isSafeInteger(v) && v >= 1 && v <= 1000000,
-    referralWelcomeRewardPoints: v => Number.isSafeInteger(v) && v >= 0 && v <= 1000000,
     dailyReminderLocalHour: v => Number.isInteger(v) && v >= 0 && v <= 23,
     dailyReminderLocalMinute: v => Number.isInteger(v) && v >= 0 && v <= 59
   };
@@ -2645,20 +2647,6 @@ router.put('/settings', async (req, res) => {
     }
     changes.weeklyLeaderboardPrizes = prizes;
   }
-  if (Object.prototype.hasOwnProperty.call(body, 'referralInitialRewardPoints')) {
-    const points = Number(body.referralInitialRewardPoints);
-    if (points !== DEFAULT_REFERRAL_INITIAL_REWARD_POINTS) {
-      return res.status(400).json({ success: false, message: 'پاداش دعوت مستقیم طبق سیاست فعلی دقیقاً ۱۰ UP است.' });
-    }
-    changes.referralInitialRewardPoints = DEFAULT_REFERRAL_INITIAL_REWARD_POINTS;
-  }
-  if (Object.prototype.hasOwnProperty.call(body, 'referralLevelRates')) {
-    try {
-      changes.referralLevelRates = normalizeReferralRates(body.referralLevelRates);
-    } catch (error) {
-      return res.status(400).json({ success: false, message: `نرخ‌های Referral نامعتبر است: ${error.message}` });
-    }
-  }
   if (Object.prototype.hasOwnProperty.call(body, 'depositEnabled')) {
     changes.depositEnabled = body.depositEnabled === true || body.depositEnabled === 'true';
   }
@@ -2732,11 +2720,7 @@ router.put('/settings', async (req, res) => {
   await settings.save();
   res.json({
     success: true,
-    settings: {
-      ...settings.toObject(),
-      referralInitialRewardPoints: DEFAULT_REFERRAL_INITIAL_REWARD_POINTS,
-      referralLevelRates: safeAdminReferralRates(settings)
-    },
+    settings: publicAdminSettings(settings),
     timezones: COMMON_TIMEZONES
   });
 
@@ -2831,7 +2815,6 @@ router.get('/stats', async (req, res) => {
     activeReferred,
     legacyConvertedReferred,
     initialRewardedReferred,
-    referralCommissionStats,
     referralLevelStats,
     topReferralActivity,
     pendingWithdrawals,
@@ -2847,10 +2830,6 @@ router.get('/stats', async (req, res) => {
     User.countDocuments({ referredBy: { $ne: null }, referralEligibilityStatus: 'eligible' }),
     User.countDocuments({ referredBy: { $ne: null }, referralBonusAwarded: true }),
     ReferralRelationship.countDocuments({ level: 1, initialRewardStatus: 'paid' }),
-    PointsLedger.aggregate([
-      { $match: { type: 'referral_commission', currency: 'points', amount: { $gt: 0 } } },
-      { $group: { _id: null, totalPoints: { $sum: '$amount' }, transactions: { $sum: 1 } } }
-    ]),
     ReferralRelationship.aggregate([
       { $group: {
         _id: '$level',
@@ -2896,8 +2875,6 @@ router.get('/stats', async (req, res) => {
 
   // پر کردن روزهای بدون داده با صفر، تا نمودار ۷ ستون کامل داشته باشد
   const convertedReferred = legacyConvertedReferred + initialRewardedReferred;
-  const referralCommissionTotalPoints = Number(referralCommissionStats[0]?.totalPoints) || 0;
-  const referralCommissionTransactions = Number(referralCommissionStats[0]?.transactions) || 0;
   function buildTrend(aggResult) {
     const map = new Map(aggResult.map(r => [r._id, r.count]));
     const days = [];
@@ -2922,8 +2899,6 @@ router.get('/stats', async (req, res) => {
       activeReferred,
       convertedReferred,
       referralConversionRate,
-      referralCommissionTotalPoints,
-      referralCommissionTransactions,
       referralLevelStats: referralLevelStats.map(row => ({
         level: Number(row._id) || null,
         members: Number(row.members) || 0,
