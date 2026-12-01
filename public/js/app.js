@@ -4982,7 +4982,7 @@ function renderProfileVip() {
         <div class="vipPlanGlow" aria-hidden="true"></div>
         <div class="vipPlanHero">
           <div class="vipPlanVisual${isUltimate ? " ultimateMinerVisual" : ""}" aria-hidden="true">
-            ${isUltimate ? `<div class="ultimateMinerBackdrop"></div><div class="ultimateMinerCrystal ultimateMinerCrystal--${ultimateMinerType}"></div><div class="ultimateMinerArtifact ultimateMinerArtifact--${ultimateMinerType}">${ultimateMinerIcon}</div><span class="ultimateMinerSpark ultimateMinerSpark--one"></span><span class="ultimateMinerSpark ultimateMinerSpark--two"></span>` : artwork ? `<img class="vipPlanArtwork" src="${artwork}" alt="">` : `<span class="vipPlanFallbackArt">${iconByPlan[planNumber] || "✦"}</span>`}
+            ${isUltimate ? `<img class="ultimateMinerArtwork" src="img/miners/ultimate-${ultimateMinerType}-reference.webp" alt="" loading="lazy" decoding="async"><span class="ultimateMinerArtifact ultimateMinerArtifact--${ultimateMinerType}">${ultimateMinerIcon}</span>` : artwork ? `<img class="vipPlanArtwork" src="${artwork}" alt="">` : `<span class="vipPlanFallbackArt">${iconByPlan[planNumber] || "✦"}</span>`}
           </div>
           <div class="vipPlanHeroContent">
             <div class="vipPlanTopline">
