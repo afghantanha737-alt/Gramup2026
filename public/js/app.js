@@ -4981,12 +4981,12 @@ function renderProfileVip() {
       <article class="vipPlanCard vipPlanCard--${theme}${ultimateClass}${spotlightClass}" data-vip-plan="${planNumber}">
         <div class="vipPlanGlow" aria-hidden="true"></div>
         <div class="vipPlanHero">
-          <div class="vipPlanVisual${isUltimate ? " ultimateMinerVisual" : ""}" aria-hidden="true">
+          <div class="vipPlanVisual${isUltimate ? ` ultimateMinerVisual ultimateMinerVisual--${ultimateMinerType}` : ""}" aria-hidden="true">
             ${isUltimate ? `<img class="ultimateMinerArtwork" src="img/miners/ultimate-${ultimateMinerType}-reference.webp" alt="" loading="lazy" decoding="async"><span class="ultimateMinerArtifact ultimateMinerArtifact--${ultimateMinerType}">${ultimateMinerIcon}</span>` : artwork ? `<img class="vipPlanArtwork" src="${artwork}" alt="">` : `<span class="vipPlanFallbackArt">${iconByPlan[planNumber] || "✦"}</span>`}
           </div>
           <div class="vipPlanHeroContent">
             <div class="vipPlanTopline">
-              <div class="vipPlanTitleWrap"><span class="vipPlanMark" aria-hidden="true">${iconByPlan[planNumber] || "✦"}</span><div class="vipPlanTitle">${escapeHTML(planName)}</div></div>
+              <div class="vipPlanTitleWrap${isUltimate ? " vipUltimateTitleWrap" : ""}"><span class="vipPlanMark" aria-hidden="true">${iconByPlan[planNumber] || "✦"}</span><div class="vipPlanTitle">${escapeHTML(planName)}</div></div>
               ${statusKey ? `<span class="vipPlanBadge ${statusClass}">${statusLabel}</span>` : ""}
             </div>
             <div class="vipPlanStats">
@@ -4997,7 +4997,7 @@ function renderProfileVip() {
           </div>
         </div>
         <div class="vipPlanInfo">
-          ${isFreeVip0 ? "" : `<div class="vipPlanMiningRate"><span>${t("vip_mining_package_rate")}</span><b>+${formatNumber(miningDailyRate, 2)} UP/day <small>+${formatNumber(miningDailyRate / 86400, 6)} UP/s</small></b></div>`}
+          ${isFreeVip0 ? "" : `<div class="vipPlanMiningRate${isUltimate ? ` vipUltimateMiningRate vipUltimateMiningRate--${ultimateMinerType}` : ""}"><span>${t("vip_mining_package_rate")}</span><b>+${formatNumber(miningDailyRate, 2)} UP/day <small>+${formatNumber(miningDailyRate / 86400, 6)} UP/s</small></b></div>`}
           ${isNewVipPolicy || isFreeVip0 ? "" : `<div class="vipPlanDaily">${t("vip_daily_average", { n: formatPoints(dailyAveragePoints) })}</div>`}
           <button type="button" class="vipPlanButton ${available ? (canAfford ? "vipPlanButton--primary" : "vipPlanButton--insufficient") : "vipPlanButton--secondary"}" ${available && canAfford && !isPurchasing ? "" : "disabled"} onclick="${isFreeVip0 ? "activateVip0FreePlan()" : `purchaseVipPlan(${planNumber})`}">${isPurchasing ? (isFreeVip0 ? t("vip0_activating") : t("vip_buying")) : buttonLabel}${isUltimate ? '<span class="vipPlanArrow" aria-hidden="true">›</span>' : ""}</button>
         </div>
