@@ -4935,14 +4935,16 @@ function renderProfileVip() {
           <div class="vipPlanVisual" aria-hidden="true">
             ${artwork ? `<img class="vipPlanArtwork" src="${artwork}" alt="">` : `<span class="vipPlanFallbackArt">${iconByPlan[planNumber] || "✦"}</span>`}
           </div>
-          <div class="vipPlanTopline">
-            <div class="vipPlanTitleWrap"><span class="vipPlanMark" aria-hidden="true">${iconByPlan[planNumber] || "✦"}</span><div class="vipPlanTitle">${escapeHTML(planName)}</div></div>
-            ${statusKey ? `<span class="vipPlanBadge ${statusClass}">${statusLabel}</span>` : ""}
-          </div>
-          <div class="vipPlanStats">
-            <div class="vipPlanStat"><span>${t("vip_plan_cost_label")}</span><b>${isFreeVip0 ? t("vip0_free") : upRewardMarkup(plan.pricePoints, false)}</b></div>
-            <div class="vipPlanStat"><span>${isFreeVip0 ? t("vip0_daily_rate_label") : t(isNewVipPolicy ? "vip_daily_total_label" : "vip_plan_profit_label")}</span><b>${isFreeVip0 ? upRewardMarkup(miningDailyRate, false) : isNewVipPolicy ? upRewardMarkup(dailyTotalPayoutPoints, false) : `${formatNumber(plan.monthlyRewardPercent, 2)}%`}</b></div>
-            <div class="vipPlanStat"><span>${t("vip_plan_duration_label")}</span><b>${t("vip_plan_duration_value", { n: formatPoints(displayedDurationDays) })}</b></div>
+          <div class="vipPlanHeroContent">
+            <div class="vipPlanTopline">
+              <div class="vipPlanTitleWrap"><span class="vipPlanMark" aria-hidden="true">${iconByPlan[planNumber] || "✦"}</span><div class="vipPlanTitle">${escapeHTML(planName)}</div></div>
+              ${statusKey ? `<span class="vipPlanBadge ${statusClass}">${statusLabel}</span>` : ""}
+            </div>
+            <div class="vipPlanStats">
+              <div class="vipPlanStat"><span>${t("vip_plan_cost_label")}</span><b>${isFreeVip0 ? t("vip0_free") : upRewardMarkup(plan.pricePoints, false)}</b></div>
+              <div class="vipPlanStat"><span>${isFreeVip0 ? t("vip0_daily_rate_label") : t(isNewVipPolicy ? "vip_daily_total_label" : "vip_plan_profit_label")}</span><b>${isFreeVip0 ? upRewardMarkup(miningDailyRate, false) : isNewVipPolicy ? upRewardMarkup(dailyTotalPayoutPoints, false) : `${formatNumber(plan.monthlyRewardPercent, 2)}%`}</b></div>
+              <div class="vipPlanStat"><span>${t("vip_plan_duration_label")}</span><b>${t("vip_plan_duration_value", { n: formatPoints(displayedDurationDays) })}</b></div>
+            </div>
           </div>
         </div>
         <div class="vipPlanInfo">
