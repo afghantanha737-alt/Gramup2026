@@ -127,7 +127,7 @@ async function tonCenterGet(path, params = {}, { fetchImpl = globalThis.fetch, a
         return tonApiJettonTransfers(params.owner_address, params.jetton_master, { fetchImpl, signal: controller.signal });
       }
       if (path === '/transactions' && params?.account && PROVIDER_FALLBACK_STATUSES.has(response.status)) {
-        return tonCenterV2AccountTransactions(params.account, { fetchImpl, signal: controller.signal });
+        return tonCenterV2AccountTransactions(params.account, { fetchImpl, apiKey, signal: controller.signal });
       }
       throw new Error('TON_PROVIDER_UNAVAILABLE');
     }
@@ -143,20 +143,29 @@ async function tonCenterGet(path, params = {}, { fetchImpl = globalThis.fetch, a
 
 function normalizeV2Transaction(transaction) {
   const hash = normalizeTonTxHash(transaction?.transaction_id?.hash);
+  const sourceDescription = transaction?.description || {};
+  const computePhase = sourceDescription.compute_ph || transaction?.compute_ph || transaction?.compute_phase || transaction?.compute;
+  const actionPhase = sourceDescription.action || transaction?.action_ph || transaction?.action_phase || transaction?.action;
+  const description = {};
+  const aborted = typeof sourceDescription.aborted === 'boolean' ? sourceDescription.aborted : transaction?.aborted;
+  if (typeof aborted === 'boolean') description.aborted = aborted;
+  if (typeof computePhase?.success === 'boolean') description.compute_ph = { success: computePhase.success };
+  if (typeof actionPhase?.success === 'boolean') description.action = { success: actionPhase.success };
   return {
     hash: hash || transaction?.transaction_id?.hash || '',
-    mc_block_seqno: 1,
-    description: { aborted: false, compute_ph: { success: true }, action: { success: true } },
-    in_msg: { bounced: false },
+    mc_block_seqno: transaction?.mc_block_seqno,
+    finality: transaction?.finality,
+    description,
+    in_msg: { bounced: typeof transaction?.in_msg?.bounced === 'boolean' ? transaction.in_msg.bounced : undefined },
     transaction_now: transaction?.utime
   };
 }
 
-async function tonCenterV2AccountTransactions(account, { fetchImpl = globalThis.fetch, signal } = {}) {
+async function tonCenterV2AccountTransactions(account, { fetchImpl = globalThis.fetch, apiKey = process.env.TONCENTER_API_KEY, signal } = {}) {
   const url = new URL(`${TONCENTER_V2_BASE}/getTransactions`);
   url.searchParams.set('address', String(account));
   url.searchParams.set('limit', '100');
-  const response = await fetchImpl(url, { headers: { accept: 'application/json' }, signal });
+  const response = await fetchImpl(url, { headers: { accept: 'application/json', ...(apiKey ? { 'X-API-Key': apiKey } : {}) }, signal });
   if (!response.ok) throw new Error('TON_PROVIDER_UNAVAILABLE');
   const payload = await response.json();
   if (payload?.ok !== true || !Array.isArray(payload.result)) throw new Error('TON_PROVIDER_UNAVAILABLE');
@@ -240,10 +249,14 @@ function buildUsdtTransferBody({ destination, amountRaw, queryId = 0n, responseD
 }
 
 function isFinalTransaction(transaction) {
-  return Number.isInteger(Number(transaction?.mc_block_seqno)) && Number(transaction.mc_block_seqno) > 0
-    && transaction?.description?.aborted !== true
+  const seqno = Number(transaction?.mc_block_seqno);
+  const finality = String(transaction?.finality || '').toLowerCase();
+  const hasFinality = (Number.isInteger(seqno) && seqno > 0) || transaction?.finality === 1 || finality === 'finalized';
+  return hasFinality
+    && transaction?.description?.aborted === false
     && transaction?.description?.compute_ph?.success !== false
-    && transaction?.description?.action?.success !== false;
+    && transaction?.description?.action?.success !== false
+    && transaction?.in_msg?.bounced === false;
 }
 
 async function transactionIsFinal(txHash, options = {}, accountAddress = '') {

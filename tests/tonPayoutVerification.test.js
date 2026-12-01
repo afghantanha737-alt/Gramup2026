@@ -104,7 +104,7 @@ function makeTraceFetch(submittedHash, hashKind, { amount = usdtAmount, destinat
     if (text.includes('/api/v3/transactions')) return {
       ok: true,
       status: 200,
-      json: async () => ({ transactions: [{ hash: txHash, mc_block_seqno: 100, description: { compute_ph: { success: true }, action: { success: true } }, in_msg: { bounced: false } }] })
+      json: async () => ({ transactions: [{ hash: txHash, mc_block_seqno: 100, description: { aborted: false, compute_ph: { success: true }, action: { success: true } }, in_msg: { bounced: false } }] })
     };
     throw new Error(`unexpected USDT verifier path: ${text}`);
   } });

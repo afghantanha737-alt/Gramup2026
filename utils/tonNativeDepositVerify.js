@@ -164,19 +164,26 @@ function normalizeV2AccountTransaction(transaction) {
   const inMessage = transaction?.in_msg || {};
   const commentText = decodeNativeTextComment(inMessage?.msg_data?.body);
   const hash = normalizeTonTxHash(transaction?.transaction_id?.hash);
+  const sourceDescription = transaction?.description || {};
+  const computePhase = sourceDescription.compute_ph || transaction?.compute_ph || transaction?.compute_phase || transaction?.compute;
+  const actionPhase = sourceDescription.action || transaction?.action_ph || transaction?.action_phase || transaction?.action;
+  const description = {};
+  const aborted = typeof sourceDescription.aborted === 'boolean' ? sourceDescription.aborted : transaction?.aborted;
+  if (typeof aborted === 'boolean') description.aborted = aborted;
+  if (typeof computePhase?.success === 'boolean') description.compute_ph = { success: computePhase.success };
+  if (typeof actionPhase?.success === 'boolean') description.action = { success: actionPhase.success };
   return {
     hash: hash || transaction?.transaction_id?.hash || '',
     account: transaction?.account || '',
     now: transaction?.utime,
-    // getTransactions returns transactions already committed by the v2 node;
-    // keep this provider finality signal separate from an MC sequence number.
-    finality: 1,
-    description: { aborted: false, compute_ph: { success: true }, action: { success: true } },
+    mc_block_seqno: transaction?.mc_block_seqno,
+    finality: transaction?.finality,
+    description,
     in_msg: {
       source: inMessage.source || '',
       destination: inMessage.destination || '',
       value: inMessage.value,
-      bounced: false,
+      bounced: typeof inMessage.bounced === 'boolean' ? inMessage.bounced : undefined,
       created_at: inMessage.created_at,
       hash: inMessage.hash || '',
       message_content: commentText ? { decoded: { comment: commentText } } : {}
@@ -188,7 +195,7 @@ async function tonCenterV2AccountTransactions(account, { fetchImpl, apiKey, sign
   const url = new URL(`${TONCENTER_V2_BASE}/getTransactions`);
   url.searchParams.set('address', account);
   url.searchParams.set('limit', '100');
-  const headers = { accept: 'application/json' };
+  const headers = { accept: 'application/json', ...(apiKey ? { 'X-API-Key': apiKey } : {}) };
   const response = await fetchImpl(url.toString(), { method: 'GET', headers, signal });
   if (!response.ok) throw new Error('TON_PROVIDER_UNAVAILABLE');
   const payload = await response.json();
@@ -201,17 +208,26 @@ function normalizeTonApiAccountTransaction(transaction) {
   const destination = inMessage?.destination?.address || inMessage?.destination || '';
   const source = inMessage?.source?.address || inMessage?.source || '';
   const commentText = decodeNativeTextComment(inMessage?.raw_body);
+  const sourceDescription = transaction?.description || {};
+  const computePhase = sourceDescription.compute_ph || transaction?.compute_phase || transaction?.compute_ph;
+  const actionPhase = sourceDescription.action || transaction?.action_phase || transaction?.action;
+  const description = {};
+  const aborted = typeof sourceDescription.aborted === 'boolean' ? sourceDescription.aborted : transaction?.aborted;
+  if (typeof aborted === 'boolean') description.aborted = aborted;
+  if (typeof computePhase?.success === 'boolean') description.compute_ph = { success: computePhase.success };
+  if (typeof actionPhase?.success === 'boolean') description.action = { success: actionPhase.success };
   return {
     hash: transaction?.hash || '',
     account: transaction?.account?.address || transaction?.account || '',
     now: transaction?.utime,
-    finality: 1,
-    description: { aborted: transaction?.aborted === true, compute_ph: { success: transaction?.compute_phase?.success !== false }, action: { success: transaction?.action_phase?.success !== false } },
+    mc_block_seqno: transaction?.mc_block_seqno,
+    finality: transaction?.finality,
+    description,
     in_msg: {
       source,
       destination,
       value: inMessage?.value,
-      bounced: inMessage?.bounced === true,
+      bounced: typeof inMessage?.bounced === 'boolean' ? inMessage.bounced : undefined,
       created_at: inMessage?.created_at,
       hash: inMessage?.hash || '',
       message_content: commentText ? { decoded: { comment: commentText } } : {}
@@ -281,7 +297,8 @@ function isFailedTransaction(transaction) {
 
 function hasMasterchainFinality(transaction) {
   const seqno = Number(transaction?.mc_block_seqno);
-  return (Number.isInteger(seqno) && seqno > 0) || transaction?.finality === 1;
+  const finality = String(transaction?.finality || '').toLowerCase();
+  return (Number.isInteger(seqno) && seqno > 0) || transaction?.finality === 1 || finality === 'finalized';
 }
 
 function isIncomingTo(transaction, normalizedDepositAddress) {
@@ -312,6 +329,9 @@ function verifyIncomingTransaction(transaction, { txHash, depositAddress, refere
   }
   if (isFailedTransaction(transaction) || incoming?.bounced === true) {
     return { status: 'mismatch', code: 'TON_TRANSACTION_FAILED' };
+  }
+  if (incoming?.bounced !== false) {
+    return { status: 'pending', code: 'TON_TRANSACTION_STATUS_UNAVAILABLE' };
   }
   if (transaction?.description?.aborted !== false || !hasMasterchainFinality(transaction)) {
     return { status: 'pending', code: 'TON_TRANSACTION_NOT_FINAL' };

@@ -11,7 +11,7 @@ const { evaluateReferralEligibility } = require('./referralEligibility');
  */
 async function runReferralSweep() {
   const invitedUsers = await User.find({ referredBy: { $ne: null } })
-    .select('_id referredBy createdAt updatedAt referralRiskScore referralRiskBlocked referralEligibilityStatus referralEligibleAt referralInitialRewardEligible')
+    .select('_id referredBy createdAt updatedAt isBanned referralRiskScore referralRiskBlocked referralEligibilityStatus referralEligibleAt referralInitialRewardEligible')
     .lean();
   const ids = invitedUsers.map(user => user._id);
   const activity = ids.length === 0 ? [] : await TaskCompletion.aggregate([
@@ -54,7 +54,7 @@ async function runReferralSweep() {
         }
       }
     });
-    if (eligibility.eligible && !user.referralRiskBlocked) {
+    if (eligibility.eligible && !user.isBanned && !user.referralRiskBlocked) {
       if (!eligibleByReferrer.has(referrerKey)) eligibleByReferrer.set(referrerKey, []);
       eligibleByReferrer.get(referrerKey).push(user._id);
     }

@@ -95,6 +95,33 @@ function makeFetch({ master = USDT_MASTER_ADDRESS, destination = owner, source =
 }
 
 (async () => {
+  async function verifyWithV2Transaction(transaction) {
+    return findUsdtTransfer({ txHash, ownerAddress: owner, sourceAddress: sender, destinationAddress: owner, amountRaw, reference }, {
+      apiKey: 'test-toncenter-key',
+      fetchImpl: async (url, init) => {
+        const text = String(url);
+        const pathname = new URL(text).pathname;
+        if (pathname.endsWith('/jetton/wallets')) return { ok: false, status: 403, json: async () => ({}) };
+        if (text.includes('/accounts/') && text.includes('/jettons')) return { ok: false, status: 503, json: async () => ({}) };
+        if (pathname.endsWith('/jetton/transfers')) return { ok: true, json: async () => ({ jetton_transfers: [{
+          transaction_hash: txHash,
+          jetton_master: USDT_MASTER_ADDRESS,
+          source: sender,
+          destination: owner,
+          amount: amountRaw,
+          decoded_forward_payload: reference,
+          transaction_aborted: false
+        }] }) };
+        if (pathname.endsWith('/transactions') && text.startsWith('https://toncenter.com/api/v3')) return { ok: false, status: 403, json: async () => ({}) };
+        if (text.startsWith(`${TONCENTER_V2_BASE}/getTransactions`)) {
+          assert.equal(init.headers['X-API-Key'], 'test-toncenter-key', 'API key is forwarded to TonCenter v2');
+          return { ok: true, json: async () => ({ ok: true, result: [transaction] }) };
+        }
+        throw new Error(`unexpected v2 test path ${text}`);
+      }
+    });
+  }
+
   const fallbackWallet = await getUsdtJettonWallet(owner, {
     apiKey: 'test-key',
     fetchImpl: async (url) => {
@@ -144,15 +171,32 @@ function makeFetch({ master = USDT_MASTER_ADDRESS, destination = owner, source =
   });
   assert.equal(fallbackTransfer.status, 'verified', 'TONAPI v2 Jetton events verify when TonCenter v3 is rate-limited');
 
-  const v2Finality = await findUsdtTransfer({ txHash, ownerAddress: owner, sourceAddress: sender, destinationAddress: owner, amountRaw, reference }, {
-    fetchImpl: async url => {
-      const text = String(url);
-      if (text.includes('/api/v3/jetton/transfers')) return { ok: true, json: async () => ({ jetton_transfers: [{ transaction_hash: txHash, jetton_master: USDT_MASTER_ADDRESS, source: sender, destination: owner, amount: amountRaw, decoded_forward_payload: reference, transaction_aborted: false }] }) };
-      if (text.includes('/api/v3/transactions')) return { ok: false, status: 403, json: async () => ({}) };
-      if (text.startsWith(`${TONCENTER_V2_BASE}/getTransactions`)) return { ok: true, json: async () => ({ ok: true, result: [{ transaction_id: { hash: txHash }, utime: 1700000000 }] }) };
-      throw new Error(`unexpected v2 finality path ${text}`);
-    }
+  const v2Finality = await verifyWithV2Transaction({
+    transaction_id: { hash: Buffer.from(txHash, 'hex').toString('base64') },
+    utime: 1700000000,
+    mc_block_seqno: 100,
+    description: { aborted: false, compute_ph: { success: true }, action: { success: true } },
+    in_msg: { bounced: false }
   });
-  assert.equal(v2Finality.status, 'verified', 'TonCenter v2 account history supplies finality when v3 hash lookup is limited');
+  assert.equal(v2Finality.status, 'verified', 'TonCenter v2 verifies only with explicit finality and successful status fields');
+
+  const missingV2Status = await verifyWithV2Transaction({ transaction_id: { hash: Buffer.from(txHash, 'hex').toString('base64') }, utime: 1700000000 });
+  assert.equal(missingV2Status.status, 'pending', 'v2 history without explicit finality/status remains pending');
+
+  const abortedV2 = await verifyWithV2Transaction({
+    transaction_id: { hash: Buffer.from(txHash, 'hex').toString('base64') },
+    mc_block_seqno: 100,
+    description: { aborted: true, compute_ph: { success: false }, action: { success: true } },
+    in_msg: { bounced: false }
+  });
+  assert.notEqual(abortedV2.status, 'verified', 'aborted v2 transactions are never verified');
+
+  const bouncedV2 = await verifyWithV2Transaction({
+    transaction_id: { hash: Buffer.from(txHash, 'hex').toString('base64') },
+    mc_block_seqno: 100,
+    description: { aborted: false, compute_ph: { success: true }, action: { success: true } },
+    in_msg: { bounced: true }
+  });
+  assert.notEqual(bouncedV2.status, 'verified', 'bounced v2 messages are never verified');
   console.log('PASS — exact TON USDT conversions, Jetton payloads, strict validation, and finality checks');
 })().catch(error => { console.error(error); process.exitCode = 1; });

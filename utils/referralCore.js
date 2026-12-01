@@ -52,7 +52,8 @@ function createMiniAppReferralLink(botUsername, telegramId) {
   const bot = String(botUsername || '').trim().replace(/^@/, '');
   const id = String(telegramId || '').trim();
   if (!/^[A-Za-z0-9_]{5,32}$/.test(bot) || !/^\d{1,20}$/.test(id)) return '';
-  return `https://t.me/${bot}?start=${id}`;
+  const identifier = createSignedReferralIdentifier(id);
+  return identifier ? `https://t.me/${bot}?start=${identifier}` : '';
 }
 
 function referralIdentifierQuery(value, secret = process.env.REFERRAL_LINK_SECRET || process.env.BOT_TOKEN || '') {
@@ -68,10 +69,12 @@ function referralIdentifierQuery(value, secret = process.env.REFERRAL_LINK_SECRE
     }
     return null;
   }
-  // New direct Mini App links intentionally use the inviter's numeric Telegram
-  // ID. Signed ref_* identifiers remain accepted for previously generated links.
-  if (/^\d{1,20}$/.test(identifier)) return { telegramId: identifier };
-  if (/^[a-z\d]{1,64}$/i.test(identifier)) return { referralCode: identifier.toUpperCase() };
+  // Unsigned links can be edited to attribute a signup to another account.
+  // Keep legacy parsing available only as an explicit temporary migration switch.
+  if (process.env.ALLOW_LEGACY_UNSIGNED_REFERRALS === 'true') {
+    if (/^\d{1,20}$/.test(identifier)) return { telegramId: identifier };
+    if (/^[a-z\d]{1,64}$/i.test(identifier)) return { referralCode: identifier.toUpperCase() };
+  }
   return null;
 }
 

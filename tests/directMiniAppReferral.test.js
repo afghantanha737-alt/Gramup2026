@@ -11,8 +11,25 @@ assert.match(app, /initDataUnsafe\?\.start_param/);
 assert.match(app, /params\.get\("startapp"\)/, 'legacy direct Mini App referral links remain readable');
 assert.match(app, /params\.get\("start"\)/, 'legacy query payload remains readable');
 assert.match(app, /const ref = getReferralStartParam\(\)/);
-assert.match(app, /start=\$\{encodeURIComponent\(telegramId\)\}/, 'frontend fallback points to the bot start flow');
-assert.match(referralCore, /return `https:\/\/t\.me\/\$\{bot\}\?start=\$\{id\}`/);
+assert.match(app, /function isSignedReferralShareLink\(value\)/);
+assert.match(app, /state\.shareLink = isSignedReferralShareLink\(shareLink\) \? shareLink : ""/,
+  'the client only displays a server-provided signed referral URL');
+assert.doesNotMatch(app, /buildInstantReferralLink|primeReferralLink|start=\$\{encodeURIComponent\(telegramId\)\}/,
+  'the client must not construct unsigned referral URLs');
+assert.match(app, /gramup_referral_cache_v2/, 'old cached unsigned referral payloads are not reused');
+assert.match(referralCore, /const identifier = createSignedReferralIdentifier\(id\)/);
+assert.match(referralCore, /return identifier \? `https:\/\/t\.me\/\$\{bot\}\?start=\$\{identifier\}` : ''/);
+
+const signedLinkStart = app.indexOf('function isSignedReferralShareLink(');
+const signedLinkEnd = app.indexOf('\nfunction readReferralClientCache()', signedLinkStart);
+assert.ok(signedLinkStart >= 0 && signedLinkEnd > signedLinkStart, 'signed referral URL validator is present');
+const vm = require('node:vm');
+const referralLinkContext = vm.createContext({ URL });
+vm.runInContext(app.slice(signedLinkStart, signedLinkEnd), referralLinkContext);
+const signedId = `900001_${'a'.repeat(24)}`;
+assert.strictEqual(vm.runInContext(`isSignedReferralShareLink("https://t.me/Gram_up_bot?start=${signedId}")`, referralLinkContext), true);
+assert.strictEqual(vm.runInContext('isSignedReferralShareLink("https://t.me/Gram_up_bot?start=900001")', referralLinkContext), false);
+assert.strictEqual(vm.runInContext(`isSignedReferralShareLink("https://evil.example/Gram_up_bot?start=${signedId}")`, referralLinkContext), false);
 
 const userPath = require.resolve('../models/User');
 const created = [];

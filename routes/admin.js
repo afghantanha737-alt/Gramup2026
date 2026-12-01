@@ -42,6 +42,7 @@ const { COMMON_TIMEZONES, isValidTimezone, targetUtcTime } = require('../utils/t
 const { sendTestReminder, sendTestReminderToAll, kabulReminderTarget } = require('../utils/dailyReminder');
 const { normalizeSponsorInput, marginInfo, rewardCostUsd } = require('../utils/sponsor');
 const { startOfUtcWeek, endOfUtcWeek, weekKey } = require('../utils/weeklyLeaderboard');
+const { MAX_PRIZE_RANKS } = require('../utils/weeklyLeaderboardSettlement');
 const { createAdminSession, getAdminSession, revokeAdminSession, SESSION_TTL_MS } = require('../utils/adminSession');
 const { buildDiscrepancy, isDiscrepant } = require('../utils/financialAudit');
 const { snapshot: metricsSnapshot } = require('../utils/metrics');
@@ -810,6 +811,7 @@ router.get('/weekly-leaderboard', async (req, res) => {
   const end = new Date(start.getTime() + 7 * 86400000);
   const positiveTypes = ['task', 'checkin', 'spin', 'referral_bonus'];
   const settings = await Settings.getGlobal();
+  const prizes = (settings.weeklyLeaderboardPrizes || []).slice(0, MAX_PRIZE_RANKS);
   const standings = await PointsLedger.aggregate([
     { $match: { createdAt: { $gte: start, $lt: end }, currency: 'points', amount: { $gt: 0 }, type: { $in: positiveTypes } } },
     { $group: { _id: '$user', points: { $sum: '$amount' } } },
@@ -820,7 +822,7 @@ router.get('/weekly-leaderboard', async (req, res) => {
     { $match: { 'user.isBanned': false } }
   ]);
   const awards = await WeeklyLeaderboardAward.find({ weekKey: selectedKey }).populate('user', 'firstName username telegramId').sort({ rank: 1 }).lean();
-  res.json({ success: true, weekKey: selectedKey, weekStart: start, weekEnd: end, isCurrentWeek: selectedKey === currentKey, prizes: settings.weeklyLeaderboardPrizes || [], standings: standings.map((row, index) => ({ rank: index + 1, points: row.points, user: row.user })), awards });
+  res.json({ success: true, weekKey: selectedKey, weekStart: start, weekEnd: end, isCurrentWeek: selectedKey === currentKey, prizes, standings: standings.map((row, index) => ({ rank: index + 1, points: row.points, user: row.user })), awards });
 });
 
 router.post('/weekly-leaderboard/:selectedWeekKey/pay', async (req, res) => {
@@ -836,7 +838,7 @@ router.post('/weekly-leaderboard/:selectedWeekKey/pay', async (req, res) => {
   if (end > new Date() && !forceRequested) return res.status(409).json({ success: false, message: 'پرداخت جایزه تا پایان هفته امکان‌پذیر نیست؛ force فقط در محیط تست مجاز است.' });
 
   const settings = await Settings.getGlobal();
-  const prizes = (settings.weeklyLeaderboardPrizes || []).map(Number);
+  const prizes = (settings.weeklyLeaderboardPrizes || []).slice(0, MAX_PRIZE_RANKS).map(Number);
   const positiveTypes = ['task', 'checkin', 'spin', 'referral_bonus'];
   const standings = await PointsLedger.aggregate([
     { $match: { createdAt: { $gte: start, $lt: end }, currency: 'points', amount: { $gt: 0 }, type: { $in: positiveTypes } } },
@@ -2626,8 +2628,8 @@ router.put('/settings', async (req, res) => {
   }
   if (Object.prototype.hasOwnProperty.call(body, 'weeklyLeaderboardPrizes')) {
     const prizes = Array.isArray(body.weeklyLeaderboardPrizes) ? body.weeklyLeaderboardPrizes.map(Number) : null;
-    if (!prizes || prizes.length < 3 || prizes.length > 10 || prizes.some(value => !Number.isInteger(value) || value < 0 || value > 100000000)) {
-      return res.status(400).json({ success: false, message: 'جوایز leaderboard هفتگی باید ۳ تا ۱۰ عدد صحیح غیرمنفی باشد.' });
+    if (!prizes || prizes.length < 1 || prizes.length > 3 || prizes.some(value => !Number.isInteger(value) || value < 0 || value > 100000000)) {
+      return res.status(400).json({ success: false, message: 'جوایز leaderboard هفتگی باید ۱ تا ۳ عدد صحیح غیرمنفی باشد.' });
     }
     changes.weeklyLeaderboardPrizes = prizes;
   }

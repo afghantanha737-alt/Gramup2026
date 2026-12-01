@@ -237,26 +237,24 @@ function getReferralStartParam() {
 }
 
 const REFERRAL_CLIENT_CACHE_TTL_MS = 45 * 1000;
-const REFERRAL_CLIENT_CACHE_KEY = "gramup_referral_cache_v1";
-const REFERRAL_DEFAULT_BOT_USERNAME = "Gram_up_bot";
-
+const REFERRAL_CLIENT_CACHE_KEY = "gramup_referral_cache_v2";
 function getClientTelegramId() {
   const telegramId = getTelegramUser()?.id || state.user?.telegramId || state.user?.id;
   return String(telegramId || "").trim();
 }
-
-function buildInstantReferralLink() {
-  const telegramId = getClientTelegramId();
-  if (!/^\d{3,32}$/.test(telegramId)) return "";
-  return `https://t.me/${REFERRAL_DEFAULT_BOT_USERNAME}?start=${encodeURIComponent(telegramId)}`;
-}
-
-function primeReferralLink() {
-  const link = buildInstantReferralLink();
-  if (!state.shareLink && link) {
-    state.shareLink = link;
-    state.referralTelegramId = getClientTelegramId();
-    state.referralMiniAppConfigured = true;
+function isSignedReferralShareLink(value) {
+  if (typeof value !== "string") return false;
+  try {
+    const link = new URL(value);
+    const parameters = Array.from(link.searchParams.entries());
+    return link.protocol === "https:"
+      && link.hostname === "t.me"
+      && /^\/[A-Za-z0-9_]{5,32}$/.test(link.pathname)
+      && parameters.length === 1
+      && parameters[0][0] === "start"
+      && /^\d{1,20}_[a-f\d]{24}$/i.test(parameters[0][1]);
+  } catch {
+    return false;
   }
 }
 
@@ -1410,9 +1408,10 @@ window.addEventListener("pageshow", () => { void refreshUserDataOnReturn(); });
 let referralDataRequestSequence = 0;
 function applyReferralPayload(data) {
   state.referralCode = data?.referralCode || state.referralCode || "";
-  state.shareLink = data?.shareLink || state.shareLink || buildInstantReferralLink();
+  const shareLink = typeof data?.shareLink === "string" ? data.shareLink.trim() : "";
+  state.shareLink = isSignedReferralShareLink(shareLink) ? shareLink : "";
   state.referralTelegramId = getClientTelegramId();
-  state.referralMiniAppConfigured = Boolean(data?.miniAppConfigured || state.shareLink);
+  state.referralMiniAppConfigured = Boolean(data?.miniAppConfigured && state.shareLink);
   state.referralLevelRates = Array.isArray(data?.referralLevelRates) ? data.referralLevelRates.map(Number).filter(Number.isFinite) : [];
   state.referralStats = data?.referralStats && typeof data.referralStats === "object" ? data.referralStats : null;
   state.referralHistory = Array.isArray(data?.referralHistory) ? data.referralHistory : [];
@@ -1429,7 +1428,6 @@ function applyReferralPayload(data) {
 
 async function loadReferralData({ force = false } = {}) {
   const requestId = ++referralDataRequestSequence;
-  primeReferralLink();
   const cached = !force ? readReferralClientCache() : null;
   if (cached) {
     applyReferralPayload(cached);
@@ -4723,6 +4721,41 @@ function renderVipExpiredPlans(subscriptions = []) {
   </section>`;
 }
 
+function renderVipTeamBoostCard(plans = []) {
+  const goal = 10;
+  const activeInvites = Math.max(0, Number(state.activeInvitedCount) || 0);
+  const progress = Math.min(100, Math.round(activeInvites / goal * 100));
+  const freePlan = plans.find(plan => Number(plan.planNumber) === 0);
+  const durationDays = Math.max(0, Number(freePlan?.durationDays) || 0);
+  const durationLabel = durationDays
+    ? t("vip_plan_duration_value", { n: formatPoints(durationDays) })
+    : t("vip_date_unavailable");
+  const progressLabel = t("team_boost_progress", {
+    current: formatPoints(activeInvites),
+    goal: formatPoints(goal)
+  });
+  return `
+    <article class="vipPlanCard vipTeamBoostCard" aria-labelledby="teamBoostTitle">
+      <div class="vipPlanGlow" aria-hidden="true"></div>
+      <div class="vipTeamBoostTopline">
+        <div class="vipTeamBoostIdentity">
+          <div class="vipTeamBoostCopy"><span class="vipTeamBoostEyebrow">${t("team_boost_eyebrow")}</span><h3 id="teamBoostTitle">${t("team_boost_title")}</h3></div>
+          <span class="vipTeamBoostArt"><img src="img/team-boost-team.png?v=teamboost_20261201_1" alt="" aria-hidden="true"></span>
+        </div>
+        <span class="vipPlanBadge vipTeamBoostDailyBadge" dir="ltr">${t("team_boost_daily_value", { n: formatPoints(30) })}</span>
+      </div>
+      <p class="vipTeamBoostDescription">${t("team_boost_description")}</p>
+      <div class="vipPlanStats vipTeamBoostStats">
+        <div class="vipPlanStat"><span>${t("team_boost_invites_label")}</span><b dir="ltr">${formatPoints(activeInvites)} / ${formatPoints(goal)}</b></div>
+        <div class="vipPlanStat"><span>${t("team_boost_daily_label")}</span><b dir="ltr">${t("team_boost_daily_value", { n: formatPoints(30) })}</b></div>
+        <div class="vipPlanStat"><span>${t("vip_plan_duration_label")}</span><b>${escapeHTML(durationLabel)}</b></div>
+      </div>
+      <div class="vipTeamBoostProgressMeta"><span>${t("team_boost_progress_label")}</span><b dir="ltr">${formatPoints(activeInvites)} / ${formatPoints(goal)}</b></div>
+      <div class="vipTeamBoostProgressTrack" role="progressbar" aria-label="${escapeHTML(progressLabel)}" aria-valuemin="0" aria-valuemax="${goal}" aria-valuenow="${Math.min(activeInvites, goal)}" aria-valuetext="${escapeHTML(progressLabel)}"><span style="width:${progress}%"></span></div>
+      <div class="vipTeamBoostStatus">${t("team_boost_not_active")}</div>
+    </article>`;
+}
+
 function renderProfileVip() {
   const plans = state.vipPlans || [];
   const subscriptions = state.vipSubscriptions || [];
@@ -4787,7 +4820,7 @@ function renderProfileVip() {
         ${isFreeVip0 ? "" : `<div class="vipPlanMiningRate"><span>${t("vip_mining_package_rate")}</span><b>+${formatNumber(miningDailyRate, 2)} UP/day <small>+${formatNumber(miningDailyRate / 86400, 6)} UP/s</small></b></div>`}
         ${isNewVipPolicy || isFreeVip0 ? "" : `<div class="vipPlanDaily">${t("vip_daily_average", { n: formatPoints(dailyAveragePoints) })}</div>`}
         <button type="button" class="vipPlanButton ${available ? (canAfford ? "vipPlanButton--primary" : "vipPlanButton--insufficient") : "vipPlanButton--secondary"}" ${available && canAfford && !isPurchasing ? "" : "disabled"} onclick="${isFreeVip0 ? "activateVip0FreePlan()" : `purchaseVipPlan(${planNumber})`}">${isPurchasing ? (isFreeVip0 ? t("vip0_activating") : t("vip_buying")) : buttonLabel}</button>
-      </article>`;
+      </article>${isFreeVip0 ? renderVipTeamBoostCard(plans) : ""}`;
   }).join("");
 
   const vipCatalogMarkup = `

@@ -7,7 +7,7 @@ const User = require('../models/User');
 const PointsLedger = require('../models/PointsLedger');
 const Settings = require('../models/Settings');
 const { startOfUtcWeek, endOfUtcWeek, weekKey } = require('../utils/weeklyLeaderboard');
-const { settleClosedWeeks, POSITIVE_TYPES } = require('../utils/weeklyLeaderboardSettlement');
+const { settleClosedWeeks, POSITIVE_TYPES, MAX_PRIZE_RANKS } = require('../utils/weeklyLeaderboardSettlement');
 
 // احراز هویت تلگرام + بررسی عضویت فعلی در کانال‌های اجباری (روی هر درخواست محافظت‌شده)
 const { withMembership } = require('../utils/membership');
@@ -44,6 +44,7 @@ router.get('/weekly', auth, async (req, res) => {
   settleClosedWeeks().catch(error => console.error('Weekly leaderboard settlement failed:', error.message));
 
   const settings = await Settings.getGlobal();
+  const prizes = (settings.weeklyLeaderboardPrizes || []).slice(0, MAX_PRIZE_RANKS);
   const now = new Date();
   const start = startOfUtcWeek(now);
   const end = endOfUtcWeek(now);
@@ -79,7 +80,7 @@ router.get('/weekly', auth, async (req, res) => {
     photoUrl: row.user.photoUrl,
     points: row.points,
     rank: index + 1,
-    prizePoints: Number(settings.weeklyLeaderboardPrizes?.[index] || 0),
+    prizePoints: Number(prizes[index] || 0),
     isMe: String(row._id) === String(req.dbUser._id)
   }));
   res.json({
@@ -89,7 +90,7 @@ router.get('/weekly', auth, async (req, res) => {
     weekStart: start,
     weekEnd: end,
     serverNow: now.getTime(),
-    prizes: (settings.weeklyLeaderboardPrizes || []).slice(0, 10),
+    prizes,
     top,
     myRank: myPoints > 0 ? (above[0]?.count || 0) + 1 : null,
     myPoints

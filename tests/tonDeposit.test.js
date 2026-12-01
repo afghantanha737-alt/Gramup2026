@@ -63,6 +63,18 @@ function mockResponse(payload) {
   return { ok: true, json: async () => payload };
 }
 
+function rawV2Transaction(overrides = {}) {
+  const base = {
+    account: destination,
+    utime: now,
+    mc_block_seqno: 5000,
+    transaction_id: { hash: Buffer.from(hash, 'hex').toString('base64') },
+    description: { aborted: false, compute_ph: { success: true }, action: { success: true } },
+    in_msg: { source: sender, destination, value: '2500000000', created_at: String(now), bounced: false, msg_data: { body: comment(reference).toBoc().toString('base64') } }
+  };
+  return { ...base, ...overrides, in_msg: { ...base.in_msg, ...(overrides.in_msg || {}) } };
+}
+
 async function run() {
   assert.strictEqual(normalizeTonAddress(mainnetFriendly), mainnetRaw, 'mainnet friendly address normalizes to raw');
   assert.strictEqual(normalizeTonAddress(mainnetFriendly.replace(/-/g, '+').replace(/_/g, '/')), mainnetRaw, 'standard Base64 friendly address is accepted');
@@ -108,22 +120,42 @@ async function run() {
   const fallbackRequests = [];
   const fallback = await findIncomingNativeGramTransferByReference({ depositAddress: destination, reference }, {
     apiKey: 'test-key',
-    fetchImpl: async (url) => {
+    fetchImpl: async (url, init) => {
       fallbackRequests.push(String(url));
       if (String(url).startsWith(`${TONCENTER_BASE}/transactions?`)) return { ok: false, status: 403, json: async () => ({}) };
       assert.ok(String(url).startsWith(`${TONCENTER_V2_BASE}/getTransactions?`), 'v2 fallback is used only after v3 account lookup is rejected');
-      return mockResponse({ ok: true, result: [{
-        account: destination,
-        utime: now,
-        transaction_id: { hash: Buffer.from(hash, 'hex').toString('base64') },
-        in_msg: { source: sender, destination, value: '2500000000', created_at: String(now), msg_data: { body: commentBoc } }
-      }] });
+      assert.strictEqual(init.headers['X-API-Key'], 'test-key', 'TON Center API key is reused for v2 fallback');
+      return mockResponse({ ok: true, result: [rawV2Transaction()] });
     }
   });
   assert.strictEqual(fallback.status, 'verified', 'v2 fallback verifies a committed native GRAM transfer');
   assert.strictEqual(fallback.amountRaw, '2500000000');
   assert.strictEqual(fallback.sourceAddress, sender);
   assert.strictEqual(fallbackRequests.length, 2);
+
+  const incompleteV2 = await findIncomingNativeGramTransferByReference({ depositAddress: destination, reference }, {
+    apiKey: 'test-key',
+    fetchImpl: async url => String(url).startsWith(`${TONCENTER_BASE}/transactions?`)
+      ? { ok: false, status: 403, json: async () => ({}) }
+      : mockResponse({ ok: true, result: [rawV2Transaction({ mc_block_seqno: undefined, description: undefined })] })
+  });
+  assert.strictEqual(incompleteV2.status, 'pending', 'v2 responses without explicit finality and transaction status cannot verify deposits');
+
+  const abortedV2 = await findIncomingNativeGramTransferByReference({ depositAddress: destination, reference }, {
+    apiKey: 'test-key',
+    fetchImpl: async url => String(url).startsWith(`${TONCENTER_BASE}/transactions?`)
+      ? { ok: false, status: 403, json: async () => ({}) }
+      : mockResponse({ ok: true, result: [rawV2Transaction({ description: { aborted: true } })] })
+  });
+  assert.deepStrictEqual(abortedV2, { status: 'mismatch', code: 'TON_TRANSACTION_FAILED' }, 'an explicitly aborted v2 transaction is rejected');
+
+  const bouncedV2 = await findIncomingNativeGramTransferByReference({ depositAddress: destination, reference }, {
+    apiKey: 'test-key',
+    fetchImpl: async url => String(url).startsWith(`${TONCENTER_BASE}/transactions?`)
+      ? { ok: false, status: 403, json: async () => ({}) }
+      : mockResponse({ ok: true, result: [rawV2Transaction({ in_msg: { bounced: true } })] })
+  });
+  assert.deepStrictEqual(bouncedV2, { status: 'mismatch', code: 'TON_TRANSACTION_FAILED' }, 'an explicitly bounced v2 message is rejected');
 
   const tonApiFallback = await findIncomingNativeGramTransferByReference({ depositAddress: destination, reference }, {
     apiKey: 'test-key',
@@ -135,6 +167,8 @@ async function run() {
         hash,
         account: { address: destination },
         utime: now,
+        mc_block_seqno: 5000,
+        description: { aborted: false, compute_ph: { success: true }, action: { success: true } },
         aborted: false,
         in_msg: { source: { address: sender }, destination: { address: destination }, value: 2500000000, bounced: false, raw_body: commentBoc }
       }] });

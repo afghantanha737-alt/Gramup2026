@@ -6,6 +6,7 @@ const mongoose = require('mongoose');
 
 const dbUserId = new mongoose.Types.ObjectId();
 const pipelineCalls = [];
+const legacyPrizes = [100, 50, 25, 10, 5, 1];
 const stubs = [
   ['../utils/unifiedAuth', { requireUnifiedAuth: () => (req, res, next) => { req.dbUser = { _id: dbUserId, points: 0 }; next(); } }],
   ['../utils/membership', { withMembership: middleware => middleware }],
@@ -16,9 +17,9 @@ const stubs = [
     if (pipeline.length === 2) return [{ points: 50 }];
     return [{ _id: dbUserId, points: 50, user: { firstName: 'Eligible', isBanned: false } }];
   } }],
-  ['../models/Settings', { getGlobal: async () => ({ weeklyLeaderboardEnabled: true, weeklyLeaderboardPrizes: [100, 50, 25] }) }],
+  ['../models/Settings', { getGlobal: async () => ({ weeklyLeaderboardEnabled: true, weeklyLeaderboardPrizes: legacyPrizes }) }],
   ['../utils/weeklyLeaderboard', { startOfUtcWeek: () => new Date('2026-10-26T00:00:00.000Z'), endOfUtcWeek: () => new Date('2026-11-02T00:00:00.000Z'), weekKey: () => '2026-10-26' }],
-  ['../utils/weeklyLeaderboardSettlement', { settleClosedWeeks: async () => {}, POSITIVE_TYPES: ['task', 'checkin'] }]
+  ['../utils/weeklyLeaderboardSettlement', { settleClosedWeeks: async () => {}, POSITIVE_TYPES: ['task', 'checkin'], MAX_PRIZE_RANKS: 3 }]
 ];
 for (const [request, exports] of stubs) {
   const resolved = require.resolve(request);
@@ -46,6 +47,9 @@ function get(path) {
   const response = await get('/api/leaderboard/weekly');
   assert.strictEqual(response.status, 200);
   assert.strictEqual(response.body.top[0].rank, 1);
+  assert.deepStrictEqual(response.body.prizes, [100, 50, 25], 'legacy database settings cannot promise more ranks than settlement pays');
+  assert.strictEqual(response.body.prizes.length, 3);
+  assert.strictEqual(response.body.top[0].prizePoints, 100);
   assert.strictEqual(pipelineCalls.length, 3, 'weekly display computes top, personal total, and rank-above pipelines');
   const top = pipelineCalls[0];
   const topBannedFilter = top.findIndex(stage => stage.$match?.['user.isBanned'] === false);
@@ -56,5 +60,5 @@ function get(path) {
   const aboveBannedFilter = above.findIndex(stage => stage.$match?.['user.isBanned'] === false);
   const aboveRankFilter = above.findIndex(stage => Array.isArray(stage.$match?.$or));
   assert.ok(aboveBannedFilter > -1 && aboveBannedFilter < aboveRankFilter, 'banned accounts do not inflate the personal rank');
-  console.log('PASS — weekly leaderboard display filters ineligible accounts before ranking and rank counting');
+  console.log('PASS — weekly leaderboard caps legacy prizes and filters ineligible accounts');
 })().catch(error => { console.error(error); process.exitCode = 1; });

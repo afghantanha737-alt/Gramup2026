@@ -215,6 +215,7 @@ async function settleClosedWeeks(options = {}) {
 
 module.exports = {
   POSITIVE_TYPES,
+  MAX_PRIZE_RANKS,
   parseWeekKey,
   previousClosedWeek,
   getStandings,

@@ -3218,3 +3218,47 @@ html[data-theme="light"] .payoutBoardList .publicTxCard .publicTxUser strong { c
 html[dir="ltr"] .publicTxCard { direction: rtl; }
 html[dir="ltr"] .publicTxIdentity { text-align: left; }
 html[dir="ltr"] .publicTxMeta { justify-content: flex-start; }
+
+/* Team Boost card: follows the Miner package surface while keeping the invite
+   requirement, daily boost and term independently scannable on mobile. */
+#content .vipRedesign .vipTeamBoostCard {
+  --vip-tier-accent: #71f0dc;
+  --vip-tier-rgb: 45, 212, 191;
+  border-color: rgba(45, 212, 191, .46);
+  background: radial-gradient(ellipse at 96% 3%, rgba(45, 212, 191, .17), transparent 40%),
+    linear-gradient(142deg, #172a34 0%, #101d27 50%, #0a141e 100%);
+}
+#content .vipRedesign .vipTeamBoostTopline {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  min-width: 0; padding-bottom: 10px; border-bottom: 1px solid rgba(45, 212, 191, .16);
+}
+#content .vipRedesign .vipTeamBoostIdentity { display: flex; align-items: center; gap: 9px; min-width: 0; }
+#content .vipRedesign .vipTeamBoostCopy { min-width: 0; }
+#content .vipRedesign .vipTeamBoostEyebrow { display: block; color: #75e7dc; font-size: 8px; font-weight: 950; letter-spacing: 1.2px; }
+#content .vipRedesign .vipTeamBoostCopy h3 { margin: 2px 0 0; color: #f2fffd; font-size: 15px; font-weight: 950; line-height: 1.35; }
+#content .vipRedesign .vipTeamBoostArt {
+  display: grid; place-items: center; width: 54px; height: 54px; flex: 0 0 54px;
+  overflow: hidden; border: 1px solid rgba(103, 232, 249, .28); border-radius: 16px;
+  background: linear-gradient(145deg, rgba(45, 212, 191, .12), rgba(255, 255, 255, .035));
+}
+#content .vipRedesign .vipTeamBoostArt img { width: 100%; height: 100%; object-fit: contain; }
+#content .vipRedesign .vipTeamBoostDailyBadge { border-color: rgba(45, 212, 191, .3); color: #a7fff1; background: rgba(45, 212, 191, .1); white-space: nowrap; }
+#content .vipRedesign .vipTeamBoostDescription { margin: 0; color: #b8c9d5; font-size: 10px; line-height: 1.75; }
+#content .vipRedesign .vipTeamBoostStats { margin: 0; }
+#content .vipRedesign .vipTeamBoostStats .vipPlanStat { border-color: rgba(45, 212, 191, .15); background: linear-gradient(145deg, rgba(45, 212, 191, .07), rgba(0, 0, 0, .16)); }
+#content .vipRedesign .vipTeamBoostStats .vipPlanStat:first-child { border-color: rgba(45, 212, 191, .3); }
+#content .vipRedesign .vipTeamBoostStats .vipPlanStat b { color: #eafffc; font-size: clamp(10px, 3.2vw, 12px); }
+#content .vipRedesign .vipTeamBoostProgressMeta { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: #aab9c7; font-size: 9px; }
+#content .vipRedesign .vipTeamBoostProgressMeta b { color: #8ef3e2; font-size: 10px; font-variant-numeric: tabular-nums; }
+#content .vipRedesign .vipTeamBoostProgressTrack { height: 7px; overflow: hidden; border-radius: 999px; background: rgba(255, 255, 255, .09); }
+#content .vipRedesign .vipTeamBoostProgressTrack span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #18b7ab, #78f0dc); transition: width .35s ease; }
+#content .vipRedesign .vipTeamBoostStatus { padding: 9px 11px; border: 1px dashed rgba(103, 232, 249, .2); border-radius: 12px; color: #91a9b8; background: rgba(0, 0, 0, .12); font-size: 9px; text-align: center; }
+@media (max-width: 380px) {
+  #content .vipRedesign .vipTeamBoostCard { gap: 9px; padding: 11px; }
+  #content .vipRedesign .vipTeamBoostArt { width: 46px; height: 46px; flex-basis: 46px; }
+  #content .vipRedesign .vipTeamBoostCopy h3 { font-size: 13px; }
+  #content .vipRedesign .vipTeamBoostDailyBadge { padding: 5px 7px; font-size: 8px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #content .vipRedesign .vipTeamBoostProgressTrack span { transition: none; }
+}

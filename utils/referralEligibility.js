@@ -18,18 +18,20 @@ function evaluateReferralEligibility(user, completions = [], now = new Date()) {
   const createdAt = user?.createdAt ? new Date(user.createdAt) : null;
   const ageMs = createdAt && !Number.isNaN(createdAt.getTime()) ? Math.max(0, now.getTime() - createdAt.getTime()) : 0;
   const waitSatisfied = ageMs >= REFERRAL_WAIT_MS;
+  const banned = user?.isBanned === true;
   const riskBlocked = Boolean(user?.referralRiskBlocked) || Number(user?.referralRiskScore || 0) >= 50;
   const reasons = [];
 
   if (approvedCompletions.length < REFERRAL_MIN_TASKS) reasons.push('MIN_APPROVED_TASKS');
   if (activeDays.size < REFERRAL_MIN_ACTIVE_DAYS) reasons.push('MIN_ACTIVE_DAYS');
   if (!waitSatisfied) reasons.push('WAITING_PERIOD');
+  if (banned) reasons.push('USER_BANNED');
   if (riskBlocked) reasons.push('RISK_BLOCKED');
 
   const eligible = reasons.length === 0;
   return {
     eligible,
-    status: riskBlocked ? 'blocked' : eligible ? 'eligible' : 'pending',
+    status: (banned || riskBlocked) ? 'blocked' : eligible ? 'eligible' : 'pending',
     reasons,
     approvedTaskCount: approvedCompletions.length,
     activeDayCount: activeDays.size,
