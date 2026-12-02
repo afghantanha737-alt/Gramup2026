@@ -2036,8 +2036,10 @@ function renderUserAccount(data) {
     <div class="statsGrid" style="margin-top:12px">
       <div class="card"><div class="small">Points موجود</div><b>${Number(b.currentPoints || 0)}</b></div>
       <div class="card"><div class="small">USDT موجود</div><b>${Number(b.currentUsdt || 0)}</b></div>
+      <div class="card"><div class="small">GRAM موجود</div><b>${Number(b.currentGram || 0)}</b></div>
       <div class="card"><div class="small">کل Points کسب‌شده</div><b>${Number(b.totalEarnedPoints || 0)}</b></div>
       <div class="card"><div class="small">USDT واریزشده</div><b>${Number(b.totalUsdtCredited || 0)}</b></div>
+      <div class="card"><div class="small">کل GRAM افزوده‌شده</div><b>${Number(b.totalGramCredited || 0)}</b></div>
       <div class="card"><div class="small">USDT برداشت‌شده</div><b>${Number(b.totalWithdrawnUsdt || 0)}</b></div>
       <div class="card"><div class="small">دعوت / فعال</div><b>${Number(b.referralCount || 0)} / ${Number(b.activeReferralCount || 0)}</b></div>
     </div>
@@ -2045,13 +2047,13 @@ function renderUserAccount(data) {
     <div class="card">
       <b>تغییر دستی موجودی</b>
       <div class="row" style="margin-top:10px">
-        <select id="accountBalanceCurrency" style="flex:1;margin:0"><option value="points">Points</option><option value="usdt">USDT</option></select>
+        <select id="accountBalanceCurrency" onchange="setAccountBalanceStep()" style="flex:1;margin:0"><option value="points">Points</option><option value="usdt">USDT</option><option value="gram">GRAM</option></select>
         <select id="accountBalanceAction" style="flex:1;margin:0"><option value="add">افزودن</option><option value="subtract">کسر</option><option value="set">تنظیم مقدار دقیق</option><option value="zero">صفرکردن</option></select>
         <input id="accountBalanceAmount" type="number" min="0" step="1" placeholder="مقدار" style="flex:1;margin:0">
       </div>
       <input id="accountBalanceReason" placeholder="دلیل اجباری و قابل حسابرسی">
       <button type="button" onclick="submitAccountBalanceAction()">ثبت تغییر موجودی</button>
-      <div class="small" style="margin-top:8px">هر تغییر در Ledger و Audit با موجودی قبل/بعد، نام ادمین، دلیل و Action ID ثبت می‌شود. موجودی منفی پذیرفته نمی‌شود.</div>
+      <div class="small" style="margin-top:8px">هر تغییر در Ledger و Audit با موجودی قبل/بعد، نام ادمین، دلیل و Action ID ثبت می‌شود. موجودی منفی پذیرفته نمی‌شود؛ GRAM تا ۹ رقم اعشار و USDT تا ۶ رقم اعشار پشتیبانی می‌شود.</div>
     </div>
     <div class="card">
       <b>Fraud / Manual Review</b>
@@ -2070,6 +2072,11 @@ function renderUserAccount(data) {
       ${audits.length ? `<div style="overflow:auto;margin-top:8px"><table><thead><tr><th>زمان</th><th>ادمین / Session ID</th><th>عملیات</th><th>قبل</th><th>تغییر</th><th>بعد</th><th>دلیل / Action ID</th></tr></thead><tbody>${audits.map(a => `<tr><td>${new Date(a.createdAt).toLocaleString("fa-IR")}</td><td>${escapeHtml(a.actor || "ادمین")}<div class="small">${escapeHtml(a.adminId || "—")}</div></td><td>${escapeHtml(a.action)} · ${escapeHtml(a.currency)}</td><td>${a.before ?? a.statusBefore ?? "—"}</td><td>${a.change ?? "—"}</td><td>${a.after ?? a.statusAfter ?? "—"}</td><td>${escapeHtml(a.reason || "")}<div class="small">${escapeHtml(a.actionId || "")}</div></td></tr>`).join("")}</tbody></table></div>` : '<div class="empty">Audit ثبت نشده است.</div>'}
     </div>`;
   document.getElementById("accountReviewStatus").value = u.accountReviewStatus || "normal";
+}
+function setAccountBalanceStep() {
+  const currency = document.getElementById("accountBalanceCurrency")?.value;
+  const input = document.getElementById("accountBalanceAmount");
+  if (input) input.step = currency === "gram" ? "0.000000001" : currency === "usdt" ? "0.000001" : "1";
 }
 async function submitAccountBalanceAction() {
   const id = activeAccountUserId;
