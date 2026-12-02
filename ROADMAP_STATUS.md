@@ -21,12 +21,14 @@
 - [x] تهیه inventory مبتنی بر استفاده واقعی برای فایل‌ها، routeها، مدل‌ها، helperها، متغیرهای محیطی و dependencyها.
 - [x] شناسایی کدهای مرده یا تکراری با ارجاع‌سنجی static و ثبت candidateها؛ حذف به تأیید runtime owner و تست اختصاصی موکول شد.
 - [x] یکدست‌سازی helperهای تکراری validation، error mapping، formatting و پاسخ‌های API بدون تغییر قرارداد عمومی؛ در این مرحله دو پیاده‌سازی هم‌معنای ISO UTC در `utils/utcDateKey.js` متمرکز شد، با حفظ sentinelهای `null` و `''` و exportهای قبلی.
-- [ ] حذف تدریجی گزارش‌ها/اسکریپت‌های منسوخ فقط پس از ثبت دلیل، owner و نبود مصرف عملیاتی.
+- [x] حذف تدریجی گزارش‌ها/اسکریپت‌های منسوخ فقط پس از ثبت دلیل، owner و نبود مصرف عملیاتی؛ دو گزارش phase تاریخی و بدون ارجاع حذف شد، اما همه scriptهای عملیاتی پس از بررسی owner/runtime حفظ شدند.
 
 ### ثبت اجرای ۱۴۰۵/۰۹/۱۱
 
 - `referralEligibility` و `teamBoost` اکنون از helper مشترک ISO UTC استفاده می‌کنند؛ `dailyReminder` و `utils/utcDay.js` به‌دلیل قرارداد عددی متفاوت تغییر نکردند.
 - تست‌های `dailyReminder`، `referralEligibility`، `teamBoost` و `utcDateKey`، به‌همراه `node --check` و `git diff --check` موفق شدند.
+- دو گزارش تاریخی بدون مصرف عملیاتی حذف و تصمیم نگه‌داری scriptهای cron/migration/audit در `DEAD_CODE_CANDIDATES.md` ثبت شد.
+- `npm test` در این نشست به regression نامرتبط موجود در `tests/vipRedesign.test.js` رسید: تست هنوز `style.css?v=miners_reference_20261201_2` را انتظار دارد، درحالی‌که `public/proof.html` مقدار `_3` دارد؛ چون این مرحله فقط پاکسازی گزارش‌هاست، mismatch تغییر داده نشد و برای مرحله تست/UX بعدی باقی ماند.
 
 ## فاز ۲ — رفع باگ‌ها و سخت‌سازی نقاط بحرانی
 

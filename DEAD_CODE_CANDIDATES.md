@@ -26,3 +26,10 @@
 ## نتیجه مرحله
 
 ارجاع‌سنجی static برای مسیرهای `utils/`، `routes/`، `models/`، `scripts/` و `public/js/` انجام شد. موارد بالا برای بررسی owner و حذف کنترل‌شده در مرحله بعد آماده‌اند؛ هیچ قابلیت، route، model یا dependency در این مرحله تغییر نکرده است.
+
+## تصمیم حذف کنترل‌شده — ۱۴۰۵/۰۹/۱۱
+
+- `PHASE1_4_FINAL_REPORT_FA.md` و `PHASE_1_11_FINAL_REPORT_FA.md` حذف شدند: هر دو گزارش تاریخیِ تکمیل‌شده بودند، در source/README/tests ارجاع نداشتند، و دومی به repository، commit و deploy قدیمی اشاره می‌کرد؛ مرجع وضعیت جاری اکنون `ROADMAP_STATUS.md` و inventoryهای پروژه است.
+- owner evidence: هر دو فایل صرفاً مستندات root با آخرین تغییرات قدیمی بودند و هیچ runtime owner یا مصرف عملیاتی برای آن‌ها یافت نشد؛ حذف فقط از working tree انجام شد و قابلیت اجرایی تغییر نکرد.
+- گزارش‌های `AUDIT_REPORT_2026-11-08.md`، `GRAMUP_PERFORMANCE_CLEANUP_REPORT_FA.md` و `TELEGRAM_BOT_TEST_REPORT_FA.md` به‌دلیل ارزش audit/diagnostic و ارتباط با تغییرات اخیر نگه داشته شدند.
+- هیچ scriptی حذف نشد: cron، migration، audit و production verification یا در `package.json`/پنل/تست مصرف دارند یا برای recovery و عملیات دستی لازم‌اند.
