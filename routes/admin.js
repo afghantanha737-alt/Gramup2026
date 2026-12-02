@@ -54,11 +54,12 @@ const { getTelegramWebhookMetrics } = require('../utils/telegramWebhookMetrics')
 const { calculateTotalRewardCents } = require('../utils/vipRewards');
 const { toVipAdminRecord } = require('../utils/vipAdminReadModel');
 const { buildVipEntitlementAudit } = require('../utils/vipEntitlementAudit');
+const { getBalanceAsset, toBalanceUnits, calculateBalanceChange } = require('../utils/adminBalanceAdjustment');
 const { toCents: vipReserveToCents, fundReserve: fundVipReserve, reserveSnapshot: vipReserveSnapshot } = require('../utils/vipReserve');
 const { isTestEnvironment, normalizeAllowedTelegramIds } = require('../utils/maintenance');
 const { isTestDeleteEnvironment } = require('../utils/adminUserDeletion');
 const { creditVerifiedDeposit, rejectPendingDeposit } = require('../utils/depositFinance');
-const { isAutoRejectedSignedUsdtDeposit } = require('../utils/depositProof');
+const { isAutoRejectedLegacyGramDeposit, isAutoRejectedSignedUsdtDeposit } = require('../utils/depositProof');
 const { buildVipReserveReport, buildVipReserveWorkbook } = require('../utils/vipReserveReport');
 const { pricingForVipPlan, pricePointsForVipPlan } = require('../utils/vipPricing');
 const { VIP0_POLICY_VERSION, newVipPolicyForPlan, dailyPointsCentsFromBps, periodRewardPercentForPlan } = require('../utils/vipPolicy');
@@ -1108,7 +1109,8 @@ router.post('/deposits/:id/approve', async (req, res) => {
   const deposit = await Deposit.findOne({ _id: req.params.id, assetType: { $in: ['native_gram', 'jetton_usdt'] } });
   if (!deposit) return res.status(404).json({ success: false, message: 'Deposit پیدا نشد.' });
   const isAutoRejectedSignedUsdt = isAutoRejectedSignedUsdtDeposit(deposit);
-  if (!['pending', 'verifying'].includes(deposit.status) && !isAutoRejectedSignedUsdt) {
+  const isAutoRejectedLegacyGram = isAutoRejectedLegacyGramDeposit(deposit);
+  if (!['pending', 'verifying'].includes(deposit.status) && !isAutoRejectedSignedUsdt && !isAutoRejectedLegacyGram) {
     return res.status(409).json({ success: false, code: 'DEPOSIT_NOT_PENDING', message: 'این Deposit دیگر در انتظار تأیید نیست.' });
   }
   const submittedHash = normalizeTonTxHash(req.body?.txHash) || messageHashFromBoc(deposit.submittedBoc);
@@ -1447,13 +1449,12 @@ router.get('/users', async (req, res) => {
   res.json({ success: true, users: users.map(publicAdminUser), pagination: { page, limit, total, pages: Math.ceil(total / limit) } });
 });
 
-function balanceField(currency) { return currency === 'usdt' ? 'usdtBalance' : 'points'; }
+function balanceField(currency) { return getBalanceAsset(currency)?.field || 'points'; }
 function referralTransactionSummary(user) {
   return {
     referralLevel: user.referralLevel || null,
     sourceUserId: user.sourceUserId || null,
     recipientUserId: user.recipientUserId || null,
-    commissionRatePercent: user.commissionRatePercent ?? null,
     earningTransactionId: user.earningTransactionId || ''
   };
 }
@@ -1462,9 +1463,10 @@ router.get('/users/:id/account', async (req, res) => {
   if (!mongoose.Types.ObjectId.isValid(req.params.id)) return res.status(400).json({ success: false, message: 'شناسه کاربر نامعتبر است.' });
   const user = await User.findById(req.params.id).select('-__v -signupIpHash -referralRiskFlags').lean();
   if (!user) return res.status(404).json({ success: false, message: 'کاربر پیدا نشد.' });
-  const [earned, usdtTotal, withdrawals, referralCount, history, audits] = await Promise.all([
+  const [earned, usdtTotal, gramTotal, withdrawals, referralCount, history, audits] = await Promise.all([
     PointsLedger.aggregate([{ $match: { user: user._id, currency: 'points', amount: { $gt: 0 }, type: { $nin: ['exchange_in', 'admin_adjust', 'vip_principal_return'] } } }, { $group: { _id: null, total: { $sum: '$amount' } } }]),
     PointsLedger.aggregate([{ $match: { user: user._id, currency: 'usdt', amount: { $gt: 0 } } }, { $group: { _id: null, total: { $sum: '$amount' } } }]),
+    PointsLedger.aggregate([{ $match: { user: user._id, currency: 'gram', amount: { $gt: 0 } } }, { $group: { _id: null, total: { $sum: '$amount' } } }]),
     Withdrawal.aggregate([{ $match: { user: user._id, status: 'paid' } }, { $group: { _id: null, total: { $sum: '$cryptoAmount' } } }]),
     User.countDocuments({ referredBy: user._id }),
     PointsLedger.find({ user: user._id }).sort({ createdAt: -1 }).limit(100).lean(),
@@ -1478,6 +1480,8 @@ router.get('/users/:id/account', async (req, res) => {
       currentPoints: Number(user.points) || 0,
       totalUsdtCredited: usdtTotal[0]?.total || 0,
       currentUsdt: Number(user.usdtBalance) || 0,
+      totalGramCredited: gramTotal[0]?.total || 0,
+      currentGram: Number(user.gramBalance) || 0,
       totalWithdrawnUsdt: withdrawals[0]?.total || 0,
       referralCount,
       activeReferralCount: Number(user.activeInvitedCount) || 0
@@ -1492,29 +1496,32 @@ router.post('/users/:id/balance', async (req, res) => {
   const actionId = String(req.body?.actionId || '').trim();
   const cleanReason = String(reason || '').trim();
   if (!mongoose.Types.ObjectId.isValid(req.params.id)) return res.status(400).json({ success: false, message: 'شناسه کاربر نامعتبر است.' });
-  if (!['points', 'usdt'].includes(currency) || !['add', 'subtract', 'set', 'zero'].includes(action)) return res.status(400).json({ success: false, message: 'نوع موجودی یا عملیات نامعتبر است.' });
+  if (!['points', 'usdt', 'gram'].includes(currency) || !['add', 'subtract', 'set', 'zero'].includes(action)) return res.status(400).json({ success: false, message: 'نوع موجودی یا عملیات نامعتبر است.' });
   if (actionId.length < 8 || actionId.length > 150) return res.status(400).json({ success: false, message: 'Action ID معتبر و یکتا لازم است.' });
   if (!cleanReason || cleanReason.length > 500) return res.status(400).json({ success: false, message: 'دلیل الزامی است و حداکثر ۵۰۰ نویسه می‌تواند باشد.' });
   if (action === 'zero' && req.body?.confirmText !== 'ZERO') return res.status(400).json({ success: false, message: 'برای صفرکردن موجودی، تأیید صریح لازم است.' });
   const amount = Number(req.body?.amount);
-  if (action !== 'zero' && (!Number.isFinite(amount) || (['add', 'subtract'].includes(action) ? amount <= 0 : amount < 0) || (action === 'set' && amount === 0) || (currency === 'points' && !Number.isInteger(amount)))) return res.status(400).json({ success: false, message: 'مقدار واردشده نامعتبر است؛ صفرکردن فقط با عملیات zero و تایید جداگانه ممکن است.' });
-  const roundedAmount = currency === 'usdt' && action !== 'zero' ? Math.round(amount * 1e6) / 1e6 : amount;
+  const amountUnits = action === 'zero' ? 0 : toBalanceUnits(currency, amount);
+  if (action !== 'zero' && (!Number.isFinite(amount) || (['add', 'subtract'].includes(action) ? amount <= 0 : amount < 0) || (action === 'set' && amount === 0) || (currency === 'points' && !Number.isInteger(amount)) || !Number.isSafeInteger(amountUnits) || (['add', 'subtract', 'set'].includes(action) && amountUnits <= 0))) return res.status(400).json({ success: false, message: 'مقدار واردشده نامعتبر است؛ GRAM تا ۹ رقم اعشار و USDT تا ۶ رقم اعشار پشتیبانی می‌شود؛ صفرکردن فقط با عملیات zero و تأیید جداگانه ممکن است.' });
   const outcome = await withMongoTransaction(async session => {
     const previousAction = await BalanceAudit.findOne({ actionId }).session(session);
     if (previousAction) return { duplicate: true, audit: previousAction };
     const user = await User.findById(req.params.id).session(session);
     if (!user) return { missing: true };
     const field = balanceField(currency);
-    const before = Number(user[field]) || 0;
-    const after = action === 'zero' ? 0 : action === 'set' ? roundedAmount : before + (action === 'subtract' ? -roundedAmount : roundedAmount);
-    if (after < 0) return { insufficient: true };
-    const change = after - before;
+    const beforeValue = Number(user[field]) || 0;
+    const beforeUnits = toBalanceUnits(currency, beforeValue);
+    const adjustment = calculateBalanceChange({ currency, action, beforeUnits, amountUnits });
+    if (adjustment.error) return { invalidBalance: true };
+    if (adjustment.insufficient) return { insufficient: true };
+    const { before, change, after } = adjustment;
     const updated = await User.findByIdAndUpdate(user._id, { $set: { [field]: after } }, { new: true, session });
     const transactionId = `ADMIN-${crypto.createHash('sha256').update(actionId).digest('hex')}`;
     await recordLedgerRequired({
       user: updated._id,
       type: 'admin_adjust',
       currency,
+      asset: getBalanceAsset(currency).asset,
       amount: change,
       description: `اصلاح موجودی توسط ادمین: ${cleanReason}`,
       balanceAfter: after,
@@ -1541,6 +1548,7 @@ router.post('/users/:id/balance', async (req, res) => {
   });
   if (outcome.missing) return res.status(404).json({ success: false, message: 'کاربر پیدا نشد.' });
   if (outcome.insufficient) return res.status(409).json({ success: false, message: 'کسر موجودی باعث منفی‌شدن موجودی می‌شود.' });
+  if (outcome.invalidBalance) return res.status(409).json({ success: false, message: 'موجودی فعلی خارج از دقت یا محدوده مجاز ارز است؛ ابتدا وضعیت حساب را بررسی کنید.' });
   res.json({ success: true, duplicate: outcome.duplicate, user: outcome.updated || null, audit: outcome.audit });
 });
 
@@ -2436,15 +2444,19 @@ router.get('/vip/reserve/export.xlsx', async (req, res) => {
   }
 });
 
+function publicAdminSettings(settings) {
+  const output = settings.toObject();
+  delete output.referralInitialRewardPoints;
+  delete output.referralWelcomeRewardPoints;
+  delete output.referralLevelRates;
+  return { ...output, referralStepRewardPoints: 10 };
+}
+
 router.get('/settings', async (req, res) => {
   const settings = await Settings.getGlobal();
   res.json({
     success: true,
-    settings: {
-      ...settings.toObject(),
-      referralInitialRewardPoints: DEFAULT_REFERRAL_INITIAL_REWARD_POINTS,
-      referralLevelRates: safeAdminReferralRates(settings)
-    },
+    settings: publicAdminSettings(settings),
     timezones: COMMON_TIMEZONES
   });
 });
@@ -2550,7 +2562,6 @@ router.put('/settings', async (req, res) => {
     adPlayerRewardUp: v => Number.isSafeInteger(v) && v >= 1 && v <= 1000000,
     adMinUsers: v => Number.isSafeInteger(v) && v >= 1 && v <= 1000000,
     adMaxUsers: v => Number.isSafeInteger(v) && v >= 1 && v <= 1000000,
-    referralWelcomeRewardPoints: v => Number.isSafeInteger(v) && v >= 0 && v <= 1000000,
     dailyReminderLocalHour: v => Number.isInteger(v) && v >= 0 && v <= 23,
     dailyReminderLocalMinute: v => Number.isInteger(v) && v >= 0 && v <= 59
   };
@@ -2645,20 +2656,6 @@ router.put('/settings', async (req, res) => {
     }
     changes.weeklyLeaderboardPrizes = prizes;
   }
-  if (Object.prototype.hasOwnProperty.call(body, 'referralInitialRewardPoints')) {
-    const points = Number(body.referralInitialRewardPoints);
-    if (points !== DEFAULT_REFERRAL_INITIAL_REWARD_POINTS) {
-      return res.status(400).json({ success: false, message: 'پاداش دعوت مستقیم طبق سیاست فعلی دقیقاً ۱۰ UP است.' });
-    }
-    changes.referralInitialRewardPoints = DEFAULT_REFERRAL_INITIAL_REWARD_POINTS;
-  }
-  if (Object.prototype.hasOwnProperty.call(body, 'referralLevelRates')) {
-    try {
-      changes.referralLevelRates = normalizeReferralRates(body.referralLevelRates);
-    } catch (error) {
-      return res.status(400).json({ success: false, message: `نرخ‌های Referral نامعتبر است: ${error.message}` });
-    }
-  }
   if (Object.prototype.hasOwnProperty.call(body, 'depositEnabled')) {
     changes.depositEnabled = body.depositEnabled === true || body.depositEnabled === 'true';
   }
@@ -2732,11 +2729,7 @@ router.put('/settings', async (req, res) => {
   await settings.save();
   res.json({
     success: true,
-    settings: {
-      ...settings.toObject(),
-      referralInitialRewardPoints: DEFAULT_REFERRAL_INITIAL_REWARD_POINTS,
-      referralLevelRates: safeAdminReferralRates(settings)
-    },
+    settings: publicAdminSettings(settings),
     timezones: COMMON_TIMEZONES
   });
 
@@ -2831,7 +2824,6 @@ router.get('/stats', async (req, res) => {
     activeReferred,
     legacyConvertedReferred,
     initialRewardedReferred,
-    referralCommissionStats,
     referralLevelStats,
     topReferralActivity,
     pendingWithdrawals,
@@ -2847,10 +2839,6 @@ router.get('/stats', async (req, res) => {
     User.countDocuments({ referredBy: { $ne: null }, referralEligibilityStatus: 'eligible' }),
     User.countDocuments({ referredBy: { $ne: null }, referralBonusAwarded: true }),
     ReferralRelationship.countDocuments({ level: 1, initialRewardStatus: 'paid' }),
-    PointsLedger.aggregate([
-      { $match: { type: 'referral_commission', currency: 'points', amount: { $gt: 0 } } },
-      { $group: { _id: null, totalPoints: { $sum: '$amount' }, transactions: { $sum: 1 } } }
-    ]),
     ReferralRelationship.aggregate([
       { $group: {
         _id: '$level',
@@ -2896,8 +2884,6 @@ router.get('/stats', async (req, res) => {
 
   // پر کردن روزهای بدون داده با صفر، تا نمودار ۷ ستون کامل داشته باشد
   const convertedReferred = legacyConvertedReferred + initialRewardedReferred;
-  const referralCommissionTotalPoints = Number(referralCommissionStats[0]?.totalPoints) || 0;
-  const referralCommissionTransactions = Number(referralCommissionStats[0]?.transactions) || 0;
   function buildTrend(aggResult) {
     const map = new Map(aggResult.map(r => [r._id, r.count]));
     const days = [];
@@ -2922,8 +2908,6 @@ router.get('/stats', async (req, res) => {
       activeReferred,
       convertedReferred,
       referralConversionRate,
-      referralCommissionTotalPoints,
-      referralCommissionTransactions,
       referralLevelStats: referralLevelStats.map(row => ({
         level: Number(row._id) || null,
         members: Number(row.members) || 0,

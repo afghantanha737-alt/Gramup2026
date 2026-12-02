@@ -24,7 +24,7 @@ const { claimReferralStep, serializeRelationship, normalizeStep, STEP_REWARD } =
 
 const { withMembership } = require('../utils/membership');
 const auth = withMembership(requireUnifiedAuth(process.env.BOT_TOKEN));
-const REFERRAL_LEDGER_TYPES = ['referral_initial', 'referral_bonus', 'referral_commission', 'referral_welcome'];
+const REFERRAL_LEDGER_TYPES = ['referral_initial', 'referral_bonus', 'referral_welcome'];
 const HISTORY_LIMIT = 40;
 const REFERRAL_CACHE_TTL_MS = 45 * 1000;
 const REFERRAL_CACHE_MAX_ENTRIES = 1000;
@@ -57,13 +57,12 @@ router.get('/me', auth, async (req, res) => {
   const miniAppConfigured = Boolean(shareLink);
   const cached = getCachedReferralResponse(u._id);
   if (cached) return res.json(cached);
-  const referralSettings = await Settings.getGlobal();
-  let referralLevelRates;
-  try { referralLevelRates = normalizeReferralRates(referralSettings.referralLevelRates); }
-  catch { referralLevelRates = normalizeReferralRates(); }
+  // Current policy has one direct relationship only; persisted legacy rates
+  // are intentionally ignored and never exposed to the frontend.
+  const referralLevelRates = [1];
 
   const monthStart = utcMonthStart();
-  const [totalReferralCount, activeStepReferralCount, directRelationships, networkRows, referralLedgerRows, commissionSummaryRows, monthlyRows, historyRows] = await Promise.all([
+  const [totalReferralCount, activeStepReferralCount, directRelationships, networkRows, referralLedgerRows, monthlyRows, historyRows] = await Promise.all([
     User.countDocuments({ referredBy: u._id }),
     ReferralRelationship.countDocuments({ referrerId: u._id, level: 1, isActiveReferral: true }),
     ReferralRelationship.find({ referrerId: u._id, level: 1 })
@@ -88,13 +87,6 @@ router.get('/me', auth, async (req, res) => {
       { $group: { _id: '$type', total: { $sum: '$amount' } } }
     ]),
     PointsLedger.aggregate([
-      { $match: { user: u._id, currency: 'points', type: 'referral_commission', amount: { $gt: 0 } } },
-      { $facet: {
-        byLevel: [{ $group: { _id: '$referralLevel', earnedPoints: { $sum: '$amount' } } }],
-        byFriend: [{ $match: { sourceUserId: { $ne: null } } }, { $group: { _id: '$sourceUserId', earnedPoints: { $sum: '$amount' } } }]
-      } }
-    ]),
-    PointsLedger.aggregate([
       { $match: { user: u._id, currency: 'points', amount: { $gt: 0 }, type: { $in: REFERRAL_LEDGER_TYPES }, createdAt: { $gte: monthStart } } },
       { $group: { _id: null, total: { $sum: '$amount' } } }
     ]),
@@ -105,24 +97,22 @@ router.get('/me', auth, async (req, res) => {
       .lean()
   ]);
 
-  const commissionSummary = commissionSummaryRows[0] || {};
   const descendants = networkRows[0]?.descendants || [];
   const referralView = buildReferralViewData({
     rates: referralLevelRates,
     descendants,
-    earningsByLevel: commissionSummary.byLevel || [],
-    earningsByFriend: commissionSummary.byFriend || [],
+    earningsByLevel: [],
+    earningsByFriend: [],
     rootUserId: u._id
   });
   const ledgerTotals = Object.fromEntries(referralLedgerRows.map(row => [row._id, Number(row.total) || 0]));
   const initialInviteRewardPoints = ledgerTotals.referral_initial || 0;
   const milestoneRewardPoints = ledgerTotals.referral_bonus || 0;
   const welcomeRewardPoints = ledgerTotals.referral_welcome || 0;
-  const totalTeamCommissionPoints = ledgerTotals.referral_commission || 0;
   const totalReferralEarningsPoints = calculateReferralEarningsTotal({
     initialInviteRewardPoints,
     milestoneRewardPoints,
-    teamCommissionPoints: totalTeamCommissionPoints
+    teamCommissionPoints: 0
   }) + welcomeRewardPoints;
 
   const activeCounts = {};
@@ -134,8 +124,7 @@ router.get('/me', auth, async (req, res) => {
       && reviewStatusOf(person) === 'active';
     if (isActive) activeCounts[String(level)] = (activeCounts[String(level)] || 0) + 1;
   }
-  // Direct active referrals are authoritative in ReferralRelationship v3;
-  // task eligibility remains only a legacy commission gate.
+  // Direct active referrals are authoritative in ReferralRelationship v3.
   activeCounts['1'] = Number(activeStepReferralCount) || 0;
 
   const earningsByLevel = referralView.earningsByLevel.filter(row => row.level != null);
@@ -200,8 +189,6 @@ router.get('/me', auth, async (req, res) => {
     botUsernameConfigured: Boolean(botUsername),
     miniAppConfigured,
     referralMinTasks: REFERRAL_MIN_TASKS,
-    referralInitialRewardPoints: DEFAULT_REFERRAL_INITIAL_REWARD_POINTS,
-    referralLevelRates,
     referralStats: {
       totalReferrals: totalReferralCount,
       activeReferrals: Number(activeStepReferralCount) || 0,
@@ -209,20 +196,18 @@ router.get('/me', auth, async (req, res) => {
       currentReferralLevel,
       thisMonthReferralEarningsPoints: monthlyTotal,
       totalReferralEarningsPoints,
-      totalReferralCommissionPoints: totalTeamCommissionPoints,
       initialInviteRewardPoints,
       milestoneRewardPoints,
       welcomeRewardPoints,
       totalInviteRewardsPoints: initialInviteRewardPoints + milestoneRewardPoints + welcomeRewardPoints,
-      totalTeamCommissionPoints,
       availableStepRewards,
       totalStepRewardPoints: referralSteps.reduce((sum, relation) => sum + Number(relation.stepRewardsTotal || 0), 0),
       levelCounts: referralView.levelCounts,
       activeLevelCounts: activeCounts,
-      earningsByLevel: referralView.earningsByLevel
+      earningsByLevel: []
     },
-    referralHistory,
-    networkLevels,
+    referralHistory: referralHistory.filter(item => item.kind !== 'commission'),
+    networkLevels: networkLevels.map(({ rate, commissionPoints, ...level }) => level),
     referralEligibility: {
       minTasks: REFERRAL_MIN_TASKS,
       minActiveDays: REFERRAL_MIN_ACTIVE_DAYS,

@@ -12,7 +12,7 @@
 ## فاز ۰ — تثبیت baseline و جلوگیری از regression
 
 - [x] ایجاد این فایل به‌عنوان مرجع پایدار جلسات بعدی.
-- [x] ثبت regression guard برای markup، ترجمه‌های سه‌زبانه و cache-busting کارت Team Boost.
+- [x] ثبت regression guard در suite موجود برای markup، ترجمه‌های سه‌زبانه و cache-busting کارت‌های Miner/Team Boost.
 - [x] اجرای syntax check و تست‌های مرتبط با Miner/Team Boost.
 - [x] commit و push تغییرات آماده Team Boost پس از عبور از quality gate.
 

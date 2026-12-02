@@ -45,8 +45,8 @@ assert.equal((i18n.match(/vip_expired_plans_title:/g) || []).length, 3, 'expired
 assert.equal((i18n.match(/vip_mining_duration:/g) || []).length, 3, 'miner duration exists in all supported locales');
 assert.match(css, /\.vipExpiredPlans\s*\{/);
 assert.doesNotMatch(html, /data-tab="mine"/);
-assert.match(html, /style\.css\?v=miners_reference_20261201_3/);
-assert.match(html, /theme-selector\.css\?v=payout_board_20261117_2/);
-assert.match(html, /i18n\.js\?v=i18n_20261201_teamboost_1/);
-assert.match(html, /app\.js\?v=referral_steps_20261130_1/);
+assert.match(html, /style\.css\?v=team_boost_crystal_20261201_1/);
+assert.match(html, /theme-selector\.css\?v=original_miner_artwork_20261201_1/);
+assert.match(html, /i18n\.js\?v=i18n_20261130_referral_steps_1/);
+assert.match(html, /app\.js\?v=task_descriptions_hidden_20261201_1/);
 console.log('PASS — VIP mining data loads with visible retry state, ticks every second, and localized cache-busted assets');

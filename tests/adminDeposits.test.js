@@ -14,8 +14,10 @@ assert(admin.includes('findUsdtTransfer'), 'approval must verify on-chain by ref
 assert(admin.includes('DEPOSIT_SOURCE_WALLET_MISMATCH'), 'approval must bind source wallet');
 assert(admin.includes('DEPOSIT_AMOUNT_MISMATCH'), 'approval must bind requested amount');
 assert(admin.includes('isAutoRejectedSignedUsdt'), 'only signed USDT records auto-rejected after repeated mismatches can be reopened for strict admin verification');
+assert(admin.includes('isAutoRejectedLegacyGram'), 'only native GRAM rejected by the known legacy cleanup path can be reopened for strict admin verification');
 assert(admin.includes('verificationMismatchCount: Number(row.verificationMismatchCount) || 0'), 'admin list exposes the mismatch retry count');
 assert(finance.includes('withMongoTransaction'), 'credit must use Mongo transaction');
+assert(finance.includes('LEGACY_JETTON_DEPOSIT_DISABLED_NOTE'), 'the atomic credit branch is limited to the legacy cleanup rejection reason');
 assert(finance.includes('recordLedgerRequired'), 'credit must write required ledger entry');
 assert(finance.includes("status: { $in: ['pending', 'verifying'] }"), 'normal state transition remains conditional on pending or verifying');
 assert(finance.includes("status: 'rejected'"), 'atomic credit helper also accepts only the mismatch-terminal recovery state');
@@ -24,5 +26,6 @@ assert(html.includes('<option value="active" selected>'), 'the default admin fil
 assert(html.includes('deposit_check_status_button') === false, 'admin display is separate from the user recovery button');
 assert(html.includes('approveDeposit'), 'admin approval UI must exist');
 assert(html.includes('بازبینی و تطبیق دوباره با زنجیره'), 'auto-rejected signed USDT records expose a strict re-verification action');
+assert(html.includes('legacyGramReview') && html.includes('legacy_jetton_deposit_disabled'), 'only the known false-rejected legacy GRAM state exposes the same strict re-verification action');
 assert(html.includes('rejectDeposit'), 'admin rejection UI must exist');
 console.log('PASS — Admin deposits list, verified approval, rejection and summary contracts');

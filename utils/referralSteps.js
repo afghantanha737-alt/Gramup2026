@@ -7,6 +7,7 @@ const { recordLedgerRequired } = require('./ledger');
 const { withMongoTransaction } = require('./mongoTransaction');
 const { enqueuePendingNotification, sendNotificationOnce } = require('./notificationDelivery');
 const { botText } = require('./botMessages');
+const { REFERRAL_POLICY_VERSION } = require('./referralPolicy');
 
 const STEP_REWARD = 10;
 const STEP_DEFINITIONS = Object.freeze({
@@ -89,6 +90,9 @@ async function completeReferralStepInSession({ referredUserId, step, session, no
   if (!definition) return { status: 'invalid_step' };
   const relation = await findDirectRelationship(referredUserId, session);
   if (!relation) return { status: 'not_linked' };
+  if (Number(relation.referralPolicyVersion) !== REFERRAL_POLICY_VERSION) {
+    return { status: 'legacy_exempt', relationshipId: relation._id };
+  }
   if (relation.status !== 'active') return { status: 'restricted', relationshipId: relation._id };
 
   const normalizedStep = definition.step;
@@ -167,6 +171,7 @@ async function claimReferralStep({ referrerId, relationshipId, step, session, no
     {
       _id: relationshipId,
       referrerId,
+      referralPolicyVersion: REFERRAL_POLICY_VERSION,
       [definition.field]: { $ne: null },
       'claimedStepRewards.step': { $ne: normalizedStep }
     },

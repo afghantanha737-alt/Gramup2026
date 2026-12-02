@@ -150,12 +150,6 @@ async function recordLedgerRequired(options) {
   const eligible = isEligibleOriginalEarn(options);
   if (eligible && !options.session) throw new Error('Qualifying point earnings must use a MongoDB transaction so referral commissions remain atomic.');
   const result = await recordLedger({ ...options, throwOnError: true });
-  if (result.created && eligible) {
-    const { distributeReferralCommissions } = require('./referralSystem');
-    // This remains the existing integration point: retention/referral welcome
-    // code can add its own typed entry without an unverified import here.
-    await distributeReferralCommissions(result.entry, options.session);
-  }
   return result;
 }
 

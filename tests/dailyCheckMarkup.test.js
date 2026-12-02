@@ -27,8 +27,8 @@ assert.match(css, /\.dailyCheckGrid\{display:grid;grid-template-columns:repeat\(
 assert.match(css, /\.dailyCheckDay\{[^}]*border-radius:16px/);
 assert.match(css, /\.dailyCheckDay\.is-complete\{/);
 assert.match(css, /\.dailyCheckDay\.is-current\{/);
-assert.match(index, /style\.css\?v=miners_reference_20261201_3/);
-assert.match(index, /i18n\.js\?v=i18n_20261201_teamboost_1/);
-assert.match(index, /app\.js\?v=referral_steps_20261130_1/);
+assert.match(index, /style\.css\?v=team_boost_crystal_20261201_1/);
+assert.match(index, /i18n\.js\?v=i18n_20261130_referral_steps_1/);
+assert.match(index, /app\.js\?v=task_descriptions_hidden_20261201_1/);
 
 console.log('PASS — Daily Check rewards use plain +N UP labels, safe markup, seven-card layout, and fresh asset versions');

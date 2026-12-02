@@ -105,19 +105,16 @@ async function testWelcomeRace() {
     }
   } };
 
-  const { linkReferral, DEFAULT_REFERRAL_WELCOME_REWARD_POINTS } = require('../utils/referralSystem');
-  assert.strictEqual(DEFAULT_REFERRAL_WELCOME_REWARD_POINTS, 5);
+  const { linkReferral } = require('../utils/referralSystem');
   const results = await Promise.all([
     linkReferral({ referredUserId: invitee._id, referrerId: referrer._id }),
     linkReferral({ referredUserId: invitee._id, referrerId: referrer._id })
   ]);
-  assert.strictEqual(results.filter(result => result.welcomePaid).length, 1, 'concurrent accepted links credit welcome once');
-  assert.strictEqual(referrer.points, 10, 'existing inviter reward remains exactly ten');
-  assert.strictEqual(invitee.points, 5, 'invitee receives the conservative default welcome credit');
-  assert.strictEqual([...ledgerRows.values()].filter(row => row.type === 'referral_initial').length, 1);
-  assert.strictEqual([...ledgerRows.values()].filter(row => row.type === 'referral_welcome').length, 1);
-  assert.strictEqual(ledgerRows.get(`referral-welcome:${invitee._id}`).amount, 5);
-  assert.ok([...ledgerRows.values()].every(row => row.type !== 'referral_welcome' || !['task', 'checkin', 'leaderboard_reward'].includes(row.type)));
+  assert.strictEqual(results.filter(result => result.welcomePaid).length, 0, 'legacy-safe links never credit welcome');
+  assert.strictEqual(results.every(result => result.reason === 'legacy_exempt'), true);
+  assert.strictEqual(referrer.points, 0, 'legacy invitees never credit the inviter');
+  assert.strictEqual(invitee.points, 0, 'legacy invitees receive no welcome credit');
+  assert.strictEqual(ledgerRows.size, 0, 'linking creates no initial or welcome ledger row');
 }
 
 async function testWarningTiming() {

@@ -1529,7 +1529,7 @@ async function claimReferralStepReward(relationshipId, step) {
 window.claimReferralStepReward = claimReferralStepReward;
 
 function setTaskSection(section) {
-  const next = ["daily", "vip", "invite"].includes(String(section)) ? String(section) : "daily";
+  const next = ["daily", "invite"].includes(String(section)) ? String(section) : "daily";
   state.taskSection = next;
   if (next === "invite" && !state.referralDataLoaded && !state.referralLoading) void loadReferralData();
   renderTasks();
@@ -1694,8 +1694,14 @@ function buildCompletionLookup(completions) {
   return lookup;
 }
 
+function getUserVisibleTasks() {
+  return state.tasks.filter(task => task.taskKind !== "official_bot");
+}
+
 function renderHome() {
-  const approvedTasks = state.completions.filter(c => c.status === "approved").length;
+  const visibleTasks = getUserVisibleTasks();
+  const hiddenTaskIds = new Set(state.tasks.filter(task => task.taskKind === "official_bot").map(task => String(task._id)));
+  const approvedTasks = state.completions.filter(c => c.status === "approved" && !hiddenTaskIds.has(String(c.task))).length;
   const level = state.level || { badge: "🥉", name: "Bronze" };
   const withdrawalProgress = Math.min(100, Math.max(0, state.withdrawalProgress));
 
@@ -1780,12 +1786,12 @@ function renderHome() {
       <div class="auroraSectionHead">
         <div>
           <h2>${t("tasks_title")}</h2>
-          <span>${formatPoints(approvedTasks)} / ${formatPoints(state.tasks.length)} ${t("task_btn_done")}</span>
+          <span>${formatPoints(approvedTasks)} / ${formatPoints(visibleTasks.length)} ${t("task_btn_done")}</span>
         </div>
         <button type="button" onclick="navigate('tasks')">${t("tb_view_all")} <span>←</span></button>
       </div>
       <div class="auroraTaskPreviewList">
-        ${state.tasks.slice(0, 2).map(task => {
+        ${visibleTasks.slice(0, 2).map(task => {
           const status = completionStatus(task._id);
           const icon = taskIconMarkup(task);
           return `<button type="button" class="auroraPreviewTask" onclick="navigate('tasks')">
@@ -1875,13 +1881,9 @@ document.addEventListener("click", event => {
   else openTaskLinkOnly(url);
 });
 
-function renderAdvertiserCard() {
+function renderAdMarketplaceModal() {
   const q = [500, 1000, 2500, 5000];
-  return `<section class="adMarketplaceEntry card">
-    <div class="adEntryIcon">✦</div><div class="adEntryCopy"><span class="eyebrow">${t("ad_marketplace_eyebrow")}</span><h3>${t("ad_marketplace_title")}</h3><p>${t("ad_marketplace_subtitle")}</p></div>
-    <button type="button" class="adEntryButton" data-ad-open>${t("ad_start_button")}</button>
-  </section>
-  <div class="adModal" data-ad-modal hidden><div class="adModalBackdrop" data-ad-close></div><section class="adSheet" role="dialog" aria-modal="true" aria-labelledby="adSheetTitle">
+  return `  <div class="adModal" data-ad-modal hidden><div class="adModalBackdrop" data-ad-close></div><section class="adSheet" role="dialog" aria-modal="true" aria-labelledby="adSheetTitle">
     <header class="adSheetHeader"><div><span class="eyebrow">${t("ad_marketplace_eyebrow")}</span><h3 id="adSheetTitle">${t("ad_marketplace_title")}</h3></div><button type="button" class="adClose" data-ad-close>×</button></header>
     <div class="adTabs"><button type="button" class="adTab active" data-ad-tab="new">${t("ad_new_order")}</button><button type="button" class="adTab" data-ad-tab="orders">${t("ad_my_orders")}</button></div>
     <div class="adPanel" data-ad-panel="new"><div class="adTypeGrid"><button type="button" class="adType active" data-ad-type="channel"><strong>◉ ${t("ad_type_channel")}</strong><small>${t("ad_type_channel_hint")}</small></button><button type="button" class="adType" data-ad-type="link"><strong>↗ ${t("ad_type_link")}</strong><small>${t("ad_type_link_hint")}</small></button></div>
@@ -2303,14 +2305,13 @@ function renderTasks() {
   const isInviteSection = taskSection === "invite";
   const visibleTasks = isInviteSection
     ? []
-    : state.tasks.filter(task => taskSection === "vip" ? task.taskKind === "vip_activation" : task.taskKind !== "vip_activation");
+    : getUserVisibleTasks().filter(task => task.taskKind !== "vip_activation");
   const referralHtml = isInviteSection ? renderReferralRewardTasks() : "";
   const dailyCheckinHtml = taskSection === "daily" ? renderDailyCheckinCard() : "";
   const taskErrorHtml = tasksLoadError ? `<div class="card" role="status"><div class="emptyDesc">${t("tasks_load_error")}</div><button class="secondaryBtn" type="button" onclick="retryTasks()">${t("retry_button")}</button></div>` : "";
   const sectionTabs = `
     <div class="taskCategoryTabs taskSectionTabs" role="tablist" aria-label="${escapeHTML(t("tasks_title"))}">
       <button type="button" role="tab" aria-selected="${taskSection === "daily"}" class="taskCategoryTab ${taskSection === "daily" ? "active" : ""}" onclick="setTaskSection('daily')">☀️ ${t("daily_title")}</button>
-      <button type="button" role="tab" aria-selected="${taskSection === "vip"}" class="taskCategoryTab ${taskSection === "vip" ? "active" : ""}" onclick="setTaskSection('vip')">💎 ${t("vip_title")}</button>
       <button type="button" role="tab" aria-selected="${taskSection === "invite"}" class="taskCategoryTab ${taskSection === "invite" ? "active" : ""}" onclick="setTaskSection('invite')">👥 ${t("menu_referral")}</button>
     </div>`;
 
@@ -2354,17 +2355,10 @@ function renderTasks() {
     const completion = taskCompletionRecord(taskId);
     return completion ? completion.status : null;
   };
-  const doneCount = visibleTasks.filter(task => taskCompletionStatus(task._id) === "approved").length;
-  const taskProgress = visibleTasks.length ? Math.round((doneCount / visibleTasks.length) * 100) : 0;
 
   content.innerHTML = `
-    <section class="tasksOverview">
-      <div class="tasksOverviewTop"><div><h1>${t("tasks_title")}</h1></div><strong>${taskProgress}%</strong></div>
-      <div class="tasksProgressTrack"><i style="width:${taskProgress}%"></i></div>
-      <div class="tasksOverviewMeta"><span>${formatPoints(doneCount)} / ${formatPoints(visibleTasks.length)} ${t("task_btn_done")}</span><span>${t("tb_points_chip", { n: formatPoints(state.points) })}</span></div>
-    </section>
     ${sectionTabs}
-    ${taskSection === "daily" ? renderAdvertiserCard() : ""}
+    ${taskSection === "daily" ? renderAdMarketplaceModal() : ""}
     ${dailyCheckinHtml}
     ${taskErrorHtml}
     ${referralHtml}
@@ -2373,7 +2367,6 @@ function renderTasks() {
         const status = taskCompletionStatus(task._id);
         const icon = taskIconMarkup(task);
         const taskTitle = task.taskKind === "bio_link" ? t("bio_link_task_title") : task.title;
-        const taskDescription = task.taskKind === "bio_link" ? t("bio_link_task_desc") : task.description;
         const safeUrl = safeTaskHttpUrl(task.url).replaceAll("'", "\\'");
         let actionHtml;
 
@@ -2445,8 +2438,6 @@ function renderTasks() {
           <div class="taskIcon">${icon}</div>
           <div class="taskBody">
             <div class="taskTitle">${task.isSpecialOfDay ? `<span class="sponsoredTag">⭐ ${t("special_task_badge")}</span> ` : ""}${task.isSponsored ? `<span class="sponsoredTag">${t("task_sponsored_tag")}</span> ` : ""}${escapeHTML(taskTitle)}</div>
-            ${taskDescription ? `<div class="taskDesc">${escapeHTML(taskDescription)}</div>` : ""}
-            ${task.verifyType === "latest_post" ? `<div class="taskDesc">${t("task_latest_post_open_hint")}</div>` : ""}
             ${task.isSpecialOfDay && task.expiresAt ? `<div class="taskDesc" style="color:var(--warning)">⏳ ${t("special_task_deadline", { date: new Date(task.expiresAt).toLocaleString(state.language === "en" ? "en-US" : "fa-IR") })}</div>` : ""}
             <div class="taskReward">${upRewardMarkup(task.reward)}</div>
           </div>
@@ -3997,21 +3988,6 @@ function renderReferralRewardTasks() {
     </section>`;
 }
 
-function renderTeamCommissionCard() {
-  if (!state.referralLevelRates.length) return "";
-  const rows = state.referralLevelRates.map((rate, index) => `
-    <div class="flexBetween" style="padding:10px 12px;border:1px solid var(--line);border-radius:13px;background:var(--surface-2);margin-top:8px">
-      <span style="font-weight:700">${t("referral_level_label", { n: index + 1 })}</span>
-      <span class="badge gold">${formatNumber(rate)}%</span>
-    </div>`).join("");
-  return `
-    <div class="card">
-      <div class="cardHeader"><div class="cardTitle">💰 ${t("referral_team_commission_title")}</div></div>
-      <p class="cardSubtitle" style="line-height:1.8">${t("referral_team_commission_desc")}</p>
-      ${rows}
-    </div>`;
-}
-
 function renderReferralStatsCard() {
   const stats = state.referralStats;
   if (!stats) return "";
@@ -4089,7 +4065,7 @@ function renderProfileReferral() {
   const networkSize = Math.max(0, Number(stats.totalNetwork) || 0);
   const currentLevel = Math.max(0, Number(stats.currentReferralLevel) || 0);
   const rawNetwork = Array.isArray(state.referralNetworkLevels) ? state.referralNetworkLevels : [];
-  const configuredRates = Array.isArray(state.referralLevelRates) ? state.referralLevelRates : [];
+  const configuredRates = [];
   const buckets = [
     { key: "1", label: t("referral_level_label", { n: 1 }), min: 1, max: 1 },
     { key: "2", label: t("referral_level_label", { n: 2 }), min: 2, max: 2 },
@@ -4097,9 +4073,7 @@ function renderProfileReferral() {
     { key: "4plus", label: t("referral_level_4_plus"), min: 4, max: Infinity }
   ].map(bucket => {
     const rows = rawNetwork.filter(row => Number(row.level) >= bucket.min && Number(row.level) <= bucket.max);
-    const configuredRateValues = bucket.key === "4plus"
-      ? configuredRates.slice(3)
-      : [configuredRates[bucket.min - 1]];
+    const configuredRateValues = [];
     const rateValues = configuredRateValues.filter(Number.isFinite);
     return {
       ...bucket,
@@ -4141,10 +4115,7 @@ function renderProfileReferral() {
       </li>`;
   }).join("");
   const currentLevelLabel = currentLevel > 0 ? t("referral_level_label", { n: formatPoints(currentLevel) }) : "—";
-  const rewardPoints = Number(state.referralInitialRewardPoints);
-  const rewardDisplay = Number.isFinite(rewardPoints) && rewardPoints > 0
-    ? formatPoints(rewardPoints)
-    : t("referral_reward_unconfigured");
+  const rewardDisplay = formatPoints(10);
 
   return `
     <div class="referralPage referralDashboard">
@@ -4176,10 +4147,10 @@ function renderProfileReferral() {
       </section>
 
       ${renderReferralStepProgress()}
-      <section class="rf-panel" aria-labelledby="rfLevelsTitle">
-        <div class="rf-section-heading"><div><span class="rf-overline">${t("referral_rates_eyebrow")}</span><h2 id="rfLevelsTitle">${t("referral_levels_title")}</h2></div><span class="rf-section-glyph">◎</span></div>
-        <div class="rf-level-grid">${levelCards}</div>
-        <p class="rf-panel-note">${t("referral_eligible_earnings_note")}</p>
+      <section class="rf-panel" aria-labelledby="rfStagesTitle">
+        <div class="rf-section-heading"><div><span class="rf-overline">${t("referral_steps_title")}</span><h2 id="rfStagesTitle">${t("referral_levels_title")}</h2></div><span class="rf-section-glyph">✦</span></div>
+        <p class="rf-panel-note">${t("referral_how_step_3")}</p>
+        <p class="rf-panel-note">${t("referral_step_reward_fixed", { n: rewardDisplay })}</p>
       </section>
 
       <section class="rf-panel" aria-labelledby="rfNetworkTitle">
@@ -4862,14 +4833,9 @@ function renderTeamBoostCard() {
   const checks = row ? [row.channelJoined, row.walletConnected, row.freeMinerActivatedCount >= 1 && row.claimedCount >= 1] : [];
   const labels = ["team_boost_check_channel", "team_boost_check_wallet", "team_boost_check_free_claim"];
   return `<section class="teamBoostCard" aria-label="${escapeHTML(t("team_boost_title", {}, "Team Boost Miner"))}">
-    <div class="teamBoostHeader"><div class="teamBoostIdentity"><span class="teamBoostMark" aria-hidden="true"></span><div><span class="teamBoostKicker">TEAM BOOST</span><h3>${t("team_boost_title", {}, "Team Boost Miner")}</h3></div></div><strong>+30 UP/day</strong></div>
+    <div class="teamBoostHeader"><div class="teamBoostIdentity"><div class="teamBoostVisual" aria-hidden="true"><span class="teamBoostOrb teamBoostOrb--one">✦</span><span class="teamBoostOrb teamBoostOrb--two">✦</span><span class="teamBoostOrb teamBoostOrb--three">✦</span><span class="teamBoostOrbit"></span><span class="teamBoostArrow">↗</span></div><div><span class="teamBoostKicker">TEAM BOOST</span><h3>${t("team_boost_title", {}, "Team Boost Miner")}</h3></div></div><strong class="teamBoostRate">+30 <small>UP/day</small></strong></div>
     <p class="teamBoostSub">${t("team_boost_subtitle", {}, "Qualify 10 successful referrals to activate a 10-day miner.")}</p>
-    <div class="teamBoostStats">
-      <div class="teamBoostStat"><span>${t("team_boost_referrals_label", {}, "Successful referrals")}</span><b>${formatPoints(data.progressTotal || 10)}</b></div>
-      <div class="teamBoostStat"><span>${t("team_boost_daily_label", {}, "Daily mining")}</span><b>30 <small>UP/day</small></b></div>
-      <div class="teamBoostStat"><span>${t("team_boost_duration_label", {}, "Duration")}</span><b>${t("vip_plan_duration_value", { n: formatPoints(data.durationDays || 10) }, `${formatPoints(data.durationDays || 10)} days`) }</b></div>
-    </div>
-    <div class="teamBoostProgress"><span>${t("team_boost_progress", { x: data.progressToNext || 0, n: data.progressTotal || 10 }, `${data.progressToNext || 0}/${data.progressTotal || 10} qualified referrals`)}</span><b>${data.availableActivations || 0} ${t("team_boost_ready", {}, "ready")}</b></div>
+    <div class="teamBoostProgress"><div class="teamBoostProgressCopy"><span>${t("team_boost_progress", { x: data.progressToNext || 0, n: data.progressTotal || 10 }, `${data.progressToNext || 0}/${data.progressTotal || 10} qualified referrals`)}</span></div><b>${data.availableActivations || 0} ${t("team_boost_ready", {}, "ready")}</b></div>
     ${row ? `<div class="teamBoostChecks">${checks.map((ok, index) => `<span class="${ok ? "isDone" : ""}">${ok ? "✓" : "○"} ${t(labels[index], {}, ["Official channel", "2 active tasks", "Free Miner", "Mining claim", "3 active days"][index])}</span>`).join("")}</div>` : ""}
     <div class="teamBoostInstances">${active.length ? active.map(item => `<div><span>#${escapeHTML(String(item.id).slice(-6))}</span><b>${formatNumber(item.accruedTokens || 0, 6)} / 300 UP</b><small>${formatTeamBoostCountdown(item.remainingSeconds)}</small></div>`).join("") : `<p>${t("team_boost_no_instances", {}, "No active Team Boost miners yet.")}</p>`}</div>
     <div class="teamBoostActions">${data.availableActivations ? `<button type="button" class="teamBoostButton" onclick="activateTeamBoost()" ${state.teamBoostBusy ? "disabled" : ""}>${t("team_boost_activate", {}, "Activate miner")}</button>` : ""}${ready > 0 ? `<button type="button" class="teamBoostButton teamBoostButton--claim" onclick="claimTeamBoost()" ${state.teamBoostBusy ? "disabled" : ""}>${t("team_boost_claim", {}, "Collect")} ${formatNumber(ready, 6)} UP</button>` : ""}</div>
@@ -4884,6 +4850,8 @@ function renderProfileVip() {
     .sort((left, right) => Number(left.planNumber) - Number(right.planNumber));
   const themeByPlan = { 0: "cyan", 1: "bronze", 2: "silver", 3: "gold", 4: "neon", 5: "cyan", 6: "sapphire", 7: "emerald", 8: "ruby", 9: "emerald", 10: "ultimate" };
   const iconByPlan = { 0: "⛏", 1: "◈", 2: "✦", 3: "♛", 4: "✦", 5: "⬡", 6: "✧", 7: "◆", 8: "♦", 9: "⬦", 10: "♛" };
+  const proArtworkByPlan = { 4: "vip-pro-neon-crystal.webp", 5: "miners/platinum-miner.png", 6: "vip-pro-sapphire-crystal.webp", 7: "vip-pro-emerald-crystal.webp" };
+  const proCardThemeByPlan = { 4: "neon", 5: "platinum", 6: "sapphire", 7: "emerald" };
   const planCards = visiblePlans.map(plan => {
     const planNumber = Number(plan.planNumber);
     const planName = String(plan.displayName || minerDisplayName(plan.planNumber));
@@ -4901,6 +4869,18 @@ function renderProfileVip() {
       : normalizedPlanName.includes("gold") ? "gold"
         : normalizedPlanName.includes("platinum") ? "ultimate"
           : themeByPlan[planNumber] || "sapphire";
+    const isUltimate = planNumber >= 8;
+    const ultimateMinerType = planNumber === 8 ? "obsidian" : planNumber === 9 ? "crown" : "imperial";
+    const ultimateMinerArtworkByType = { obsidian: "img/miners/obsidian-miner-user.webp", crown: "img/miners/crown-miner-original.webp", imperial: "img/miners/imperial-miner-user.webp" };
+    const ultimateMinerIcon = planNumber === 8
+      ? '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="m7 6 18 18M9 24 24 9"/><path d="m4 8 10 10M18 14l10 10"/></svg>'
+      : '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M4 11 9 7l7 3 7-3 5 4-3 12H7L4 11Z"/><path d="m9 7 7 13L23 7M4 11h24M8 27h16"/></svg>';
+    const ultimateMinerBadgeIcon = planNumber === 8
+      ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 5 14 14M7 19 19 7"/><path d="m3 7 8 8M13 11l8 8"/></svg>'
+      : planNumber === 9
+        ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 8 4 3 5-6 5 6 4-3-2 11H5L3 8Zm3 14h12"/></svg>'
+        : iconByPlan[planNumber] || "✦";
+    const ultimateClass = isUltimate ? " vipPlanCard--ultimate" : "";
     const spotlightClass = [3, 6, 10].includes(planNumber) ? ` vipPlanCard--spotlight vipPlanCard--spotlight-${planNumber}` : "";
     const statusKey = isFreeVip0
       ? freeActive ? "vip0_active_remaining" : freeClaimed ? "vip0_claimed" : available ? "vip0_free" : "vip0_unavailable"
@@ -4929,20 +4909,64 @@ function renderProfileVip() {
     const isNewVipPolicy = plan.policyVersion === "v2_100d";
     const dailyTotalPayoutPoints = Number(plan.dailyTotalPayoutPoints || 0);
     const miningDailyRate = isFreeVip0 ? dailyAveragePoints : Number(plan.miningDailyRate ?? plan.dailyTotalPayoutPoints ?? dailyAveragePoints) || 0;
+    const isProPlan = !isFreeVip0 && getPlanCategory(planNumber) === "pro";
+    const dailyIncomePoints = miningDailyRate;
+    const totalRewardPoints = Number(isNewVipPolicy ? plan.totalReceivedPoints : plan.totalRewardPoints) || 0;
     const isPurchasing = vipPurchasingPlanNumbers.has(planNumber);
-    const artwork = normalizedPlanName.includes("silver") ? "img/miners/silver-miner.png"
+    const artwork = normalizedPlanName.includes("bronze") ? "img/miners/bronze-miner.webp"
+      : normalizedPlanName.includes("silver") ? "img/miners/silver-miner.png"
       : normalizedPlanName.includes("gold") ? "img/miners/gold-miner.png"
         : normalizedPlanName.includes("platinum") ? "img/miners/platinum-miner.png" : "";
+    if (isProPlan) {
+      const proArtwork = proArtworkByPlan[planNumber] || proArtworkByPlan[4];
+      const proTheme = normalizedPlanName.includes("platinum") ? "platinum"
+        : normalizedPlanName.includes("sapphire") ? "sapphire"
+          : normalizedPlanName.includes("emerald") ? "emerald"
+            : proCardThemeByPlan[planNumber] || "neon";
+      const proStateLabel = (isOwned || !available) && statusKey ? statusLabel : "";
+      const proTitleParts = planName.match(/^(.*?)\s+(Miner)$/i);
+      const proTitleMarkup = proTitleParts
+        ? `${escapeHTML(proTitleParts[1])} <span class="vipProMinerTitleType">${escapeHTML(proTitleParts[2])}</span>`
+        : escapeHTML(planName);
+      const proBadgeIcon = planNumber === 5
+        ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 7 5 4 4-7 4 7 5-4-2 12H5L3 7Zm2 14h14"/></svg>'
+        : planNumber === 4
+          ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 2.5 6.5L21 11l-6.5 2.5L12 20l-2.5-6.5L3 11l6.5-2.5L12 2Z"/></svg>'
+          : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14l3 4-10 10L2 11l3-4Zm0 0 7 14 7-14M2 11h20M9 7l3 4 3-4Z"/></svg>';
+      return `
+      <article class="vipPlanCard vipProMinerCard vipPlanCard--${theme} vipProMinerCard--${proTheme}" data-vip-plan="${planNumber}" data-pro-miner="${planNumber}">
+        <div class="vipPlanGlow" aria-hidden="true"></div>
+        <div class="vipProMinerHeader">
+          <div class="vipPlanTitleWrap"><span class="vipPlanMark" aria-hidden="true">${proBadgeIcon}</span><div class="vipProMinerTitle">${proTitleMarkup}</div></div>
+          ${proStateLabel ? `<span class="vipPlanBadge ${statusClass}">${proStateLabel}</span>` : ""}
+        </div>
+        <div class="vipProMinerBody">
+          <div class="vipProMinerArtwork"><img src="img/${proArtwork}" alt="" loading="lazy" decoding="async"><span class="vipProMinerOrbit" aria-hidden="true"></span></div>
+          <div class="vipProMinerStats">
+            <div class="vipProMinerStat"><span class="vipProMinerStatIcon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 3v3m10-3v3M4 9h16M5 5h14v15H5z"/></svg></span><span>${t("vip_plan_duration_label")}</span><b>${t("vip_plan_duration_value", { n: formatPoints(displayedDurationDays) })}</b></div>
+            <div class="vipProMinerStat"><span class="vipProMinerStatIcon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m12 2 9 5v10l-9 5-9-5V7l9-5Zm-9 5 9 5 9-5m-9 5v10"/></svg></span><span>${t("vip_daily_total_label")}</span><b>${upRewardMarkup(dailyIncomePoints, false)}</b></div>
+            <div class="vipProMinerStat"><span class="vipProMinerStatIcon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m6 3 12 0 4 6-10 12L2 9l4-6Zm-4 6h20M6 3l6 6 6-6"/></svg></span><span>${t("vip_plan_cost_label")}</span><b>${upRewardMarkup(plan.pricePoints, false)}</b></div>
+          </div>
+        </div>
+        <div class="vipProMinerRate" role="img" aria-label="${t("vip_mining_package_rate")}: +${formatNumber(miningDailyRate, 2)} UP/day, +${formatNumber(miningDailyRate / 86400, 6)} UP/s">
+          <span class="vipProMinerBolt" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M13.2 1.8 4.6 13h6.1l-.7 9.2L19.4 10h-6.2l1.1-8.2Z"/></svg></span>
+          <b class="vipProMinerRateDaily">+${formatNumber(miningDailyRate, 2)} UP/day</b>
+          <small class="vipProMinerRateSecond">+${formatNumber(miningDailyRate / 86400, 6)} UP/s</small>
+          <span class="vipProMinerRateCaption"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20V4M3 20h18M6 16l4-5 3 3 5-8"/><path d="M14 6h4v4"/></svg><span>${t("vip_mining_package_rate")}</span></span>
+        </div>
+        <button type="button" class="vipPlanButton vipProMinerButton ${available ? (canAfford ? "vipPlanButton--primary" : "vipPlanButton--insufficient") : "vipPlanButton--secondary"}" ${available && canAfford && !isPurchasing ? "" : "disabled"} onclick="purchaseVipPlan(${planNumber})"><span class="vipProMinerButtonText">${isPurchasing ? t("vip_buying") : buttonLabel}</span><span class="vipProMinerArrow" aria-hidden="true">›</span></button>
+      </article>`;
+    }
     return `
-      <article class="vipPlanCard vipPlanCard--${theme}${spotlightClass}" data-vip-plan="${planNumber}">
+      <article class="vipPlanCard vipPlanCard--${theme}${ultimateClass}${spotlightClass}" data-vip-plan="${planNumber}">
         <div class="vipPlanGlow" aria-hidden="true"></div>
         <div class="vipPlanHero">
-          <div class="vipPlanVisual" aria-hidden="true">
-            ${artwork ? `<img class="vipPlanArtwork" src="${artwork}" alt="">` : `<span class="vipPlanFallbackArt">${iconByPlan[planNumber] || "✦"}</span>`}
+          <div class="vipPlanVisual${isUltimate ? ` ultimateMinerVisual ultimateMinerVisual--${ultimateMinerType}` : ""}" aria-hidden="true">
+            ${isUltimate ? `<img class="ultimateMinerArtwork" src="${ultimateMinerArtworkByType[ultimateMinerType]}" alt="" loading="lazy" decoding="async"><span class="ultimateMinerArtifact ultimateMinerArtifact--${ultimateMinerType}">${ultimateMinerIcon}</span>` : artwork ? `<img class="vipPlanArtwork" src="${artwork}" alt="">` : `<span class="vipPlanFallbackArt">${iconByPlan[planNumber] || "✦"}</span>`}
           </div>
           <div class="vipPlanHeroContent">
             <div class="vipPlanTopline">
-              <div class="vipPlanTitleWrap"><span class="vipPlanMark" aria-hidden="true">${iconByPlan[planNumber] || "✦"}</span><div class="vipPlanTitle">${escapeHTML(planName)}</div></div>
+              <div class="vipPlanTitleWrap${isUltimate ? " vipUltimateTitleWrap" : ""}"><span class="vipPlanMark" aria-hidden="true">${isUltimate ? ultimateMinerBadgeIcon : iconByPlan[planNumber] || "✦"}</span><div class="vipPlanTitle">${escapeHTML(planName)}</div></div>
               ${statusKey ? `<span class="vipPlanBadge ${statusClass}">${statusLabel}</span>` : ""}
             </div>
             <div class="vipPlanStats">
@@ -4953,9 +4977,9 @@ function renderProfileVip() {
           </div>
         </div>
         <div class="vipPlanInfo">
-          ${isFreeVip0 ? "" : `<div class="vipPlanMiningRate"><span>${t("vip_mining_package_rate")}</span><b>+${formatNumber(miningDailyRate, 2)} UP/day <small>+${formatNumber(miningDailyRate / 86400, 6)} UP/s</small></b></div>`}
+          ${isFreeVip0 ? "" : `<div class="vipPlanMiningRate${isUltimate ? ` vipUltimateMiningRate vipUltimateMiningRate--${ultimateMinerType}` : ""}"><span>${t("vip_mining_package_rate")}</span><b>+${formatNumber(miningDailyRate, 2)} UP/day <small>+${formatNumber(miningDailyRate / 86400, 6)} UP/s</small></b></div>`}
           ${isNewVipPolicy || isFreeVip0 ? "" : `<div class="vipPlanDaily">${t("vip_daily_average", { n: formatPoints(dailyAveragePoints) })}</div>`}
-          <button type="button" class="vipPlanButton ${available ? (canAfford ? "vipPlanButton--primary" : "vipPlanButton--insufficient") : "vipPlanButton--secondary"}" ${available && canAfford && !isPurchasing ? "" : "disabled"} onclick="${isFreeVip0 ? "activateVip0FreePlan()" : `purchaseVipPlan(${planNumber})`}">${isPurchasing ? (isFreeVip0 ? t("vip0_activating") : t("vip_buying")) : buttonLabel}</button>
+          <button type="button" class="vipPlanButton ${available ? (canAfford ? "vipPlanButton--primary" : "vipPlanButton--insufficient") : "vipPlanButton--secondary"}" ${available && canAfford && !isPurchasing ? "" : "disabled"} onclick="${isFreeVip0 ? "activateVip0FreePlan()" : `purchaseVipPlan(${planNumber})`}">${isPurchasing ? (isFreeVip0 ? t("vip0_activating") : t("vip_buying")) : buttonLabel}${isUltimate ? '<span class="vipPlanArrow" aria-hidden="true">›</span>' : ""}</button>
         </div>
       </article>${isFreeVip0 ? renderTeamBoostCard() : ""}`;
   }).join("");

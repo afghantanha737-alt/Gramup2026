@@ -1,9 +1,29 @@
 'use strict';
 
 const assert = require('node:assert/strict');
-const { claimDepositVerificationAttempt, persistSubmittedDepositProof } = require('../utils/depositProof');
+const { claimDepositVerificationAttempt, legacyJettonPendingDepositFilter, persistSubmittedDepositProof } = require('../utils/depositProof');
 
 async function run() {
+  const legacyFilter = legacyJettonPendingDepositFilter('user-proof-test');
+  assert.deepEqual(legacyFilter, {
+    user: 'user-proof-test',
+    status: 'pending',
+    assetType: { $in: [null, ''] }
+  });
+  const syntheticDeposits = [
+    { id: 'legacy-missing', user: 'user-proof-test', status: 'pending' },
+    { id: 'legacy-null', user: 'user-proof-test', status: 'pending', assetType: null },
+    { id: 'legacy-empty', user: 'user-proof-test', status: 'pending', assetType: '' },
+    { id: 'active-gram', user: 'user-proof-test', status: 'pending', assetType: 'native_gram' },
+    { id: 'active-usdt', user: 'user-proof-test', status: 'pending', assetType: 'jetton_usdt' },
+    { id: 'already-verifying', user: 'user-proof-test', status: 'verifying' }
+  ];
+  const matchingLegacy = syntheticDeposits.filter(item => item.user === legacyFilter.user
+    && item.status === legacyFilter.status
+    && (item.assetType == null || item.assetType === ''));
+  assert.deepEqual(matchingLegacy.map(item => item.id), ['legacy-missing', 'legacy-null', 'legacy-empty'],
+    'legacy cleanup must not mark an active native GRAM invoice Rejected');
+
   const signedBoc = 'te6ccgEBAQEABgAACAEAAQ==';
   const record = {
     _id: 'deposit-proof-test',
@@ -110,7 +130,7 @@ async function run() {
   });
   assert.equal(staleClaim, null, 'stale attempts cannot claim after a newer UUID has taken over');
 
-  console.log('PASS — signed proof survives provider errors and UUID fencing rejects same-millisecond stale completions');
+  console.log('PASS — legacy cleanup preserves active GRAM invoices; signed proof survives provider errors and UUID fencing rejects stale completions');
 }
 
 run().catch(error => {

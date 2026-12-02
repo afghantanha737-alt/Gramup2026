@@ -7,6 +7,7 @@ const ReferralRelationship = require('../models/ReferralRelationship');
 const { withMongoTransaction } = require('./mongoTransaction');
 const notificationDelivery = require('./notificationDelivery');
 const { completeReferralStepInSession } = require('./referralSteps');
+const { REFERRAL_POLICY_VERSION, REFERRAL_POLICY_EFFECTIVE_AT } = require('./referralPolicy');
 const {
   DEFAULT_REFERRAL_LEVEL_RATES,
   DEFAULT_REFERRAL_INITIAL_REWARD_POINTS,
@@ -49,7 +50,8 @@ async function getReferralSettings(session) {
   if (session) query = query.session(session);
   const settings = await query;
   return {
-    rates: safeRates(settings),
+    // The current policy has no percentage or multi-level commission path.
+    rates: [1],
     // Exact current policy: each newly linked eligible direct invite credits 10 Points.
     // The persisted setting is intentionally not read, so stale admin values cannot alter it.
     initialRewardPoints: DEFAULT_REFERRAL_INITIAL_REWARD_POINTS,
@@ -85,7 +87,7 @@ function relationStatus(users) {
 
 async function createOrUpdateRelationship({ referrerId, referredUserId, level, status, source, session, initialRewardStatus, welcomeRewardStatus }) {
   const update = {
-    $set: { level, status, statusReason: status === 'active' ? '' : status, source },
+    $set: { level, status, statusReason: status === 'active' ? '' : status, source, referralPolicyVersion: REFERRAL_POLICY_VERSION },
     $setOnInsert: {
       referrerId,
       referredUserId,
@@ -112,6 +114,9 @@ async function linkReferral({ referredUserId, referrerId, riskScore = 0, riskFla
     let invitee = await sessionQuery(User.findById(referredUserId), session);
     const referrer = await sessionQuery(User.findById(referrerId), session);
     if (!invitee || !referrer || referrer.isBanned) return { linked: false, reason: 'invalid_referrer' };
+    if (!invitee.createdAt || new Date(invitee.createdAt) < REFERRAL_POLICY_EFFECTIVE_AT) {
+      return { linked: false, reason: 'legacy_exempt' };
+    }
     if (invitee.referredBy && String(invitee.referredBy) !== String(referrer._id)) return { linked: false, reason: 'already_linked' };
 
     let cycleCursor = referrer;
@@ -129,7 +134,8 @@ async function linkReferral({ referredUserId, referrerId, riskScore = 0, riskFla
         { _id: invitee._id, referredBy: null },
         { $set: {
           referredBy: referrer._id,
-          referralInitialRewardEligible: true,
+          referralInitialRewardEligible: false,
+          referralPolicyVersion: REFERRAL_POLICY_VERSION,
           referralRiskScore: Math.max(0, Number(riskScore) || 0),
           referralRiskFlags: Array.isArray(riskFlags) ? riskFlags : []
         } },
@@ -158,8 +164,8 @@ async function linkReferral({ referredUserId, referrerId, riskScore = 0, riskFla
         status: chainStatus,
         source,
         session,
-        initialRewardStatus: level === 1 ? (linkedNow || invitee.referralInitialRewardEligible ? 'pending' : 'legacy_exempt') : 'not_applicable',
-        welcomeRewardStatus: level === 1 ? (linkedNow || invitee.referralInitialRewardEligible ? 'pending' : 'legacy_exempt') : 'not_applicable'
+        initialRewardStatus: 'legacy_exempt',
+        welcomeRewardStatus: 'legacy_exempt'
       });
       if (level === 1) directRelationship = relationship;
       if (!currentAncestor.referredBy) break;
@@ -195,7 +201,7 @@ async function linkReferral({ referredUserId, referrerId, riskScore = 0, riskFla
       paymentGatePassed: paymentGateReasons.length === 0,
       paymentGateReasons
     });
-    if (invitee.referralInitialRewardEligible && directRelationship?.status === 'active') {
+    if (false && invitee.referralInitialRewardEligible && directRelationship?.status === 'active') {
       const claimed = await User.findOneAndUpdate(
         { _id: invitee._id, referredBy: referrer._id, referralInitialRewardEligible: true },
         { $set: { referralInitialRewardEligible: false } },
@@ -249,7 +255,7 @@ async function linkReferral({ referredUserId, referrerId, riskScore = 0, riskFla
 
     // The invitee welcome credit is separate from the inviter's fixed +10 and
     // is not an eligible original earning for downstream commissions.
-    if (linkedNow && directRelationship?.status === 'active' && directRelationship.welcomeRewardStatus === 'pending') {
+    if (false && linkedNow && directRelationship?.status === 'active' && directRelationship.welcomeRewardStatus === 'pending') {
       const welcomeSourceId = `referral-welcome:${invitee._id}`;
       const welcomeTransactionId = deterministicTransactionId('RW', invitee._id);
       const welcomeClaim = await ReferralRelationship.findOneAndUpdate(
@@ -446,6 +452,10 @@ async function linkReferralByCode(options = {}) {
 
 /** Distributes commission only from the original earning ledger row, never from referral credits. */
 async function distributeReferralCommissions(earningEntry, session) {
+  // Percentage/commission referrals are retired. Historical ledger rows remain
+  // auditable, but no new referral_commission row may ever be created.
+  return [];
+  /*
   const amount = Number(earningEntry?.amount);
   if (!session || !earningEntry?.user || !Number.isFinite(amount) || amount <= 0 || earningEntry.currency !== 'points') return [];
   const { isEligibleOriginalEarn } = require('./referralCore');
@@ -516,6 +526,7 @@ async function distributeReferralCommissions(earningEntry, session) {
     child = ancestor;
   }
   return paid;
+  */
 }
 
 module.exports = {

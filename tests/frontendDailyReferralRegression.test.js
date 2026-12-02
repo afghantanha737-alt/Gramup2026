@@ -47,27 +47,15 @@ assert.match(app, /window\.addEventListener\("pageshow"/);
 assert.match(app, /now - lastUserDataReturnRefreshAt < CLIENT_DATA_TTL_MS/);
 assert.doesNotMatch(app, /userDataReturnRefresh.*setInterval/);
 
-// F02: levels 4, 5, ... are aggregated together and all configured downstream
-// rates are retained for the displayed 4+ policy rather than using a 2% literal.
-const fixture = aggregateReferralBuckets([
-  { level: 4, members: 2, activeMembers: 1, commissionPoints: 7 },
-  { level: 5, members: 3, activeMembers: 2, commissionPoints: 11 },
-  { level: 6, members: 1, activeMembers: 1, commissionPoints: 5 }
-], [10, 5, 3, 2, 1, 0.5]);
-assert.deepStrictEqual(fixture[3], {
-  key: '4plus', members: 6, active: 4, earned: 23, rates: [2, 1, 0.5]
-});
-assert.match(app, /key: "4plus"[\s\S]*?max: Infinity/);
-assert.match(app, /configuredRates\.slice\(3\)/);
-assert.match(app, /rateLabel/);
-assert.doesNotMatch(app, /bucket\.key === "4plus" \? 2/);
+// F02: the current frontend has no percentage or multi-level commission UI.
+assert.match(app, /const configuredRates = \[\]/);
+assert.doesNotMatch(app, /configuredRates\.slice\(3\)/);
+assert.doesNotMatch(app, /referral_team_commission_title/);
 
-// F03: reward copy comes from the server-populated state and has an explicit
-// unconfigured fallback instead of silently advertising ten points.
+// F03: every stage has the fixed 10 UP reward; no legacy initial reward fallback.
 assert.match(app, /referralInitialRewardPoints: 0/);
-assert.match(app, /const rewardPoints = Number\(state\.referralInitialRewardPoints\)/);
-assert.match(app, /referral_reward_unconfigured/);
-assert.doesNotMatch(app, /const rewardPoints = 10/);
+assert.match(app, /const rewardDisplay = formatPoints\(10\)/);
+assert.doesNotMatch(app, /referral_reward_unconfigured/);
 
 // F06: both level badge sinks escape server-controlled values.
 assert.strictEqual((app.match(/escapeHTML\(level\.badge\)/g) || []).length, 2);

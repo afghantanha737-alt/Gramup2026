@@ -1,6 +1,18 @@
 'use strict';
 
 const DEPOSIT_MISMATCH_REJECTION_ATTEMPTS = 3;
+const LEGACY_JETTON_DEPOSIT_DISABLED_NOTE = 'legacy_jetton_deposit_disabled';
+
+function legacyJettonPendingDepositFilter(userId) {
+  return { user: userId, status: 'pending', assetType: { $in: [null, ''] } };
+}
+
+function isAutoRejectedLegacyGramDeposit(deposit) {
+  return deposit?.status === 'rejected'
+    && deposit.assetType === 'native_gram'
+    && String(deposit.token || '').toUpperCase() === 'GRAM'
+    && deposit.verificationNote === LEGACY_JETTON_DEPOSIT_DISABLED_NOTE;
+}
 
 function isAutoRejectedSignedUsdtDeposit(deposit) {
   return deposit?.status === 'rejected'
@@ -76,7 +88,10 @@ async function claimDepositVerificationAttempt({
 
 module.exports = {
   DEPOSIT_MISMATCH_REJECTION_ATTEMPTS,
+  LEGACY_JETTON_DEPOSIT_DISABLED_NOTE,
   claimDepositVerificationAttempt,
+  isAutoRejectedLegacyGramDeposit,
+  legacyJettonPendingDepositFilter,
   isAutoRejectedSignedUsdtDeposit,
   persistSubmittedDepositProof
 };
