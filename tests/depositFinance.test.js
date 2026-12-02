@@ -77,6 +77,33 @@ function mockDependencies(record) {
 }
 
 async function run() {
+  for (const invalidAmount of [0, -0.01, Number.NaN, Number.POSITIVE_INFINITY]) {
+    const invalidDeps = mockDependencies(makeRecord());
+    await assert.rejects(
+      creditVerifiedDeposit({
+        depositId: 'deposit-invalid-amount',
+        verification: { status: 'verified', txHash: 'f'.repeat(64), amount: invalidAmount },
+        ...invalidDeps
+      }),
+      error => error.code === 'INVALID_VERIFIED_DEPOSIT'
+    );
+    assert.deepEqual(invalidDeps.counts(), { ledgerCalls: 0, adminLogCalls: 0, userUpdateCalls: 0 },
+      'non-positive or non-finite verified amounts must not reach accounting writes');
+  }
+
+  const unsupportedTokenRecord = makeRecord({ token: 'BTC', status: 'pending' });
+  const unsupportedTokenDeps = mockDependencies(unsupportedTokenRecord);
+  await assert.rejects(
+    creditVerifiedDeposit({
+      depositId: unsupportedTokenRecord._id,
+      verification: { status: 'verified', txHash: 'f'.repeat(64), amount: 1 },
+      ...unsupportedTokenDeps
+    }),
+    error => error.code === 'UNSUPPORTED_DEPOSIT_TOKEN'
+  );
+  assert.deepEqual(unsupportedTokenDeps.counts(), { ledgerCalls: 0, adminLogCalls: 0, userUpdateCalls: 0 },
+    'unsupported assets must not reach balance, ledger, or audit writes');
+
   const accepted = makeRecord();
   assert.equal(isAutoRejectedSignedUsdtDeposit(accepted), true);
   assert.equal(isAutoRejectedSignedUsdtDeposit(makeRecord({ verificationMismatchCount: 2 })), false);

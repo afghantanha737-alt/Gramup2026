@@ -32,10 +32,17 @@
 
 ## فاز ۲ — رفع باگ‌ها و سخت‌سازی نقاط بحرانی
 
-- [ ] audit مسیرهای مالی GRAM/USDT/UP: validation، idempotency، ledger، rollback، finality و error handling.
+- [x] audit مسیرهای مالی GRAM/USDT/UP: validation، idempotency، ledger، rollback، finality و error handling؛ مسیرهای Deposit/Withdrawal/Exchange/Ledger/TON verification بررسی و validation نهایی Deposit سخت‌گیرانه شد.
 - [ ] audit احراز هویت Telegram/Wallet، کنترل دسترسی Admin، membership gate و rate limiting.
 - [ ] audit ورودی‌های frontend/admin، خروجی‌های HTML، مسیرهای upload و جلوگیری از XSS/تزریق.
 - [ ] افزودن تست edge-case برای retry، timeout، duplicate request، stale state و provider failure.
+
+### ثبت اجرای audit مالی — ۱۴۰۵/۰۹/۱۱
+
+- `creditVerifiedDeposit` اکنون مبلغ صفر، منفی یا غیرمتناهی را پیش از transaction رد می‌کند و token خارج از `GRAM/USDT` را پیش از هر balance/ledger/admin write رد می‌کند.
+- idempotency، journal append-only، rollback و finality در مسیرهای موجود با تست‌های متمرکز بررسی شدند؛ هیچ عملیات واقعی TON یا تغییر production انجام نشد.
+- تست‌های `depositFinance`، `financialAudit`، `financialMutationGuards`، `exchangeAmounts`، `tonDeposit`، `tonUsdt`، `tonPayoutVerification`، `depositProof`، `depositReconciler` و `conversionWithdrawalReferralGate` موفق شدند؛ `node --check` و `git diff --check` نیز موفق بودند.
+- اجرای `npm test` با همان regression قبلی در `tests/vipRedesign.test.js` متوقف شد: انتظار نسخه `style.css?v=miners_reference_20261201_2` با مقدار موجود `_3` هم‌خوان نیست؛ در تست‌های مالی هیچ failure جدیدی مشاهده نشد.
 
 ## فاز ۳ — معماری، عملکرد و داده
 

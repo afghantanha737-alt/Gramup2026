@@ -26,7 +26,8 @@ async function creditVerifiedDeposit({
   recordAdminLog = recordAdminLogRequired,
   transactionRunner = withMongoTransaction
 }) {
-  if (!depositId || verification?.status !== 'verified' || !verification.txHash || !Number.isFinite(Number(verification.amount))) {
+  if (!depositId || verification?.status !== 'verified' || !verification.txHash
+    || !Number.isFinite(Number(verification.amount)) || Number(verification.amount) <= 0) {
     const error = new Error('اطلاعات تراکنش برای اعتباردهی Deposit کامل نیست.');
     error.code = 'INVALID_VERIFIED_DEPOSIT';
     throw error;
@@ -85,6 +86,11 @@ async function creditVerifiedDeposit({
     }
 
     const token = String(claimed.token || 'USDT').toUpperCase();
+    if (!['GRAM', 'USDT'].includes(token)) {
+      const error = new Error('دارایی Deposit برای اعتباردهی پشتیبانی نمی‌شود.');
+      error.code = 'UNSUPPORTED_DEPOSIT_TOKEN';
+      throw error;
+    }
     const balanceField = token === 'GRAM' ? 'gramBalance' : 'usdtBalance';
     const currency = token === 'GRAM' ? 'gram' : 'usdt';
     const updatedUser = await UserModel.findByIdAndUpdate(
