@@ -70,7 +70,7 @@ const {
   messageHashFromBoc
 } = require('../utils/tonUsdt');
 const { usdtMinimumToBaseUnits, gramMinimumToNanoGram } = require('../utils/tonAmountThresholds');
-const { claimDepositVerificationAttempt, persistSubmittedDepositProof } = require('../utils/depositProof');
+const { claimDepositVerificationAttempt, legacyJettonPendingDepositFilter, persistSubmittedDepositProof } = require('../utils/depositProof');
 const { comment } = require('@ton/ton');
 const { getLiveRates } = require('./stonFi');
 
@@ -891,11 +891,10 @@ router.post('/deposits', auth, sensitiveRateLimit('general'), async (req, res) =
     return res.status(400).json({ success: false, code: 'DEPOSIT_BELOW_MINIMUM', message: `حداقل مبلغ واریز ${assetDeposit.minimum} ${asset.token} است.` });
   }
 
-  // Close any unverified invoice from the former Jetton-only implementation. It is
-  // never eligible for TON USDT Jetton credit; changing status releases the legacy
-  // one-pending-invoice-per-user unique index without altering balances.
+  // Close only legacy invoices without an asset type. Native GRAM requests are
+  // valid deposits and must remain open so their original reference can be checked.
   await Deposit.updateMany(
-    { user: req.dbUser._id, status: 'pending', assetType: { $ne: 'jetton_usdt' } },
+    legacyJettonPendingDepositFilter(req.dbUser._id),
     { $set: { status: 'rejected', verificationNote: 'legacy_jetton_deposit_disabled', verifiedAt: new Date() } }
   );
   // Cancel unsigned intents left behind by a rejected wallet prompt or closed app.

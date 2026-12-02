@@ -5,7 +5,7 @@ const User = require('../models/User');
 const { recordLedgerRequired } = require('./ledger');
 const { recordAdminLogRequired } = require('./adminLog');
 const { withMongoTransaction } = require('./mongoTransaction');
-const { DEPOSIT_MISMATCH_REJECTION_ATTEMPTS } = require('./depositProof');
+const { DEPOSIT_MISMATCH_REJECTION_ATTEMPTS, LEGACY_JETTON_DEPOSIT_DISABLED_NOTE } = require('./depositProof');
 
 /**
  * Credits one already provider-verified TON GRAM or USDT deposit exactly once.
@@ -47,6 +47,12 @@ async function creditVerifiedDeposit({
             { submittedBoc: { $type: 'string', $ne: '' } },
             { submittedTxHash: { $type: 'string', $ne: '' } }
           ]
+        },
+        {
+          status: 'rejected',
+          assetType: 'native_gram',
+          token: 'GRAM',
+          verificationNote: LEGACY_JETTON_DEPOSIT_DISABLED_NOTE
         }
       ]
     };

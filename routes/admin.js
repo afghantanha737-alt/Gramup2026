@@ -58,7 +58,7 @@ const { toCents: vipReserveToCents, fundReserve: fundVipReserve, reserveSnapshot
 const { isTestEnvironment, normalizeAllowedTelegramIds } = require('../utils/maintenance');
 const { isTestDeleteEnvironment } = require('../utils/adminUserDeletion');
 const { creditVerifiedDeposit, rejectPendingDeposit } = require('../utils/depositFinance');
-const { isAutoRejectedSignedUsdtDeposit } = require('../utils/depositProof');
+const { isAutoRejectedLegacyGramDeposit, isAutoRejectedSignedUsdtDeposit } = require('../utils/depositProof');
 const { buildVipReserveReport, buildVipReserveWorkbook } = require('../utils/vipReserveReport');
 const { pricingForVipPlan, pricePointsForVipPlan } = require('../utils/vipPricing');
 const { VIP0_POLICY_VERSION, newVipPolicyForPlan, dailyPointsCentsFromBps, periodRewardPercentForPlan } = require('../utils/vipPolicy');
@@ -1108,7 +1108,8 @@ router.post('/deposits/:id/approve', async (req, res) => {
   const deposit = await Deposit.findOne({ _id: req.params.id, assetType: { $in: ['native_gram', 'jetton_usdt'] } });
   if (!deposit) return res.status(404).json({ success: false, message: 'Deposit پیدا نشد.' });
   const isAutoRejectedSignedUsdt = isAutoRejectedSignedUsdtDeposit(deposit);
-  if (!['pending', 'verifying'].includes(deposit.status) && !isAutoRejectedSignedUsdt) {
+  const isAutoRejectedLegacyGram = isAutoRejectedLegacyGramDeposit(deposit);
+  if (!['pending', 'verifying'].includes(deposit.status) && !isAutoRejectedSignedUsdt && !isAutoRejectedLegacyGram) {
     return res.status(409).json({ success: false, code: 'DEPOSIT_NOT_PENDING', message: 'این Deposit دیگر در انتظار تأیید نیست.' });
   }
   const submittedHash = normalizeTonTxHash(req.body?.txHash) || messageHashFromBoc(deposit.submittedBoc);

@@ -2,7 +2,7 @@
 
 const assert = require('node:assert/strict');
 const { creditVerifiedDeposit } = require('../utils/depositFinance');
-const { DEPOSIT_MISMATCH_REJECTION_ATTEMPTS, isAutoRejectedSignedUsdtDeposit } = require('../utils/depositProof');
+const { DEPOSIT_MISMATCH_REJECTION_ATTEMPTS, isAutoRejectedLegacyGramDeposit, isAutoRejectedSignedUsdtDeposit } = require('../utils/depositProof');
 
 function makeRecord(overrides = {}) {
   return {
@@ -21,7 +21,8 @@ function makeRecord(overrides = {}) {
 }
 
 function mockDependencies(record) {
-  const user = { _id: record.user, usdtBalance: 0 };
+  const balanceField = String(record.token || '').toUpperCase() === 'GRAM' ? 'gramBalance' : 'usdtBalance';
+  const user = { _id: record.user, [balanceField]: 0 };
   let ledgerCalls = 0;
   let adminLogCalls = 0;
   let userUpdateCalls = 0;
@@ -29,18 +30,26 @@ function mockDependencies(record) {
     async findOneAndUpdate(filter, update) {
       assert.equal(filter._id, record._id);
       assert.equal(filter.txHashNormalized.$exists, false);
-      const [activeBranch, rejectedBranch] = filter.$or;
+      const [activeBranch, rejectedBranch, legacyGramBranch] = filter.$or;
       assert.deepEqual(activeBranch.status.$in, ['pending', 'verifying']);
       assert.equal(rejectedBranch.status, 'rejected');
       assert.equal(rejectedBranch.assetType, 'jetton_usdt');
       assert.equal(rejectedBranch.token, 'USDT');
+      assert.equal(legacyGramBranch.status, 'rejected');
+      assert.equal(legacyGramBranch.assetType, 'native_gram');
+      assert.equal(legacyGramBranch.token, 'GRAM');
+      assert.equal(legacyGramBranch.verificationNote, 'legacy_jetton_deposit_disabled');
       const hasProof = Boolean(record.submittedBoc || record.submittedTxHash);
-      const autoRejected = record.status === 'rejected'
+      const autoRejectedUsdt = record.status === 'rejected'
         && record.assetType === 'jetton_usdt'
         && record.token === 'USDT'
         && record.verificationMismatchCount >= DEPOSIT_MISMATCH_REJECTION_ATTEMPTS
         && hasProof;
-      if (record.txHashNormalized || (!['pending', 'verifying'].includes(record.status) && !autoRejected)) return null;
+      const autoRejectedLegacyGram = record.status === 'rejected'
+        && record.assetType === 'native_gram'
+        && record.token === 'GRAM'
+        && record.verificationNote === 'legacy_jetton_deposit_disabled';
+      if (record.txHashNormalized || (!['pending', 'verifying'].includes(record.status) && !autoRejectedUsdt && !autoRejectedLegacyGram)) return null;
       if (filter.verificationAttemptId && record.verificationAttemptId !== filter.verificationAttemptId) return null;
       Object.assign(record, update.$set);
       return { ...record };
@@ -52,7 +61,7 @@ function mockDependencies(record) {
   const UserModel = {
     async findByIdAndUpdate(_id, update) {
       userUpdateCalls += 1;
-      user.usdtBalance += update.$inc.usdtBalance;
+      user[balanceField] += update.$inc[balanceField];
       return { ...user };
     }
   };
@@ -73,6 +82,35 @@ async function run() {
   assert.equal(isAutoRejectedSignedUsdtDeposit(makeRecord({ verificationMismatchCount: 2 })), false);
   assert.equal(isAutoRejectedSignedUsdtDeposit(makeRecord({ submittedBoc: '', submittedTxHash: '' })), false);
   assert.equal(isAutoRejectedSignedUsdtDeposit(makeRecord({ token: 'GRAM' })), false);
+
+  const legacyGramRecord = makeRecord({
+    _id: 'deposit-legacy-gram-test',
+    user: 'user-gram-test',
+    token: 'GRAM',
+    assetType: 'native_gram',
+    status: 'rejected',
+    verificationMismatchCount: 0,
+    submittedBoc: '',
+    submittedTxHash: '',
+    verificationNote: 'legacy_jetton_deposit_disabled'
+  });
+  assert.equal(isAutoRejectedLegacyGramDeposit(legacyGramRecord), true);
+  assert.equal(isAutoRejectedLegacyGramDeposit({ ...legacyGramRecord, verificationNote: 'below_minimum' }), false,
+    'a below-minimum GRAM deposit is never eligible for legacy-cleanup recovery');
+  assert.equal(isAutoRejectedLegacyGramDeposit({ ...legacyGramRecord, assetType: 'jetton_usdt' }), false,
+    'a Jetton USDT deposit is never eligible for legacy-GRAM recovery');
+
+  const gramDependencies = mockDependencies(legacyGramRecord);
+  const gramRecovery = await creditVerifiedDeposit({
+    depositId: legacyGramRecord._id,
+    verification: { status: 'verified', txHash: 'e'.repeat(64), amountRaw: '800000000', amount: 0.8, sourceAddress: 'EQ-source' },
+    actor: 'admin:test',
+    ...gramDependencies
+  });
+  assert.equal(gramRecovery.alreadyConfirmed, false);
+  assert.equal(legacyGramRecord.status, 'confirmed');
+  assert.equal(gramDependencies.user.gramBalance, 0.8);
+  assert.deepEqual(gramDependencies.counts(), { ledgerCalls: 1, adminLogCalls: 1, userUpdateCalls: 1 });
 
   const dependencies = mockDependencies(accepted);
   const input = {
@@ -120,7 +158,7 @@ async function run() {
     assert.deepEqual(deniedDeps.counts(), { ledgerCalls: 0, adminLogCalls: 0, userUpdateCalls: 0 }, 'ineligible rejected records cannot reach balance, ledger, or audit writes');
   }
 
-  console.log('PASS — auto-rejected signed USDT is re-credited only after a verified atomic one-time claim');
+  console.log('PASS — only eligible auto-rejected USDT and legacy-cleanup GRAM are recoverable after strict atomic verification');
 }
 
 run().catch(error => {

@@ -240,6 +240,7 @@ async function run() {
   assert.ok(route.includes("status: 'verifying'"), 'provider failures preserve signed deposits in the verifying state');
   assert.ok(route.includes("router.post('/deposits/:id/cancel'"));
   assert.ok(route.includes("router.post('/deposits'"));
+  assert.ok(route.includes('legacyJettonPendingDepositFilter(req.dbUser._id)'), 'new deposit creation only closes legacy records without an asset type, not active native GRAM invoices');
   assert.ok(route.includes('hasRecentWalletProof(req.dbUser)'));
   assert.ok(route.includes('requestedAmountRaw'));
   assert.ok(route.includes("DEPOSIT_SOURCE_WALLET_MISMATCH"));

@@ -1752,7 +1752,8 @@ async function loadDeposits() {
       const user = d.user?.firstName || (d.user?.username ? `@${d.user.username}` : d.user?.telegramId || "کاربر حذف‌شده");
       const date = d.createdAt ? new Date(d.createdAt).toLocaleString("fa-IR") : "—";
       const mismatchReview = d.status === "rejected" && d.token === "USDT" && Number(d.verificationMismatchCount) >= 3 && Boolean(d.submittedMessageHash || d.txHash);
-      const statusLabel = mismatchReview ? "ردشده — بازبینی زنجیره‌ای مجاز" : (DEPOSIT_STATUS_FA[d.status] || d.status);
+      const legacyGramReview = d.status === "rejected" && d.assetType === "native_gram" && d.token === "GRAM" && d.verificationNote === "legacy_jetton_deposit_disabled";
+      const statusLabel = (mismatchReview || legacyGramReview) ? "ردشده — بازبینی زنجیره‌ای مجاز" : (DEPOSIT_STATUS_FA[d.status] || d.status);
       return `<div class="card" style="margin-bottom:10px">
         <div class="flexBetween"><div><b>${escapeHtml(user)}</b><div class="small">Telegram ID: ${escapeHtml(d.user?.telegramId || "—")}</div></div><div class="small">کیف‌پول: ${walletMarkup(walletAddressValue(d))}</div><span class="badge ${d.status === "confirmed" ? "approved" : d.status === "rejected" ? "rejected" : d.status === "verifying" ? "verifying" : "pending"}">${escapeHtml(statusLabel)}</span></div>
         <div class="small" style="margin-top:8px">شناسه: <span style="font-family:monospace">${escapeHtml(d._id)}</span> · تاریخ: ${escapeHtml(date)}</div>
@@ -1760,7 +1761,7 @@ async function loadDeposits() {
         <div class="small" style="margin-top:5px">Reference: <span style="font-family:monospace;user-select:all">${escapeHtml(d.reference || "—")}</span></div>
         ${d.txHash ? `<div class="small" style="margin-top:5px">TxID: <span style="font-family:monospace;user-select:all">${escapeHtml(d.txHash)}</span></div>` : ""}
         ${d.submittedMessageHash ? `<div class="small" style="margin-top:5px">Hash پیام امضاشده: <span style="font-family:monospace;user-select:all">${escapeHtml(d.submittedMessageHash)}</span></div>` : ""}
-        ${d.status === "pending" || d.status === "verifying" ? `<div class="row" style="margin-top:10px"><button class="success" type="button" onclick="approveDeposit('${d._id}')">بررسی و تأیید</button><button class="danger" type="button" onclick="rejectDeposit('${d._id}')">لغو Deposit</button></div>` : mismatchReview ? `<div class="row" style="margin-top:10px"><button class="success" type="button" onclick="approveDeposit('${d._id}')">بازبینی و تطبیق دوباره با زنجیره</button></div>` : ""}
+        ${d.status === "pending" || d.status === "verifying" ? `<div class="row" style="margin-top:10px"><button class="success" type="button" onclick="approveDeposit('${d._id}')">بررسی و تأیید</button><button class="danger" type="button" onclick="rejectDeposit('${d._id}')">لغو Deposit</button></div>` : (mismatchReview || legacyGramReview) ? `<div class="row" style="margin-top:10px"><button class="success" type="button" onclick="approveDeposit('${d._id}')">بازبینی و تطبیق دوباره با زنجیره</button></div>` : ""}
         ${d.verificationNote ? `<div class="small" style="margin-top:6px">یادداشت: ${escapeHtml(d.verificationNote)}</div>` : ""}
       </div>`;
     }).join("");
