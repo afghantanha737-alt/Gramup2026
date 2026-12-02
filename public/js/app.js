@@ -4862,8 +4862,13 @@ function renderTeamBoostCard() {
   const checks = row ? [row.channelJoined, row.walletConnected, row.freeMinerActivatedCount >= 1 && row.claimedCount >= 1] : [];
   const labels = ["team_boost_check_channel", "team_boost_check_wallet", "team_boost_check_free_claim"];
   return `<section class="teamBoostCard" aria-label="${escapeHTML(t("team_boost_title", {}, "Team Boost Miner"))}">
-    <div class="teamBoostHeader"><div class="teamBoostIdentity"><span class="teamBoostMark" aria-hidden="true">⛏</span><div><span class="teamBoostKicker">TEAM BOOST</span><h3>${t("team_boost_title", {}, "Team Boost Miner")}</h3></div></div><strong>+30 UP/day</strong></div>
+    <div class="teamBoostHeader"><div class="teamBoostIdentity"><span class="teamBoostMark" aria-hidden="true"></span><div><span class="teamBoostKicker">TEAM BOOST</span><h3>${t("team_boost_title", {}, "Team Boost Miner")}</h3></div></div><strong>+30 UP/day</strong></div>
     <p class="teamBoostSub">${t("team_boost_subtitle", {}, "Qualify 10 successful referrals to activate a 10-day miner.")}</p>
+    <div class="teamBoostStats">
+      <div class="teamBoostStat"><span>${t("team_boost_referrals_label", {}, "Successful referrals")}</span><b>${formatPoints(data.progressTotal || 10)}</b></div>
+      <div class="teamBoostStat"><span>${t("team_boost_daily_label", {}, "Daily mining")}</span><b>30 <small>UP/day</small></b></div>
+      <div class="teamBoostStat"><span>${t("team_boost_duration_label", {}, "Duration")}</span><b>${t("vip_plan_duration_value", { n: formatPoints(data.durationDays || 10) }, `${formatPoints(data.durationDays || 10)} days`) }</b></div>
+    </div>
     <div class="teamBoostProgress"><span>${t("team_boost_progress", { x: data.progressToNext || 0, n: data.progressTotal || 10 }, `${data.progressToNext || 0}/${data.progressTotal || 10} qualified referrals`)}</span><b>${data.availableActivations || 0} ${t("team_boost_ready", {}, "ready")}</b></div>
     ${row ? `<div class="teamBoostChecks">${checks.map((ok, index) => `<span class="${ok ? "isDone" : ""}">${ok ? "✓" : "○"} ${t(labels[index], {}, ["Official channel", "2 active tasks", "Free Miner", "Mining claim", "3 active days"][index])}</span>`).join("")}</div>` : ""}
     <div class="teamBoostInstances">${active.length ? active.map(item => `<div><span>#${escapeHTML(String(item.id).slice(-6))}</span><b>${formatNumber(item.accruedTokens || 0, 6)} / 300 UP</b><small>${formatTeamBoostCountdown(item.remainingSeconds)}</small></div>`).join("") : `<p>${t("team_boost_no_instances", {}, "No active Team Boost miners yet.")}</p>`}</div>

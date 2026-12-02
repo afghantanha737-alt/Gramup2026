@@ -4481,3 +4481,59 @@ html[dir="ltr"] .publicTxMeta { justify-content: flex-start; }
   #content .vipRedesign .teamBoostChecks { grid-template-columns: 1fr; }
   #content .vipRedesign .teamBoostActions { flex-direction: column; }
 }
+
+/* Team Boost reference layout: a Miner card with a team-building visual and three facts. */
+#content .vipRedesign .teamBoostMark {
+  background-image:
+    radial-gradient(circle at 50% 27%, #d8ffff 0 8%, transparent 9%),
+    radial-gradient(ellipse at 50% 67%, #d8ffff 0 23%, transparent 24%),
+    radial-gradient(circle at 22% 37%, #8ff8ff 0 7%, transparent 8%),
+    radial-gradient(ellipse at 22% 73%, #8ff8ff 0 20%, transparent 21%),
+    radial-gradient(circle at 78% 37%, #8ff8ff 0 7%, transparent 8%),
+    radial-gradient(ellipse at 78% 73%, #8ff8ff 0 20%, transparent 21%),
+    linear-gradient(145deg, rgba(73,218,238,.3), rgba(3,39,57,.8));
+  background-repeat: no-repeat;
+}
+#content .vipRedesign .teamBoostStats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+  margin: 13px 0 11px;
+}
+#content .vipRedesign .teamBoostStat {
+  min-width: 0;
+  min-height: 78px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 9px 6px;
+  border: 1px solid rgba(103,232,249,.44);
+  border-radius: 14px;
+  background: linear-gradient(160deg, rgba(11,31,58,.96), rgba(3,9,19,.98));
+  box-shadow: 0 6px 13px rgba(0,0,0,.28), inset 0 1px rgba(255,255,255,.12);
+  text-align: center;
+}
+#content .vipRedesign .teamBoostStat span {
+  min-height: 27px;
+  color: #b9d6e3;
+  font-size: 8px;
+  line-height: 1.35;
+}
+#content .vipRedesign .teamBoostStat b {
+  display: block;
+  color: #f3ffff;
+  font-size: clamp(12px, 3.8vw, 16px);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+#content .vipRedesign .teamBoostStat small {
+  color: #96f5fc;
+  font-size: 9px;
+  font-weight: 800;
+}
+@media (max-width: 390px) {
+  #content .vipRedesign .teamBoostStats { gap: 4px; }
+  #content .vipRedesign .teamBoostStat { min-height: 72px; padding: 8px 3px; }
+  #content .vipRedesign .teamBoostStat span { font-size: 7px; }
+  #content .vipRedesign .teamBoostStat b { font-size: 11px; }
+}

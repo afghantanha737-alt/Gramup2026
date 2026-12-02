@@ -1,0 +1,56 @@
+# Gramup2026 — ROADMAP_STATUS
+
+این فایل منبع وضعیت اجرای ارتقاهای معماری، کیفیت، امنیت و تجربه کاربری پروژه است. هر نشست جدید از اولین مورد `[ ]` ادامه می‌دهد و از بازاسکن کامل پروژه خودداری می‌کند.
+
+## وضعیت کلی
+
+- **Branch:** `main`
+- **آخرین commit پایه:** `710d260` — طراحی Bronze و Team Boost
+- **رویکرد:** تغییرات کوچک، قابل بازگشت، با تست قبل از commit و بدون عملیات واقعی TON Mainnet
+- **قاعده تحویل:** هر مرحله فقط پس از تست مرتبط، بررسی diff و push موفق به `origin/main` به `[x]` تبدیل می‌شود.
+
+## فاز ۰ — تثبیت baseline و جلوگیری از regression
+
+- [x] ایجاد این فایل به‌عنوان مرجع پایدار جلسات بعدی.
+- [x] ثبت regression guard برای markup، ترجمه‌های سه‌زبانه و cache-busting کارت Team Boost.
+- [x] اجرای syntax check و تست‌های مرتبط با Miner/Team Boost.
+- [x] commit و push تغییرات آماده Team Boost پس از عبور از quality gate.
+
+## فاز ۱ — پاکسازی کنترل‌شده کد و وابستگی‌ها
+
+- [x] تهیه inventory مبتنی بر استفاده واقعی برای فایل‌ها، routeها، مدل‌ها، helperها، متغیرهای محیطی و dependencyها.
+- [ ] شناسایی کدهای مرده یا تکراری با ارجاع‌سنجی static و حذف فقط مواردی که تست و runtime owner آن‌ها را تأیید کند.
+- [ ] یکدست‌سازی helperهای تکراری validation، error mapping، formatting و پاسخ‌های API بدون تغییر قرارداد عمومی.
+- [ ] حذف تدریجی گزارش‌ها/اسکریپت‌های منسوخ فقط پس از ثبت دلیل، owner و نبود مصرف عملیاتی.
+
+## فاز ۲ — رفع باگ‌ها و سخت‌سازی نقاط بحرانی
+
+- [ ] audit مسیرهای مالی GRAM/USDT/UP: validation، idempotency، ledger، rollback، finality و error handling.
+- [ ] audit احراز هویت Telegram/Wallet، کنترل دسترسی Admin، membership gate و rate limiting.
+- [ ] audit ورودی‌های frontend/admin، خروجی‌های HTML، مسیرهای upload و جلوگیری از XSS/تزریق.
+- [ ] افزودن تست edge-case برای retry، timeout، duplicate request، stale state و provider failure.
+
+## فاز ۳ — معماری، عملکرد و داده
+
+- [ ] ترسیم dependency و ownership برای route/service/model و تعیین مرزهای لایه‌ای.
+- [ ] بررسی queryهای پرتکرار، indexها، pagination، cache و الگوی N+1 با داده و benchmark قابل اندازه‌گیری.
+- [ ] استانداردسازی logging، correlation/idempotency key و health/readiness بدون افشای secret یا داده حساس.
+- [ ] کاهش coupling frontend بزرگ vanilla JS با استخراج تدریجی renderer/helperهای مستقل و تست‌پذیر.
+
+## فاز ۴ — UX و چندزبانه‌سازی حرفه‌ای
+
+- [ ] inventory کامل کلیدهای ترجمه و جلوگیری از fallback خام یا متن انگلیسی در fa/ps.
+- [ ] استانداردسازی loading/empty/error/success state در Wallet، Miner، Referral و Admin.
+- [ ] بررسی responsive/accessibility: keyboard focus، aria، contrast، RTL/LTR و performance asset/cache.
+- [ ] ایجاد قرارداد visual regression سبک برای کامپوننت‌های حساس بدون اتکا به تست‌های شکننده.
+
+## فاز ۵ — مجموعه تست جامع بین‌المللی
+
+- [ ] سازمان‌دهی تست‌ها به Unit، Contract، Integration و Scenario با naming و fixture استاندارد.
+- [ ] افزودن test matrix برای نقش‌های User/Admin، localeهای fa/ps/en و شبکه/دارایی‌های GRAM/USDT/UP.
+- [ ] افزودن تست‌های واقعی جریان کاربر/ادمین با providerهای mock/fake و بدون side effect روی Mainnet.
+- [ ] افزودن quality gate قابل اجرای CI: syntax، lint/static checks، focused tests و full regression.
+
+## خروجی هر نشست
+
+در پایان هر نشست باید مورد انجام‌شده، evidence تست، commit/push و اولین مورد باقی‌مانده برای «ادامه بده» ثبت شود.
