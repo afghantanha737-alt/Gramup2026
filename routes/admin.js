@@ -60,12 +60,18 @@ const { isTestEnvironment, normalizeAllowedTelegramIds } = require('../utils/mai
 const { isTestDeleteEnvironment } = require('../utils/adminUserDeletion');
 const { creditVerifiedDeposit, rejectPendingDeposit } = require('../utils/depositFinance');
 const { isAutoRejectedLegacyGramDeposit, isAutoRejectedSignedUsdtDeposit } = require('../utils/depositProof');
+const { createSensitiveRateLimit } = require('../utils/apiSecurity');
 const { buildVipReserveReport, buildVipReserveWorkbook } = require('../utils/vipReserveReport');
 const { pricingForVipPlan, pricePointsForVipPlan } = require('../utils/vipPricing');
 const { VIP0_POLICY_VERSION, newVipPolicyForPlan, dailyPointsCentsFromBps, periodRewardPercentForPlan } = require('../utils/vipPolicy');
 const { approveTaskSubmission, rejectTaskSubmission, publicJob, startTaskSubmissionBulkJob } = require('../utils/taskSubmissionBulk');
 
 const MAX_REQUIRED_CHANNELS = 5;
+const adminLoginRateLimit = createSensitiveRateLimit('admin_login', {
+  ipMaxRequests: 10,
+  userMaxRequests: 10,
+  requireUser: false
+});
 
 const escapeRegex = value => String(value).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 function pageParams(query, defaultLimit = 100, maxLimit = 300) {
@@ -102,7 +108,7 @@ async function requireAdmin(req, res, next) {
 }
 
 // کلید اصلی فقط یک‌بار در لحظه ورود ارسال می‌شود و بعد از آن session کوتاه‌مدت استفاده می‌شود.
-router.post('/login', async (req, res) => {
+router.post('/login', adminLoginRateLimit, async (req, res) => {
   const key = String(req.body?.key || '');
   if (!isValidAdminKey(key)) return res.status(403).json({ success: false, message: 'کلید ادمین نادرست است.' });
   const actor = String(req.body?.name || '').trim() || 'ادمین';

@@ -33,7 +33,7 @@
 ## فاز ۲ — رفع باگ‌ها و سخت‌سازی نقاط بحرانی
 
 - [x] audit مسیرهای مالی GRAM/USDT/UP: validation، idempotency، ledger، rollback، finality و error handling؛ مسیرهای Deposit/Withdrawal/Exchange/Ledger/TON verification بررسی و validation نهایی Deposit سخت‌گیرانه شد.
-- [ ] audit احراز هویت Telegram/Wallet، کنترل دسترسی Admin، membership gate و rate limiting.
+- [x] audit احراز هویت Telegram/Wallet، کنترل دسترسی Admin، membership gate و rate limiting؛ Telegram/mobile auth، AdminSession، membership fail-closed و limiterهای حساس بررسی شدند و login ادمین سخت‌سازی شد.
 - [ ] audit ورودی‌های frontend/admin، خروجی‌های HTML، مسیرهای upload و جلوگیری از XSS/تزریق.
 - [ ] افزودن تست edge-case برای retry، timeout، duplicate request، stale state و provider failure.
 
@@ -43,6 +43,13 @@
 - idempotency، journal append-only، rollback و finality در مسیرهای موجود با تست‌های متمرکز بررسی شدند؛ هیچ عملیات واقعی TON یا تغییر production انجام نشد.
 - تست‌های `depositFinance`، `financialAudit`، `financialMutationGuards`، `exchangeAmounts`، `tonDeposit`، `tonUsdt`، `tonPayoutVerification`، `depositProof`، `depositReconciler` و `conversionWithdrawalReferralGate` موفق شدند؛ `node --check` و `git diff --check` نیز موفق بودند.
 - اجرای `npm test` با همان regression قبلی در `tests/vipRedesign.test.js` متوقف شد: انتظار نسخه `style.css?v=miners_reference_20261201_2` با مقدار موجود `_3` هم‌خوان نیست؛ در تست‌های مالی هیچ failure جدیدی مشاهده نشد.
+
+### ثبت اجرای audit احراز هویت و دسترسی — ۱۴۰۵/۰۹/۱۱
+
+- `POST /api/admin/login` اکنون قبل از اعتبارسنجی کلید، limiter اختصاصی fail-closed با سقف ۱۰ درخواست در دقیقه برای هر IP دارد؛ قرارداد پاسخ login تغییر نکرد.
+- Telegram initData (HMAC، age/replay، duplicate fields)، mobile Bearer session، AdminSession hash/expiry، membership gate و rate limit حساس بررسی شدند؛ membership و خطای store همچنان fail-closed هستند.
+- تست‌های `adminLoginRateLimit`، `productionSecurity`، `securityPhase2`، `membership`، `telegramInitDataAuth`، `telegramAuthConcurrency`، `mobileAuthConcurrency`، `telegramBlocked` و `maintenanceAccess` موفق شدند؛ syntax و `git diff --check` نیز موفق بودند.
+- اجرای کامل `npm test` همچنان فقط با regression قبلی `tests/vipRedesign.test.js` متوقف می‌شود (`miners_reference_20261201_2` در تست در برابر `_3` در asset)؛ در مسیرهای امنیتی این مرحله failure جدیدی وجود نداشت.
 
 ## فاز ۳ — معماری، عملکرد و داده
 
