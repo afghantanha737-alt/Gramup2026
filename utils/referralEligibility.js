@@ -5,11 +5,7 @@ const REFERRAL_MIN_TASKS = Math.max(3, Number(process.env.REFERRAL_MIN_TASKS || 
 const REFERRAL_MIN_ACTIVE_DAYS = Math.max(2, Number(process.env.REFERRAL_MIN_ACTIVE_DAYS || 2));
 const REFERRAL_WAIT_DAYS = Math.max(7, Number(process.env.REFERRAL_WAIT_DAYS || 7));
 const REFERRAL_WAIT_MS = REFERRAL_WAIT_DAYS * DAY_MS;
-
-function utcDayKey(value) {
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? null : date.toISOString().slice(0, 10);
-}
+const { utcDateKey: utcDayKey } = require('./utcDateKey');
 
 function evaluateReferralEligibility(user, completions = [], now = new Date()) {
   const approvedCompletions = (Array.isArray(completions) ? completions : [])

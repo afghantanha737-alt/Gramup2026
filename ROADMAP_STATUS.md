@@ -5,7 +5,7 @@
 ## وضعیت کلی
 
 - **Branch:** `main`
-- **آخرین commit پایه:** `710d260` — طراحی Bronze و Team Boost
+- **آخرین commit پایه:** پس از push این مرحله به‌روزرسانی می‌شود.
 - **رویکرد:** تغییرات کوچک، قابل بازگشت، با تست قبل از commit و بدون عملیات واقعی TON Mainnet
 - **قاعده تحویل:** هر مرحله فقط پس از تست مرتبط، بررسی diff و push موفق به `origin/main` به `[x]` تبدیل می‌شود.
 
@@ -20,8 +20,13 @@
 
 - [x] تهیه inventory مبتنی بر استفاده واقعی برای فایل‌ها، routeها، مدل‌ها، helperها، متغیرهای محیطی و dependencyها.
 - [x] شناسایی کدهای مرده یا تکراری با ارجاع‌سنجی static و ثبت candidateها؛ حذف به تأیید runtime owner و تست اختصاصی موکول شد.
-- [ ] یکدست‌سازی helperهای تکراری validation، error mapping، formatting و پاسخ‌های API بدون تغییر قرارداد عمومی.
+- [x] یکدست‌سازی helperهای تکراری validation، error mapping، formatting و پاسخ‌های API بدون تغییر قرارداد عمومی؛ در این مرحله دو پیاده‌سازی هم‌معنای ISO UTC در `utils/utcDateKey.js` متمرکز شد، با حفظ sentinelهای `null` و `''` و exportهای قبلی.
 - [ ] حذف تدریجی گزارش‌ها/اسکریپت‌های منسوخ فقط پس از ثبت دلیل، owner و نبود مصرف عملیاتی.
+
+### ثبت اجرای ۱۴۰۵/۰۹/۱۱
+
+- `referralEligibility` و `teamBoost` اکنون از helper مشترک ISO UTC استفاده می‌کنند؛ `dailyReminder` و `utils/utcDay.js` به‌دلیل قرارداد عددی متفاوت تغییر نکردند.
+- تست‌های `dailyReminder`، `referralEligibility`، `teamBoost` و `utcDateKey`، به‌همراه `node --check` و `git diff --check` موفق شدند.
 
 ## فاز ۲ — رفع باگ‌ها و سخت‌سازی نقاط بحرانی
 

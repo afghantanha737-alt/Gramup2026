@@ -7,14 +7,13 @@ const ReferralRelationship = require('../models/ReferralRelationship');
 const VipSubscription = require('../models/VipSubscription');
 const PointsLedger = require('../models/PointsLedger');
 const TeamBoostQualification = require('../models/TeamBoostQualification');
+const { utcDateKey } = require('./utcDateKey');
 
 const DEFAULTS = Object.freeze({ dailyRate: 30, durationDays: 10, referralsPerInstance: 10 });
 const DAY_MS = 86400000;
 
 function utcDayKey(value = new Date()) {
-  const date = value instanceof Date ? value : new Date(value);
-  if (!Number.isFinite(date.getTime())) return '';
-  return date.toISOString().slice(0, 10);
+  return utcDateKey(value, '');
 }
 
 function addDays(date, days) {
