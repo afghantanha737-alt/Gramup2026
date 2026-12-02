@@ -34,7 +34,7 @@
 
 - [x] audit مسیرهای مالی GRAM/USDT/UP: validation، idempotency، ledger، rollback، finality و error handling؛ مسیرهای Deposit/Withdrawal/Exchange/Ledger/TON verification بررسی و validation نهایی Deposit سخت‌گیرانه شد.
 - [x] audit احراز هویت Telegram/Wallet، کنترل دسترسی Admin، membership gate و rate limiting؛ Telegram/mobile auth، AdminSession، membership fail-closed و limiterهای حساس بررسی شدند و login ادمین سخت‌سازی شد.
-- [ ] audit ورودی‌های frontend/admin، خروجی‌های HTML، مسیرهای upload و جلوگیری از XSS/تزریق.
+- [x] audit ورودی‌های frontend/admin، خروجی‌های HTML، مسیرهای upload و جلوگیری از XSS/تزریق؛ escape/sanitization موجود بررسی و upload تصویری admin با MIME و magic bytes سخت‌سازی شد.
 - [ ] افزودن تست edge-case برای retry، timeout، duplicate request، stale state و provider failure.
 
 ### ثبت اجرای audit مالی — ۱۴۰۵/۰۹/۱۱
@@ -50,6 +50,13 @@
 - Telegram initData (HMAC، age/replay، duplicate fields)، mobile Bearer session، AdminSession hash/expiry، membership gate و rate limit حساس بررسی شدند؛ membership و خطای store همچنان fail-closed هستند.
 - تست‌های `adminLoginRateLimit`، `productionSecurity`، `securityPhase2`، `membership`، `telegramInitDataAuth`، `telegramAuthConcurrency`، `mobileAuthConcurrency`، `telegramBlocked` و `maintenanceAccess` موفق شدند؛ syntax و `git diff --check` نیز موفق بودند.
 - اجرای کامل `npm test` همچنان فقط با regression قبلی `tests/vipRedesign.test.js` متوقف می‌شود (`miners_reference_20261201_2` در تست در برابر `_3` در asset)؛ در مسیرهای امنیتی این مرحله failure جدیدی وجود نداشت.
+
+### ثبت اجرای audit ورودی و خروجی — ۱۴۰۵/۰۹/۱۱
+
+- broadcast ادمین اکنون قبل از ساخت job، JPEG/PNG/WebP را هم از نظر MIME مجاز و هم امضای باینری بررسی می‌کند؛ MIME spoofing و ارسال buffer غیرتصویری رد می‌شود.
+- escape خروجی‌های dynamic frontend، sanitization متن Telegram، اعتبارسنجی URL و مسیرهای تصویر submission بررسی شدند؛ قراردادهای موجود تغییر نکردند.
+- تست‌های `uploadValidation`، `adminBroadcastFormatting`، `adminLoginRateLimit`، `productionSecurity` و `securityPhase2` موفق شدند؛ syntax و `git diff --check` نیز موفق بودند.
+- اجرای کامل `npm test` همچنان در همان `tests/vipRedesign.test.js` به‌دلیل انتظار cache-busting قدیمی `_2` در برابر asset فعلی `_3` متوقف شد؛ این audit failure جدیدی ایجاد نکرد.
 
 ## فاز ۳ — معماری، عملکرد و داده
 

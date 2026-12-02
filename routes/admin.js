@@ -62,6 +62,7 @@ const { creditVerifiedDeposit, rejectPendingDeposit } = require('../utils/deposi
 const { isAutoRejectedLegacyGramDeposit, isAutoRejectedSignedUsdtDeposit } = require('../utils/depositProof');
 const { createSensitiveRateLimit } = require('../utils/apiSecurity');
 const { buildVipReserveReport, buildVipReserveWorkbook } = require('../utils/vipReserveReport');
+const { validateImageUpload } = require('../utils/uploadValidation');
 const { pricingForVipPlan, pricePointsForVipPlan } = require('../utils/vipPricing');
 const { VIP0_POLICY_VERSION, newVipPolicyForPlan, dailyPointsCentsFromBps, periodRewardPercentForPlan } = require('../utils/vipPolicy');
 const { approveTaskSubmission, rejectTaskSubmission, publicJob, startTaskSubmissionBulkJob } = require('../utils/taskSubmissionBulk');
@@ -2976,6 +2977,12 @@ router.get('/broadcast/:id', async (req, res) => {
 router.post('/broadcast', upload.single('image'), async (req, res) => {
   if (!bot) {
     return res.status(500).json({ success: false, message: 'ربات پیکربندی نشده.' });
+  }
+  if (req.file) {
+    const imageValidation = validateImageUpload(req.file);
+    if (!imageValidation.ok) {
+      return res.status(400).json({ success: false, code: imageValidation.code, message: imageValidation.message });
+    }
   }
   const rawText = String((req.body && req.body.text) || '').trim();
   if (!rawText) {
