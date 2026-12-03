@@ -89,6 +89,15 @@ function makeTraceFetch(submittedHash, hashKind, { amount = usdtAmount, destinat
   assert.strictEqual(collision.ok, false, 'a destination sharing only a suffix must not pass address verification');
   const aborted = await verifyTonTransaction({ txHash, expectedAddress, expectedAmount: 1, token: 'TON', fetchImpl: makeAbortedFetch(expectedRaw) });
   assert.strictEqual(aborted.ok, false, 'an explicitly aborted transaction must never be accepted as a payout');
+  const tonProviderTimeout = await verifyTonTransaction({
+    txHash,
+    expectedAddress,
+    expectedAmount: 1,
+    token: 'TON',
+    fetchImpl: async () => { const error = new Error('aborted by test'); error.name = 'AbortError'; throw error; }
+  });
+  assert.strictEqual(tonProviderTimeout.ok, false, 'a TON provider timeout must fail closed');
+  assert.match(tonProviderTimeout.reason, /زمان زیادی طول کشید/, 'TON timeout remains distinguishable and retryable');
   const usdtPayout = await verifyTonTransaction({ txHash, expectedAddress, expectedAmount: 0.1299, token: 'USDT', fetchImpl: async url => {
     const text = String(url);
     if (text.includes('/api/v3/jetton/wallets')) return {
@@ -109,6 +118,26 @@ function makeTraceFetch(submittedHash, hashKind, { amount = usdtAmount, destinat
     throw new Error(`unexpected USDT verifier path: ${text}`);
   } });
   assert.strictEqual(usdtPayout.ok, true, 'USDT payout destination may be the recipient Jetton Wallet, not the owner address');
+
+  const usdtProviderTimeout = await verifyTonTransaction({
+    txHash,
+    expectedAddress,
+    expectedAmount: 0.1299,
+    token: 'USDT',
+    fetchImpl: async () => { const error = new Error('aborted by test'); error.name = 'AbortError'; throw error; }
+  });
+  assert.strictEqual(usdtProviderTimeout.ok, false, 'a USDT provider timeout must fail closed');
+  assert.strictEqual(usdtProviderTimeout.code, 'TON_PROVIDER_TIMEOUT', 'USDT timeout preserves a retryable provider error code');
+
+  const usdtProviderFailure = await verifyTonTransaction({
+    txHash,
+    expectedAddress,
+    expectedAmount: 0.1299,
+    token: 'USDT',
+    fetchImpl: async () => { throw new Error('socket reset'); }
+  });
+  assert.strictEqual(usdtProviderFailure.ok, false, 'an unavailable USDT provider must fail closed');
+  assert.strictEqual(usdtProviderFailure.code, 'TON_PROVIDER_UNAVAILABLE', 'provider failure preserves a retryable error code');
 
   const rootTransactionPayout = await verifyTonTransaction({
     txHash: walletTxHash,

@@ -36,7 +36,7 @@
 - [x] audit احراز هویت Telegram/Wallet، کنترل دسترسی Admin، membership gate و rate limiting؛ Telegram/mobile auth، AdminSession، membership fail-closed و limiterهای حساس بررسی شدند و login ادمین سخت‌سازی شد.
 - [x] audit ورودی‌های frontend/admin، خروجی‌های HTML، مسیرهای upload و جلوگیری از XSS/تزریق؛ escape/sanitization موجود بررسی و upload تصویری admin با MIME و magic bytes سخت‌سازی شد.
 - [x] حذف allowlist محدود wallet در TON Connect؛ اتصال اکنون از modal رسمی و catalog کامل walletهای سازگار استفاده می‌کند، درحالی‌که TON Proof، TON Mainnet (`-239`)، migration session و server-side address/proof binding حفظ شده‌اند.
-- [ ] افزودن تست edge-case برای retry، timeout، duplicate request، stale state و provider failure.
+- [x] افزودن تست edge-case برای retry، timeout، duplicate request، stale state و provider failure.
 
 ### ثبت اجرای audit مالی — ۱۴۰۵/۰۹/۱۱
 
@@ -63,6 +63,13 @@
 
 - picker دستی چهار wallet و پنهان‌سازی گزینه `Choose another wallet` حذف شد؛ `connect()` پس از تنظیم TON Proof مستقیماً `state.ui.openModal()` را فراخوانی می‌کند.
 - تست‌های `walletConnectUi` و `walletConnectionStage1` برای catalog کامل TON Connect به‌روزرسانی و موفق شدند؛ TON Proof gate، Mainnet enforcement و binding سروری همچنان تست می‌شوند.
+
+### ثبت تست‌های edge-case و resilience — ۱۴۰۵/۰۹/۱۲
+
+- `stage2Hardening` و `depositReconciler` سناریوهای duplicate/idempotency، retry پس از failure، race همزمان، stale fencing و عدم credit تکراری را پوشش می‌دهند.
+- `tonPayoutVerification` برای timeout و provider-unavailable در TON و USDT assertion مستقیم دارد؛ خطاها fail-closed و با code قابل retry باقی می‌مانند.
+- تست‌های متمرکز، syntax check و `git diff --check` موفق شدند؛ هیچ provider زنده یا عملیات Mainnet استفاده نشد.
+- `npm test` همچنان فقط در regression قبلی `tests/vipRedesign.test.js` متوقف می‌شود: تست نسخه `_2` را انتظار دارد، درحالی‌که `public/proof.html` نسخه `_3` دارد؛ این مرحله آن mismatch نامرتبط را تغییر نداد.
 
 ## فاز ۳ — معماری، عملکرد و داده
 
