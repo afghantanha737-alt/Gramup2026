@@ -89,7 +89,7 @@
 - [x] ترسیم dependency و ownership برای route/service/model و تعیین مرزهای لایه‌ای.
 - [x] بررسی queryهای پرتکرار، indexها، pagination، cache و الگوی N+1 با داده و benchmark قابل اندازه‌گیری.
 - [x] استانداردسازی logging، correlation/idempotency key و health/readiness بدون افشای secret یا داده حساس.
-- [ ] کاهش coupling frontend بزرگ vanilla JS با استخراج تدریجی renderer/helperهای مستقل و تست‌پذیر.
+- [x] کاهش coupling frontend بزرگ vanilla JS با استخراج تدریجی renderer/helperهای مستقل و تست‌پذیر.
 
 ### ثبت logging/correlation/health hardening — ۱۴۰۵/۰۹/۱۲
 
@@ -99,6 +99,13 @@
 - پاسخ‌های `/healthz`، `/readyz`، `/api/health` و `/api/ready` request ID غیرحساس دارند و readiness همچنان fail-closed و بدون secret باقی مانده است.
 - تست‌های `structuredLogging`، `opsMetrics`، `productionHealth`، `idempotency` و `routeMounts` و syntax/diff check موفق شدند.
 - `npm test` فقط به regression شناخته‌شده قبلی `tests/vipRedesign.test.js` رسید (انتظار cache-busting نسخه `_2` در برابر asset فعلی `_3`)؛ failure جدید مرتبط با این مرحله مشاهده نشد.
+
+### ثبت frontend formatter extraction — ۱۴۰۵/۰۹/۱۲
+
+- formatterهای pure شامل escape HTML، قالب‌بندی عدد/مبلغ، initials، زمان نسبی و تاریخ از `public/js/app.js` به `public/js/uiFormatters.js` منتقل شدند.
+- wrapperهای هم‌نام داخل `app.js` حفظ شدند تا rendererهای موجود، templateها و قراردادهای عمومی frontend تغییر نکنند؛ module قبل از `app.js` با cache-busting مستقل بارگذاری می‌شود.
+- تست unit/contract جدید `tests/uiFormatters.test.js` اضافه شد و تست‌های wallet history، profile stats، wallet performance، navigation، read-model cache و identifier safety موفق شدند.
+- `npm test` همچنان فقط به mismatch قدیمی `tests/vipRedesign.test.js` برای `style.css` نسخه `_2` در برابر asset فعلی `_3` می‌رسد؛ failure جدیدی در extraction مشاهده نشد.
 
 ## فاز ۴ — UX و چندزبانه‌سازی حرفه‌ای
 

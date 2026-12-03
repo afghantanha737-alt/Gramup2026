@@ -466,63 +466,20 @@ function toast(message, type = "normal") {
 }
 
 /* ================= SAFE HTML ================= */
-function escapeHTML(value) {
-  return String(value ?? "")
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;")
-    .replaceAll("'", "&#039;");
-}
+const escapeHTML = value => UI_FORMATTERS.escapeHTML(value);
 
 /* ================= FORMATTERS ================= */
-function formatPoints(value) {
-  const amount = Number(value) || 0;
-  return new Intl.NumberFormat("en-US", { maximumFractionDigits: 6 }).format(Number(amount.toFixed(6)));
-}
-function formatCompactPoints(value) {
-  const amount = Number(value) || 0;
-  if (Math.abs(amount) < 10000) return formatPoints(amount);
-  const sign = amount < 0 ? "-" : "";
-  return `${sign}${Math.floor(Math.abs(amount) / 1000)}K`;
-}
-function formatNumber(value, decimals = 4) {
-  return new Intl.NumberFormat("en-US", { maximumFractionDigits: decimals }).format(Number(value) || 0);
-}
-function formatFixed(value, decimals = 3) {
-  return new Intl.NumberFormat("en-US", { minimumFractionDigits: decimals, maximumFractionDigits: decimals }).format(Number(value) || 0);
-}
-function truncateMiddle(str, head = 6, tail = 6) {
-  const s = String(str || "");
-  if (s.length <= head + tail + 3) return s;
-  return `${s.slice(0, head)}…${s.slice(-tail)}`;
-}
-function getInitials(user) {
-  const first = user?.first_name || user?.firstName || "";
-  const last = user?.last_name || user?.lastName || "";
-  const text = `${first} ${last}`.trim();
-  if (!text) return "A";
-  return text.split(/\s+/).map(item => item.charAt(0)).join("").slice(0, 2).toUpperCase();
-}
-function timeAgo(dateString) {
-  const date = new Date(dateString);
-  const diffSeconds = Math.floor((Date.now() - date.getTime()) / 1000);
-  if (diffSeconds < 60) return "•";
-  const minutes = Math.floor(diffSeconds / 60);
-  if (minutes < 60) return `${formatPoints(minutes)}m`;
-  const hours = Math.floor(minutes / 60);
-  if (hours < 24) return `${formatPoints(hours)}h`;
-  const days = Math.floor(hours / 24);
-  return `${formatPoints(days)}d`;
-}
+const UI_FORMATTERS = globalThis.GramupUIFormatters;
+if (!UI_FORMATTERS) throw new Error("Gramup UI formatter module is unavailable");
+const formatPoints = value => UI_FORMATTERS.formatPoints(value);
+const formatCompactPoints = value => UI_FORMATTERS.formatCompactPoints(value);
+const formatNumber = (value, decimals = 4) => UI_FORMATTERS.formatNumber(value, decimals);
+const formatFixed = (value, decimals = 3) => UI_FORMATTERS.formatFixed(value, decimals);
+const truncateMiddle = (value, head = 6, tail = 6) => UI_FORMATTERS.truncateMiddle(value, head, tail);
+const getInitials = user => UI_FORMATTERS.getInitials(user);
+const timeAgo = dateString => UI_FORMATTERS.timeAgo(dateString);
 function formatExactDateTime(dateString) {
-  const date = new Date(dateString);
-  if (Number.isNaN(date.getTime())) return "—";
-  const locale = state.language === "en" ? "en-US" : state.language === "ps" ? "ps-AF" : "fa-IR";
-  return new Intl.DateTimeFormat(locale, {
-    year: "numeric", month: "short", day: "numeric",
-    hour: "2-digit", minute: "2-digit", second: "2-digit"
-  }).format(date);
+  return UI_FORMATTERS.formatExactDateTime(dateString, state.language);
 }
 const WALLET_HISTORY_FALLBACKS = {
   fa: {
