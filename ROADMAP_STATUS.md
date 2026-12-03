@@ -71,9 +71,15 @@
 - تست‌های متمرکز، syntax check و `git diff --check` موفق شدند؛ هیچ provider زنده یا عملیات Mainnet استفاده نشد.
 - `npm test` همچنان فقط در regression قبلی `tests/vipRedesign.test.js` متوقف می‌شود: تست نسخه `_2` را انتظار دارد، درحالی‌که `public/proof.html` نسخه `_3` دارد؛ این مرحله آن mismatch نامرتبط را تغییر نداد.
 
+### ثبت dependency و ownership map — ۱۴۰۵/۰۹/۱۲
+
+- سند `ARCHITECTURE_DEPENDENCY_OWNERSHIP.md` ساخته شد و مرزهای `server.js`، routeها، domain utilityها، modelها و providerهای Mongo/TON/Telegram/STON.fi را ثبت می‌کند.
+- hotspotهای coupling شناسایی شدند: `User`، `unifiedAuth`، `membership`، `ledger`، `Settings` و `mongoTransaction`؛ این شناسایی بدون refactor یا حذف انجام شد.
+- وضعیت فعلی بدون service layer مستقل ثبت شد و قواعد dependency هدف برای extraction تدریجی Deposit/Withdrawal، Wallet/Proof و Referral تعیین شد.
+
 ## فاز ۳ — معماری، عملکرد و داده
 
-- [ ] ترسیم dependency و ownership برای route/service/model و تعیین مرزهای لایه‌ای.
+- [x] ترسیم dependency و ownership برای route/service/model و تعیین مرزهای لایه‌ای.
 - [ ] بررسی queryهای پرتکرار، indexها، pagination، cache و الگوی N+1 با داده و benchmark قابل اندازه‌گیری.
 - [ ] استانداردسازی logging، correlation/idempotency key و health/readiness بدون افشای secret یا داده حساس.
 - [ ] کاهش coupling frontend بزرگ vanilla JS با استخراج تدریجی renderer/helperهای مستقل و تست‌پذیر.
