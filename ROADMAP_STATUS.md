@@ -77,10 +77,17 @@
 - hotspotهای coupling شناسایی شدند: `User`، `unifiedAuth`، `membership`، `ledger`، `Settings` و `mongoTransaction`؛ این شناسایی بدون refactor یا حذف انجام شد.
 - وضعیت فعلی بدون service layer مستقل ثبت شد و قواعد dependency هدف برای extraction تدریجی Deposit/Withdrawal، Wallet/Proof و Referral تعیین شد.
 
+### ثبت query/index/cache audit — ۱۴۰۵/۰۹/۱۲
+
+- گزارش `PERFORMANCE_QUERY_AUDIT.md` ساخته شد؛ static scan تعداد call-siteهای query، index coverage، pagination، cache و N+1 candidateها را ثبت کرد.
+- benchmark آفلاین bounded cache برای ۱۰۰٬۰۰۰ عملیات حدود ۸۹۷٬۴۹۸ ops/sec در همین sandbox ثبت شد؛ این عدد latency Mongo یا production را ادعا نمی‌کند.
+- سه candidate P1 برای staging benchmark ثبت شد: admin task submissions بدون limit، public payout بدون limit، و referral graph/direct relationships بدون cap. به‌علت نبود staging dataset، index یا refactor حدسی انجام نشد.
+- تست‌های `walletPerformance`، `referralPerformance`، `boundedTtlCache` و `productionReadModelCache` موفق شدند.
+
 ## فاز ۳ — معماری، عملکرد و داده
 
 - [x] ترسیم dependency و ownership برای route/service/model و تعیین مرزهای لایه‌ای.
-- [ ] بررسی queryهای پرتکرار، indexها، pagination، cache و الگوی N+1 با داده و benchmark قابل اندازه‌گیری.
+- [x] بررسی queryهای پرتکرار، indexها، pagination، cache و الگوی N+1 با داده و benchmark قابل اندازه‌گیری.
 - [ ] استانداردسازی logging، correlation/idempotency key و health/readiness بدون افشای secret یا داده حساس.
 - [ ] کاهش coupling frontend بزرگ vanilla JS با استخراج تدریجی renderer/helperهای مستقل و تست‌پذیر.
 
