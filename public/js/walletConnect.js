@@ -4,12 +4,6 @@
 
   const manifestUrl = `${window.location.origin}/tonconnect-manifest.json`;
   const walletSessionMigrationKey = 'gramup.wallet-session-disconnect.v1';
-  const allowedWallets = [
-    { appName: 'tonkeeper', name: 'Tonkeeper', icon: 'tonkeeper.png' },
-    { appName: 'telegram', name: 'Telegram Wallet', icon: 'telegram.png' },
-    { appName: 'mytonwallet', name: 'My Wallet', icon: 'mywallet.png' },
-    { appName: 'gramwallet', name: 'Gram Wallet', icon: 'gramwallet.png' }
-  ];
   const state = {
     ready: false,
     phase: 'initializing',
@@ -32,8 +26,6 @@
   let proofVerificationInFlight = '';
   let clearServerInFlight = null;
   let sdkLoadPromise = null;
-  let walletPickerRoot = null;
-  let walletModalObserver = null;
   let walletSessionMigrationPromise = null;
   let walletSessionMigrationPending = false;
 
@@ -135,76 +127,6 @@
     return String(value ?? '').replace(/[&<>"']/g, character => ({
       '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
     })[character]);
-  }
-
-  function closeWalletPicker() {
-    walletPickerRoot?.remove();
-    walletPickerRoot = null;
-  }
-
-  function dismissWalletPicker() {
-    closeWalletPicker();
-    if (state.phase === 'connecting' && !state.connected) {
-      state.phase = 'disconnected';
-      notify();
-    }
-  }
-
-  function showWalletPicker() {
-    closeWalletPicker();
-    const text = labels();
-    const root = document.createElement('div');
-    root.className = 'gramupWalletPickerBackdrop';
-    root.setAttribute('role', 'presentation');
-    root.innerHTML = `<section class="gramupWalletPicker" role="dialog" aria-modal="true" aria-labelledby="gramupWalletPickerTitle" aria-describedby="gramupWalletPickerHint" tabindex="-1" dir="auto">
-      <header class="gramupWalletPickerHeader"><div><h2 id="gramupWalletPickerTitle">${escapeHtml(text.walletPickerTitle)}</h2><p id="gramupWalletPickerHint">${escapeHtml(text.walletPickerHint)}</p></div><button type="button" class="gramupWalletPickerClose" data-wallet-picker-close aria-label="${escapeHtml(text.walletPickerClose)}">×</button></header>
-      <div class="gramupWalletPickerOptions">${allowedWallets.map(wallet => `<button type="button" class="gramupWalletPickerOption" data-wallet-app="${escapeHtml(wallet.appName)}"><img src="/img/wallet-icons/${escapeHtml(wallet.icon)}" width="32" height="32" alt="" aria-hidden="true" decoding="async"><span>${escapeHtml(wallet.name)}</span></button>`).join('')}</div>
-    </section>`;
-    root.addEventListener('click', event => {
-      if (event.target === root || event.target?.closest?.('[data-wallet-picker-close]')) {
-        dismissWalletPicker();
-        return;
-      }
-      const button = event.target?.closest?.('[data-wallet-app]');
-      const appName = button?.getAttribute('data-wallet-app');
-      if (!allowedWallets.some(wallet => wallet.appName === appName)) return;
-      closeWalletPicker();
-      try {
-        if (typeof state.ui?.openSingleWalletModal !== 'function') throw new Error('Wallet selection is unavailable.');
-        // TON Connect resolves this promise when its modal is opened, not when
-        // the user approves the connection. Keep `connecting` until the later
-        // onStatusChange event carries the approved wallet and proof.
-        watchWalletModalCancellation();
-        Promise.resolve(state.ui.openSingleWalletModal(appName)).catch(handleConnectionError);
-      } catch (error) {
-        handleConnectionError(error);
-      }
-    });
-    root.addEventListener('keydown', event => {
-      if (event.key === 'Escape') dismissWalletPicker();
-    });
-    document.body.appendChild(root);
-    root.querySelector('.gramupWalletPicker')?.focus();
-    walletPickerRoot = root;
-  }
-
-  function restrictTonConnectModal() {
-    const root = document.getElementById('tc-widget-root') || document.body;
-    const hideAlternateWalletAction = () => {
-      const buttons = root.querySelectorAll?.('[data-tc-button="true"]') || [];
-      buttons.forEach(button => {
-        const label = String(button.textContent || '').replace(/\s+/g, ' ').trim().toLowerCase();
-        if (label === 'choose another wallet' || label === 'выбрать другой кошелёк') {
-          button.hidden = true;
-          button.disabled = true;
-          button.setAttribute('aria-hidden', 'true');
-        }
-      });
-    };
-    hideAlternateWalletAction();
-    if (walletModalObserver || typeof window.MutationObserver !== 'function') return;
-    walletModalObserver = new window.MutationObserver(hideAlternateWalletAction);
-    walletModalObserver.observe(root, { childList: true, subtree: true, characterData: true });
   }
 
   function shortAddress(value) {
@@ -524,7 +446,7 @@
     state.phase = 'connecting';
     notify();
     try {
-      // Keep wallet selection in a user gesture and avoid the unrestricted SDK picker.
+      // Keep the complete TON Connect wallet catalog in a user gesture.
       if (!state.proofPayload) {
         state.error = 'Wallet security challenge is still loading. Please tap Connect again.';
         state.phase = state.connected ? 'connected' : 'disconnected';
@@ -533,7 +455,7 @@
         return;
       }
       state.ui.setConnectRequestParameters({ state: 'ready', value: { tonProof: state.proofPayload } });
-      showWalletPicker();
+      await state.ui.openModal();
     } catch (error) {
       state.phase = state.connected ? (isCurrentProof() ? 'verified' : 'connected') : 'disconnected';
       state.error = error?.message || 'Wallet connection was cancelled.';
@@ -699,7 +621,6 @@
       state.unsubscribe?.();
       state.unsubscribe = null;
       state.ui = new window.TON_CONNECT_UI.TonConnectUI(options);
-      restrictTonConnectModal();
       state.unsubscribe = state.ui.onStatusChange(wallet => {
         if (!walletSessionMigrationPending) applyWallet(wallet);
       }, handleConnectionError);

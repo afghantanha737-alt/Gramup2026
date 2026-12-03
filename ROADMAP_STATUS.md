@@ -35,6 +35,7 @@
 - [x] audit مسیرهای مالی GRAM/USDT/UP: validation، idempotency، ledger، rollback، finality و error handling؛ مسیرهای Deposit/Withdrawal/Exchange/Ledger/TON verification بررسی و validation نهایی Deposit سخت‌گیرانه شد.
 - [x] audit احراز هویت Telegram/Wallet، کنترل دسترسی Admin، membership gate و rate limiting؛ Telegram/mobile auth، AdminSession، membership fail-closed و limiterهای حساس بررسی شدند و login ادمین سخت‌سازی شد.
 - [x] audit ورودی‌های frontend/admin، خروجی‌های HTML، مسیرهای upload و جلوگیری از XSS/تزریق؛ escape/sanitization موجود بررسی و upload تصویری admin با MIME و magic bytes سخت‌سازی شد.
+- [x] حذف allowlist محدود wallet در TON Connect؛ اتصال اکنون از modal رسمی و catalog کامل walletهای سازگار استفاده می‌کند، درحالی‌که TON Proof، TON Mainnet (`-239`)، migration session و server-side address/proof binding حفظ شده‌اند.
 - [ ] افزودن تست edge-case برای retry، timeout، duplicate request، stale state و provider failure.
 
 ### ثبت اجرای audit مالی — ۱۴۰۵/۰۹/۱۱
@@ -57,6 +58,11 @@
 - escape خروجی‌های dynamic frontend، sanitization متن Telegram، اعتبارسنجی URL و مسیرهای تصویر submission بررسی شدند؛ قراردادهای موجود تغییر نکردند.
 - تست‌های `uploadValidation`، `adminBroadcastFormatting`، `adminLoginRateLimit`، `productionSecurity` و `securityPhase2` موفق شدند؛ syntax و `git diff --check` نیز موفق بودند.
 - اجرای کامل `npm test` همچنان در همان `tests/vipRedesign.test.js` به‌دلیل انتظار cache-busting قدیمی `_2` در برابر asset فعلی `_3` متوقف شد؛ این audit failure جدیدی ایجاد نکرد.
+
+### ثبت ارتقای wallet connection — ۱۴۰۵/۰۹/۱۲
+
+- picker دستی چهار wallet و پنهان‌سازی گزینه `Choose another wallet` حذف شد؛ `connect()` پس از تنظیم TON Proof مستقیماً `state.ui.openModal()` را فراخوانی می‌کند.
+- تست‌های `walletConnectUi` و `walletConnectionStage1` برای catalog کامل TON Connect به‌روزرسانی و موفق شدند؛ TON Proof gate، Mainnet enforcement و binding سروری همچنان تست می‌شوند.
 
 ## فاز ۳ — معماری، عملکرد و داده
 

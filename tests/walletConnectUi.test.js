@@ -9,20 +9,12 @@ async function run() {
   let walletStatusListener;
   let transactionSent = null;
   let modalOpenCount = 0;
-  let singleWalletOpenCount = 0;
-  let selectedWalletApp = '';
   let requestedNetwork = null;
   let persistedVerifiedAddress = '';
-  let singleWalletModalListener = null;
   let startupWallet = null;
   let restorePreviousSession = false;
   let sdkDisconnectCount = 0;
   const localStorageValues = new Map();
-  const pickerRoots = [];
-  const mutationObservers = [];
-  const fallbackButtons = ['Choose Another Wallet', 'Выбрать другой кошелёк'].map(textContent => ({
-    textContent, hidden: false, disabled: false, attributes: {}, setAttribute(name, value) { this.attributes[name] = value; }
-  }));
   const walletAddress = 'EQExampleWalletAddressForTest';
   const wallet = {
     account: {
@@ -53,8 +45,6 @@ async function run() {
     setConnectRequestParameters(parameters) { this.connectParameters = parameters; }
     setConnectionNetwork(network) { requestedNetwork = network; }
     openModal() { modalOpenCount += 1; return Promise.resolve(); }
-    openSingleWalletModal(appName) { singleWalletOpenCount += 1; selectedWalletApp = appName; return Promise.resolve(); }
-    onSingleWalletModalStateChange(listener) { singleWalletModalListener = listener; return () => { if (singleWalletModalListener === listener) singleWalletModalListener = null; }; }
     async disconnect() {
       sdkDisconnectCount += 1;
       this.wallet = null;
@@ -94,10 +84,6 @@ async function run() {
       throw new Error(`Unexpected API call: ${url}`);
     }
   };
-  windowObject.MutationObserver = class MockMutationObserver {
-    constructor(callback) { this.callback = callback; mutationObservers.push(this); }
-    observe(root, options) { this.root = root; this.options = options; }
-  };
   class MockCustomEvent { constructor(type, init) { this.type = type; this.detail = init?.detail; } }
   const context = {
     window: windowObject,
@@ -113,10 +99,7 @@ async function run() {
           remove() { this.removed = true; }
         };
       },
-      body: {
-        appendChild(root) { pickerRoots.push(root); },
-        querySelectorAll(selector) { assert.strictEqual(selector, '[data-tc-button="true"]'); return fallbackButtons; }
-      }
+      body: { appendChild() {}, querySelectorAll() { return []; } }
     },
     CustomEvent: MockCustomEvent,
     console,
@@ -128,14 +111,6 @@ async function run() {
   vm.runInNewContext(source, context, { filename: 'walletConnect.js' });
   const walletApi = windowObject.gramupWallet;
   assert(walletApi, 'wallet API is installed');
-  async function selectWallet(appName) {
-    const picker = pickerRoots.at(-1);
-    assert(picker && !picker.removed, 'wallet selection dialog is shown');
-    const button = { getAttribute: name => name === 'data-wallet-app' ? appName : null };
-    picker.listeners.click({ target: { closest: selector => selector === '[data-wallet-app]' ? button : null } });
-    await new Promise(resolve => setImmediate(resolve));
-  }
-
   await walletApi.init();
   assert.strictEqual(walletApi.state.phase, 'disconnected');
   assert.strictEqual(sdkDisconnectCount, 1, 'a previously restored TonConnect wallet is disconnected after the upgrade');
@@ -143,38 +118,13 @@ async function run() {
   assert.strictEqual(localStorageValues.get('gramup.wallet-session-disconnect.v1:test-telegram-user'), 'complete', 'the migration is marked per user only after cleanup succeeds');
   await walletApi.init();
   assert.strictEqual(sdkDisconnectCount, 1, 'the one-time migration does not disconnect again during the same app session');
-  assert.strictEqual(mutationObservers.length, 1, 'TonConnect modal buttons are monitored for later fallback rendering');
-  for (const button of fallbackButtons) {
-    assert.strictEqual(button.hidden, true, 'choose another wallet is hidden');
-    assert.strictEqual(button.disabled, true, 'choose another wallet is disabled');
-    assert.strictEqual(button.attributes['aria-hidden'], 'true', 'the hidden fallback is inaccessible');
-  }
-  const lateFallback = { textContent: 'Choose Another Wallet', hidden: false, disabled: false, attributes: {}, setAttribute(name, value) { this.attributes[name] = value; } };
-  fallbackButtons.push(lateFallback);
-  mutationObservers[0].callback();
-  assert.strictEqual(lateFallback.hidden, true, 'the observer hides the fallback if TonConnect renders it later');
   assert.strictEqual(requestedNetwork, '-239', 'fresh wallet connections are pinned to TON Mainnet');
   assert(calls.some(call => call.url === '/api/ton-proof/payload'), 'proof challenge is prefetched');
-  walletApi.connect();
+  await walletApi.connect();
   assert.strictEqual(walletApi.state.phase, 'connecting');
   assert.strictEqual(walletApi.state.ui.connectParameters.state, 'ready');
-  const pickerMarkup = pickerRoots.at(-1).innerHTML;
-  for (const [appName, icon] of [['tonkeeper', 'tonkeeper.png'], ['telegram', 'telegram.png'], ['mytonwallet', 'mywallet.png'], ['gramwallet', 'gramwallet.png']]) {
-    assert(pickerMarkup.includes(`data-wallet-app="${appName}"`), `${appName} is in the allowlist`);
-    assert(pickerMarkup.includes(`src="/img/wallet-icons/${icon}" width="32" height="32"`), `${appName} displays its official 32×32 wallet icon`);
-  }
-  assert(!pickerMarkup.includes('All wallets'), 'the unrestricted all-wallets option is not displayed');
-  assert.strictEqual((pickerMarkup.match(/data-wallet-app=/g) || []).length, 4, 'only four wallet choices are rendered');
-  pickerRoots.at(-1).listeners.keydown({ key: 'Escape' });
-  assert.strictEqual(walletApi.state.phase, 'disconnected', 'dismissing the picker does not leave the connect state busy');
-  walletApi.connect();
-  await selectWallet('tonkeeper');
-  assert.strictEqual(singleWalletOpenCount, 1);
-  assert.strictEqual(selectedWalletApp, 'tonkeeper');
+  assert.strictEqual(modalOpenCount, 1, 'the official TonConnect modal is opened');
   assert.strictEqual(walletApi.state.phase, 'connecting', 'opening the SDK modal does not cancel the pending approval');
-  assert.strictEqual(modalOpenCount, 0, 'the unrestricted SDK wallet picker is never opened');
-  singleWalletModalListener?.({ status: 'closed', closeReason: 'action-cancelled' });
-  assert.strictEqual(walletApi.state.phase, 'disconnected', 'closing the SDK modal without approval cancels the connection cleanly');
 
   // A wallet without a signed proof must not be accepted for financial actions.
   walletStatusListener({ account: wallet.account, device: wallet.device });
@@ -183,18 +133,15 @@ async function run() {
   await assert.rejects(() => walletApi.requestWithdrawal(1, 'key-test'), error => error.code === 'WALLET_PROOF_REQUIRED');
 
   // Verify on an old proof-less session must disconnect; the next tap creates a fresh ConnectRequest.
-  const firstSingleWalletOpenCount = singleWalletOpenCount;
+  const firstModalOpenCount = modalOpenCount;
   await walletApi.connect();
   assert.strictEqual(walletApi.state.connected, false);
   assert.strictEqual(walletApi.state.phase, 'disconnected');
-  assert.strictEqual(singleWalletOpenCount, firstSingleWalletOpenCount, 'disconnect and opening the wallet picker require separate taps');
+  assert.strictEqual(modalOpenCount, firstModalOpenCount, 'disconnect and opening the wallet modal require separate taps');
   assert(walletApi.state.error.includes('tap Connect wallet again'));
   await new Promise(resolve => setImmediate(resolve));
-  walletApi.connect();
-  await selectWallet('gramwallet');
-  assert.strictEqual(singleWalletOpenCount, firstSingleWalletOpenCount + 1, 'the chosen wallet opens its own TonConnect modal');
-  assert.strictEqual(selectedWalletApp, 'gramwallet');
-  assert.strictEqual(modalOpenCount, 0, 'reconnect does not fall back to the unrestricted wallet picker');
+  await walletApi.connect();
+  assert.strictEqual(modalOpenCount, firstModalOpenCount + 1, 'reconnect opens the complete TonConnect wallet catalog');
 
   // Signed proof is submitted to the server, and successful verification is bound to this address.
   walletStatusListener(wallet);
