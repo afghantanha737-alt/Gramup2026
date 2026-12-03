@@ -40,15 +40,15 @@ function readinessStatus({ databaseReady = false, transactionReady = true, servi
 
 function createHealthHandlers({ databaseReady, transactionReady = true, service = 'telegram-mini-app' } = {}) {
   return {
-    liveness(_req, res) {
+    liveness(req, res) {
       const result = livenessStatus({ service });
-      return res.status(result.statusCode).json(result.body);
+      return res.status(result.statusCode).json({ ...result.body, requestId: req.requestId || null });
     },
-    readiness(_req, res) {
+    readiness(req, res) {
       const dbReady = typeof databaseReady === 'function' ? databaseReady() === true : databaseReady === true;
       const txReady = typeof transactionReady === 'function' ? transactionReady() === true : transactionReady === true;
       const result = readinessStatus({ databaseReady: dbReady, transactionReady: txReady, service });
-      return res.status(result.statusCode).json(result.body);
+      return res.status(result.statusCode).json({ ...result.body, requestId: req.requestId || null });
     }
   };
 }

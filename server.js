@@ -4,6 +4,7 @@ const mongoose = require('mongoose');
 const cors = require('cors');
 const path = require('path');
 const { startRequest } = require('./utils/metrics');
+const logger = require('./utils/logger');
 const { consumeRateLimit } = require('./utils/sharedRateLimit');
 const { verifyMongoTransactionCapability, getMongoTransactionStatus } = require('./utils/mongoTransaction');
 const { isValidAdminKey } = require('./utils/adminKey');
@@ -162,7 +163,7 @@ app.get('/api/health', (req, res) => {
   const mongoState = mongoose.connection.readyState;
   const transactions = getMongoTransactionStatus();
   const mongoStatus = mongoState === 1 ? 'connected' : mongoState === 2 ? 'connecting' : 'disconnected';
-  res.json({ success: true, status: 'ok', service: 'telegram-mini-app', mongodb: mongoStatus,
+  res.json({ success: true, status: 'ok', service: 'telegram-mini-app', requestId: req.requestId || null, mongodb: mongoStatus,
     transactions: transactions.checked ? (transactions.supported ? 'supported' : 'unavailable') : 'unchecked',
     readiness: mongoState === 1 && transactions.supported ? 'ready' : 'not_ready',
     uptime: Math.floor(process.uptime()), timestamp: new Date().toISOString() });
@@ -183,7 +184,7 @@ app.get('/api/ready', (req, res) => {
   const requiredConfigReady = required.mongoUriConfigured && required.botConfigured && required.adminKeyConfigured
     && (!production || (required.appUrlConfigured && required.webhookSecretValid && required.allowedOriginsConfigured));
   const ready = mongoState === 1 && transactions.supported && requiredConfigReady;
-  res.status(ready ? 200 : 503).json({ success: ready, status: ready ? 'ready' : 'not_ready',
+  res.status(ready ? 200 : 503).json({ success: ready, status: ready ? 'ready' : 'not_ready', requestId: req.requestId || null,
     mongodb: mongoState === 1 ? 'connected' : 'disconnected', transactionSupport: transactions.checked ? transactions.supported : false,
     transactionReason: transactions.supported ? '' : (transactions.checked ? transactions.reason : 'not checked'),
     requiredConfig: required, production, timestamp: new Date().toISOString() });
@@ -216,22 +217,26 @@ app.use((err, req, res, next) => {
   if (err.message === 'CORS origin not allowed') {
     // Rejected browser origins are expected boundary traffic, not an application
     // failure. Keep the 403 response but avoid polluting production error logs.
-    console.warn(JSON.stringify({
-      event: 'cors_origin_rejected',
+    logger.warn('cors_origin_rejected', {
       origin: req.get('origin') || null,
       method: req.method,
-      path: req.originalUrl,
-      at: new Date().toISOString()
-    }));
+      path: req.path,
+      requestId: req.requestId || null
+    });
     return res.status(403).json({ success: false, message: 'Origin not allowed' });
   }
   if (res.headersSent) return next(err);
 
-  console.error('Unhandled server error:', err);
+  logger.error('unhandled_server_error', {
+    requestId: req.requestId || null,
+    method: req.method,
+    path: req.path,
+    error: err
+  });
   if (err instanceof SyntaxError && err.status === 400 && 'body' in err) {
-    return res.status(400).json({ success: false, message: 'Invalid JSON payload' });
+    return res.status(400).json({ success: false, requestId: req.requestId || null, message: 'Invalid JSON payload' });
   }
-  return res.status(500).json({ success: false, message: 'Internal server error' });
+  return res.status(500).json({ success: false, requestId: req.requestId || null, message: 'Internal server error' });
 });
 
 /* =========================================================

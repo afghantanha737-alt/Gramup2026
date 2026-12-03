@@ -88,8 +88,17 @@
 
 - [x] ترسیم dependency و ownership برای route/service/model و تعیین مرزهای لایه‌ای.
 - [x] بررسی queryهای پرتکرار، indexها، pagination، cache و الگوی N+1 با داده و benchmark قابل اندازه‌گیری.
-- [ ] استانداردسازی logging، correlation/idempotency key و health/readiness بدون افشای secret یا داده حساس.
+- [x] استانداردسازی logging، correlation/idempotency key و health/readiness بدون افشای secret یا داده حساس.
 - [ ] کاهش coupling frontend بزرگ vanilla JS با استخراج تدریجی renderer/helperهای مستقل و تست‌پذیر.
+
+### ثبت logging/correlation/health hardening — ۱۴۰۵/۰۹/۱۲
+
+- `utils/logger.js` به‌عنوان logger ساختاریافته اضافه شد؛ فیلدهای حساس redaction می‌شوند و خطاها بدون stack/secret خام serialize می‌شوند.
+- `utils/metrics.js` اکنون correlation ID ورودی را با الگوی محدود قبول می‌کند، برای مقدار نامعتبر UUID جدید می‌سازد و completion هر request را با method/path/status/latency ثبت می‌کند.
+- `Idempotency-Key` هرگز خام log نمی‌شود؛ فقط hash کوتاه و غیرقابل‌استفاده برای replay در telemetry ثبت می‌شود.
+- پاسخ‌های `/healthz`، `/readyz`، `/api/health` و `/api/ready` request ID غیرحساس دارند و readiness همچنان fail-closed و بدون secret باقی مانده است.
+- تست‌های `structuredLogging`، `opsMetrics`، `productionHealth`، `idempotency` و `routeMounts` و syntax/diff check موفق شدند.
+- `npm test` فقط به regression شناخته‌شده قبلی `tests/vipRedesign.test.js` رسید (انتظار cache-busting نسخه `_2` در برابر asset فعلی `_3`)؛ failure جدید مرتبط با این مرحله مشاهده نشد.
 
 ## فاز ۴ — UX و چندزبانه‌سازی حرفه‌ای
 
