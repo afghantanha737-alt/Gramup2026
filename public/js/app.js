@@ -664,6 +664,15 @@ async function apiUpload(url, formData) {
   return data;
 }
 /* ================= LOADING SKELETON ================= */
+function renderAsyncState({ kind = "loading", message = "", retry = "", onRetry = "", className = "emptyState" } = {}) {
+  const normalizedKind = ["loading", "empty", "error", "success"].includes(kind) ? kind : "empty";
+  const role = normalizedKind === "error" ? "alert" : "status";
+  const retryMarkup = normalizedKind === "error" && retry && onRetry
+    ? `<button type="button" class="secondaryBtn" onclick="${escapeHTML(onRetry)}">${escapeHTML(retry)}</button>`
+    : "";
+  return `<div class="${escapeHTML(className)} asyncState asyncState--${normalizedKind}" data-state="${normalizedKind}" role="${role}" aria-live="polite"><div class="emptyDesc">${escapeHTML(message)}</div>${retryMarkup}</div>`;
+}
+
 function showLoading() {
   const content = $("#content");
   if (!content) return;
@@ -1413,7 +1422,7 @@ async function loadReferralData({ force = false } = {}) {
     if (state.activeTab === "profile" && profileView === "referral") renderProfile();
     return;
   }
-  state.referralLoading = false;
+  state.referralLoading = true;
   state.referralError = "";
   if (state.activeTab === "profile" && profileView === "referral") renderProfile();
   try {
@@ -3260,17 +3269,18 @@ function renderWalletHistoryList() {
   const list = $("#withdrawHistoryList");
   if (!list) return;
   if (walletHistoryError && !walletHistoryLoaded) {
-    list.innerHTML = `<div class="emptyState" style="padding:20px 0"><div class="emptyDesc">${t("history_load_error")}</div><button class="secondaryBtn" type="button" onclick="retryWalletHistory()">${t("retry_button")}</button></div>`;
+    list.innerHTML = renderAsyncState({ kind: "error", message: t("history_load_error"), retry: t("retry_button"), onRetry: "retryWalletHistory()", className: "emptyState walletState" });
     return;
   }
   if (!walletHistoryLoaded) {
-    list.innerHTML = `<div class="loading" style="height:60px"></div>`;
+    list.innerHTML = renderAsyncState({ kind: "loading", message: t("history_loading"), className: "emptyState walletState" });
     return;
   }
   if (walletHistory.length === 0) {
-    list.innerHTML = `<div class="emptyState" style="padding:20px 0"><div class="emptyDesc">${t("wallet_history_empty")}</div></div>`;
+    list.innerHTML = renderAsyncState({ kind: "empty", message: t("wallet_history_empty"), className: "emptyState walletState" });
     return;
   }
+  list.dataset.state = "success";
   list.innerHTML = walletHistory.map(item => {
     const statusInfo = WITHDRAW_STATUS_UI[item.status] || { cls: "" };
     return `
@@ -3293,17 +3303,18 @@ function renderPublicHistoryList() {
   const list = $("#publicHistoryList");
   if (!list) return;
   if (publicHistoryError && !publicHistoryLoaded) {
-    list.innerHTML = `<div class="emptyState" style="padding:20px 0"><div class="emptyDesc">${t("history_load_error")}</div><button class="secondaryBtn" type="button" onclick="retryWalletHistory()">${t("retry_button")}</button></div>`;
+    list.innerHTML = renderAsyncState({ kind: "error", message: t("history_load_error"), retry: t("retry_button"), onRetry: "retryWalletHistory()", className: "emptyState walletState" });
     return;
   }
   if (!publicHistoryLoaded) {
-    list.innerHTML = `<div class="loading" style="height:60px"></div>`;
+    list.innerHTML = renderAsyncState({ kind: "loading", message: t("history_loading"), className: "emptyState walletState" });
     return;
   }
   if (publicHistory.length === 0) {
-    list.innerHTML = `<div class="emptyState" style="padding:20px 0"><div class="emptyDesc">${t("wallet_public_history_empty")}</div></div>`;
+    list.innerHTML = renderAsyncState({ kind: "empty", message: t("wallet_public_history_empty"), className: "emptyState walletState" });
     return;
   }
+  list.dataset.state = "success";
   list.innerHTML = publicHistory.slice(0, 5).map(item => {
     const explorer = item.txHash
       ? `<a class="publicTxExplorer" href="https://tonviewer.com/transaction/${encodeURIComponent(item.txHash)}" target="_blank" rel="noopener noreferrer" aria-label="${escapeHTML(t("history_view_explorer"))}" title="${escapeHTML(t("history_view_explorer"))}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 5h5v5M19 5l-8 8M19 13v5a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h5"/></svg></a>`
@@ -3331,7 +3342,10 @@ let walletRenderSequence = 0;
 async function loadWalletChainBalance(renderRequestId = walletRenderSequence) {
   const value = document.getElementById('walletChainBalanceValue');
   const meta = document.getElementById('walletChainBalanceMeta');
+  const section = value?.closest('.walletChainBalance');
   if (!value || !meta) return;
+  section?.setAttribute('data-state', 'loading');
+  section?.setAttribute('aria-busy', 'true');
   value.textContent = t('wallet_chain_balance_loading');
   meta.textContent = t('deposit_network_ton_mainnet');
   try {
@@ -3340,10 +3354,14 @@ async function loadWalletChainBalance(renderRequestId = walletRenderSequence) {
     state.chainUsdtBalance = Math.max(0, Number(result.balance) || 0);
     value.innerHTML = `<span class="usdtBalanceUnit">${usdtTokenIconMarkup()}${formatNumber(result.balance, 6)} USDT</span>`;
     meta.textContent = t('wallet_chain_balance_title');
+    section?.setAttribute('data-state', 'success');
+    section?.setAttribute('aria-busy', 'false');
   } catch (error) {
     if (renderRequestId !== walletRenderSequence || state.activeTab !== 'wallet') return;
     value.textContent = t('wallet_chain_balance_unavailable');
     meta.textContent = error?.code === 'WALLET_NOT_CONNECTED' ? t('wallet_connected_withdraw_hint') : t('deposit_network_ton_mainnet');
+    section?.setAttribute('data-state', 'error');
+    section?.setAttribute('aria-busy', 'false');
   }
 }
 window.refreshWalletChainBalance = () => loadWalletChainBalance(walletRenderSequence);
@@ -3361,7 +3379,7 @@ function renderWallet() {
       <div class="walletOverviewBottom"><span>${t("wallet_estimated_value")}</span><b>${state.usdtUsdPrice > 0 ? `≈ $${formatFixed(state.points * state.rate * state.usdtUsdPrice, 3)}` : "—"}</b></div>
     </section>
     <div id="tonWalletConnection" aria-live="polite"></div>
-    <section class="walletChainBalance" aria-live="polite">
+    <section class="walletChainBalance" data-state="loading" aria-busy="true" aria-live="polite">
       <div><span class="walletChainBalanceLabel">${t("wallet_chain_balance_title")}</span><strong id="walletChainBalanceValue">${t("wallet_chain_balance_loading")}</strong><small id="walletChainBalanceMeta">${t("deposit_network_ton_mainnet")}</small></div>
       <button type="button" class="walletChainRefresh" onclick="refreshWalletChainBalance()">↻ ${t("wallet_chain_balance_refresh")}</button>
     </section>
@@ -4008,10 +4026,10 @@ function renderReferralPageHeader() {
 function renderProfileReferral() {
   const header = renderReferralPageHeader();
   if (state.referralLoading) {
-    return `<div class="referralPage">${header}<div class="referralLoadingCard" role="status"><span class="referralSpinner"></span><span>${t("referral_loading")}</span></div></div>`;
+    return `<div class="referralPage" data-state="loading" aria-busy="true">${header}<div class="referralLoadingCard" role="status" aria-live="polite"><span class="referralSpinner"></span><span>${t("referral_loading")}</span></div></div>`;
   }
   if (state.referralError) {
-    return `<div class="referralPage">${header}<div class="referralErrorCard" role="alert"><span class="referralErrorIcon">!</span><p>${t("referral_load_error")}</p><button type="button" class="referralRetryBtn" onclick="retryReferralData()">${t("referral_retry")}</button></div></div>`;
+    return `<div class="referralPage" data-state="error">${header}<div class="referralErrorCard" role="alert" aria-live="assertive"><span class="referralErrorIcon">!</span><p>${t("referral_load_error")}</p><button type="button" class="referralRetryBtn" onclick="retryReferralData()">${t("referral_retry")}</button></div></div>`;
   }
 
   const stats = state.referralStats || {};
@@ -4075,7 +4093,7 @@ function renderProfileReferral() {
   const rewardDisplay = formatPoints(10);
 
   return `
-    <div class="referralPage referralDashboard">
+    <div class="referralPage referralDashboard" data-state="success" aria-busy="false">
       ${header}
 
       <section class="rf-hero" aria-labelledby="rfHeroTitle">
@@ -5299,7 +5317,8 @@ function renderMiningHistory() {
 
 function renderMiningPanel() {
   if (!state.mining) {
-    return `<section class="mineConsole mineConsole--empty" aria-live="polite"><div class="mineEmptySpinner" aria-hidden="true"></div><h2 class="mineTitle">${t("mining_title")}</h2><p>${state.miningLoading ? t("mining_loading") : escapeHTML(state.miningError || t("mining_load_error"))}</p>${state.miningLoading ? "" : `<button class="secondaryBtn" type="button" onclick="retryMiningStatus()">${t("mining_retry")}</button>`}</section>`;
+    const pending = state.miningLoading;
+    return `<section class="mineConsole mineConsole--empty" data-state="${pending ? "loading" : "error"}" aria-busy="${pending ? "true" : "false"}" aria-live="polite"><div class="mineEmptySpinner" aria-hidden="true"></div><h2 class="mineTitle">${t("mining_title")}</h2><p>${pending ? t("mining_loading") : escapeHTML(state.miningError || t("mining_load_error"))}</p>${pending ? "" : `<button class="secondaryBtn" type="button" onclick="retryMiningStatus()">${t("mining_retry")}</button>`}</section>`;
   }
 
   const mining = state.mining;
@@ -5328,7 +5347,7 @@ function renderMiningPanel() {
   const canUpgradeStorage = Boolean(mining.nextStorageUpgrade && Number(state.points) >= nextStorageCost);
   const progress = Math.min(100, Math.max(0, Number(live.percent) || 0));
 
-  return `<div class="mineConsole">
+  return `<div class="mineConsole" data-state="success" aria-busy="false">
     <header class="mineHeader"><div class="mineEmblem"><img src="img/gramup-logo-cube-transparent.png" alt="" aria-hidden="true"><span aria-hidden="true">⛏</span></div><div class="mineHeading"><span class="mineEyebrow">USDTUP MINER</span><h1 class="mineTitle">${t("mining_title")}</h1><p class="mineSubtitle">${t("mining_subtitle")}</p></div><span class="mineActiveBadge ${isStarted ? "is-active" : "is-idle"}"><i aria-hidden="true"></i>${isStarted ? t("mining_status_active") : t("mining_status_idle")}</span></header>
     <section class="mineSessionCard">
       <div class="mineBalanceLine"><span>${t("mining_accumulated")}</span><span class="mineLiveAmount"><strong data-mine-earned>${formatNumber(live.points, 1)}</strong><span>UP</span><img src="img/gramup-logo-cube-transparent.png" alt="" aria-hidden="true"></span></div>

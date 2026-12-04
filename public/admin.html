@@ -783,6 +783,15 @@ function showMsg(text, type) {
   setTimeout(() => { el.textContent = ""; }, 3500);
 }
 
+function renderAdminState(kind, message, retryAction = "") {
+  const normalized = ["loading", "empty", "error", "success"].includes(kind) ? kind : "empty";
+  const role = normalized === "error" ? "alert" : "status";
+  const retry = normalized === "error" && retryAction
+    ? `<button type="button" class="secondary" onclick="${escapeHtml(retryAction)}" style="margin-top:8px">Retry</button>`
+    : "";
+  return `<div class="empty adminAsyncState adminAsyncState--${normalized}" data-state="${normalized}" role="${role}" aria-live="polite">${escapeHtml(message)}${retry}</div>`;
+}
+
 async function api(path, options = {}) {
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), 30000);
@@ -963,7 +972,7 @@ function renderBarChart(days, color) {
 
 async function loadStats() {
   const grid = document.getElementById("statsGrid");
-  grid.innerHTML = '<div class="empty">در حال بارگذاری...</div>';
+  grid.innerHTML = renderAdminState("loading", "در حال بارگذاری...");
   try {
     const data = await api("/api/admin/stats");
     const s = data.stats;
@@ -1006,8 +1015,9 @@ async function loadStats() {
 
     document.getElementById("chartNewUsers").innerHTML = renderBarChart(s.newUsersTrend, "var(--accent, #6366f1)");
     document.getElementById("chartTasksDone").innerHTML = renderBarChart(s.tasksTrend, "var(--success, #22c55e)");
+    grid.dataset.state = "success";
   } catch (error) {
-    const retryMarkup = `<div class="empty">${escapeHtml(error.message)}<br><button type="button" class="secondary" onclick="loadStats()" style="margin-top:8px">Retry dashboard</button></div>`;
+    const retryMarkup = renderAdminState("error", error.message || "خطا در بارگذاری داشبورد", "loadStats()");
     grid.innerHTML = retryMarkup;
     ["referralStatsGrid", "referralLevelStats", "topReferralActivity", "chartNewUsers", "chartTasksDone"].forEach(id => {
       const target = document.getElementById(id);
@@ -1019,7 +1029,7 @@ async function loadStats() {
 async function loadLiabilitySummary() {
   const container = document.getElementById("liabilitySummary");
   if (!container) return;
-  container.innerHTML = '<div class="empty">در حال بارگذاری...</div>';
+  container.innerHTML = renderAdminState("loading", "در حال بارگذاری...");
   try {
     const data = await api("/api/admin/liability-summary");
     const n = value => (Number(value) || 0).toLocaleString("fa-IR", { maximumFractionDigits: 6 });
@@ -1034,8 +1044,9 @@ async function loadLiabilitySummary() {
       <div class="card" style="margin-bottom:0"><div class="small">برداشت پرداخت‌شده</div><div style="font-size:20px;font-weight:800">${n(paid)} USDT</div></div>
       <div class="card" style="margin-bottom:0"><div class="small">Deposit تأییدشده</div><div style="font-size:20px;font-weight:800">${n(confirmedDeposits)} USDT</div></div>
     </div><div class="small" style="margin-top:12px">کاربران بررسی‌شده: ${n(data.users)} · ذخیره واقعی: گزارش‌نشده تا ثبت مقدار معتبر · آخرین بررسی: ${new Date(data.generatedAt).toLocaleString("fa-IR")}</div>`;
+    container.dataset.state = "success";
   } catch (error) {
-    container.innerHTML = `<div class="empty">${escapeHtml(error.message)}</div>`;
+    container.innerHTML = renderAdminState("error", error.message || "خطا در بارگذاری گزارش تعهدات", "loadLiabilitySummary()");
   }
 }
 
@@ -1049,7 +1060,7 @@ const ACTION_FA = {
 
 async function loadLogs() {
   const container = document.getElementById("logsList");
-  container.innerHTML = '<div class="empty">در حال بارگذاری...</div>';
+  container.innerHTML = renderAdminState("loading", "در حال بارگذاری...");
   const action = document.getElementById("logFilter")?.value || "";
   const params = new URLSearchParams();
   if (action) params.set("action", action);
@@ -1058,7 +1069,7 @@ async function loadLogs() {
     const data = await api(`/api/admin/logs${params.toString() ? "?" + params.toString() : ""}`);
     const logs = data.logs || [];
     if (logs.length === 0) {
-      container.innerHTML = '<div class="empty">هنوز لاگی ثبت نشده.</div>';
+      container.innerHTML = renderAdminState("empty", "هنوز لاگی ثبت نشده.");
       return;
     }
     container.innerHTML = logs.map(l => `
@@ -1071,8 +1082,9 @@ async function loadLogs() {
         ${l.details ? `<div class="small" style="margin-top:2px">${escapeHtml(l.details)}</div>` : ""}
       </div>
     `).join("");
+    container.dataset.state = "success";
   } catch (error) {
-    container.innerHTML = `<div class="empty">${escapeHtml(error.message)}</div>`;
+    container.innerHTML = renderAdminState("error", error.message || "خطا در بارگذاری لاگ‌ها", "loadLogs()");
   }
 }
 
@@ -1085,7 +1097,7 @@ function debouncedLoadTasks() {
 
 async function loadTasks() {
   const container = document.getElementById("tasksList");
-  container.innerHTML = '<div class="empty">در حال بارگذاری...</div>';
+  container.innerHTML = renderAdminState("loading", "در حال بارگذاری...");
   const search = document.getElementById("taskSearch")?.value.trim() || "";
   const type = document.getElementById("taskTypeFilter")?.value || "";
   const status = document.getElementById("taskStatusFilter")?.value || "";
@@ -1099,7 +1111,7 @@ async function loadTasks() {
     const tasks = data.tasks || [];
     renderSponsorSummary(data.summary);
     if (tasks.length === 0) {
-      container.innerHTML = `<div class="empty">${search || type || status ? "با این فیلتر چیزی پیدا نشد." : "هنوز تسکی ثبت نشده."}</div>`;
+      container.innerHTML = renderAdminState("empty", search || type || status ? "با این فیلتر چیزی پیدا نشد." : "هنوز تسکی ثبت نشده.");
       return;
     }
     container.innerHTML = `
@@ -1154,8 +1166,9 @@ async function loadTasks() {
         </tbody>
       </table>
     `;
+    container.dataset.state = "success";
   } catch (error) {
-    container.innerHTML = `<div class="empty">${escapeHtml(error.message)}</div>`;
+    container.innerHTML = renderAdminState("error", error.message || "خطا در بارگذاری تسک‌ها", "loadTasks()");
   }
 }
 
@@ -1660,13 +1673,13 @@ async function loadWithdrawals() {
   const container = document.getElementById("withdrawalsList");
   const status = document.getElementById("withdrawFilter").value;
   const search = document.getElementById("withdrawSearch")?.value.trim() || "";
-  container.innerHTML = '<div class="empty">در حال بارگذاری...</div>';
+  container.innerHTML = renderAdminState("loading", "در حال بارگذاری...");
   try {
     const params = new URLSearchParams(); if (status) params.set("status", status); if (search) params.set("search", search);
     const data = await api(`/api/admin/withdrawals${params.toString() ? "?" + params.toString() : ""}`);
     const list = data.withdrawals || [];
     if (list.length === 0) {
-      container.innerHTML = '<div class="empty">درخواستی یافت نشد.</div>';
+      container.innerHTML = renderAdminState("empty", "درخواستی یافت نشد.");
       return;
     }
     container.innerHTML = list.map(w => `
@@ -1718,8 +1731,9 @@ async function loadWithdrawals() {
         ` : ""}
       </div>
     `).join("");
+    container.dataset.state = "success";
   } catch (error) {
-    container.innerHTML = `<div class="empty">${escapeHtml(error.message)}</div>`;
+    container.innerHTML = renderAdminState("error", error.message || "خطا در بارگذاری برداشت‌ها", "loadWithdrawals()");
   }
 }
 
@@ -1738,7 +1752,7 @@ function renderDepositSummary(summary) {
 async function loadDeposits() {
   const container = document.getElementById("depositsList");
   if (!container) return;
-  container.innerHTML = '<div class="empty">در حال بارگذاری واریزها...</div>';
+  container.innerHTML = renderAdminState("loading", "در حال بارگذاری واریزها...");
   const status = document.getElementById("depositFilter")?.value || "";
   const search = document.getElementById("depositSearch")?.value.trim() || "";
   try {
@@ -1746,7 +1760,7 @@ async function loadDeposits() {
     const data = await api(`/api/admin/deposits${params.toString() ? "?" + params.toString() : ""}`);
     renderDepositSummary(data.summary || {});
     const list = data.deposits || [];
-    if (!list.length) { container.innerHTML = '<div class="empty">واریزی برای این وضعیت وجود ندارد.</div>'; return; }
+    if (!list.length) { container.innerHTML = renderAdminState("empty", "واریزی برای این وضعیت وجود ندارد."); return; }
     const n = value => (Number(value) || 0).toLocaleString("fa-IR", { maximumFractionDigits: 9 });
     container.innerHTML = list.map(d => {
       const user = d.user?.firstName || (d.user?.username ? `@${d.user.username}` : d.user?.telegramId || "کاربر حذف‌شده");
@@ -1765,7 +1779,8 @@ async function loadDeposits() {
         ${d.verificationNote ? `<div class="small" style="margin-top:6px">یادداشت: ${escapeHtml(d.verificationNote)}</div>` : ""}
       </div>`;
     }).join("");
-  } catch (error) { container.innerHTML = `<div class="empty">${escapeHtml(error.message)}</div>`; }
+    container.dataset.state = "success";
+  } catch (error) { container.innerHTML = renderAdminState("error", error.message || "خطا در بارگذاری واریزها", "loadDeposits()"); }
 }
 
 async function approveDeposit(id) {

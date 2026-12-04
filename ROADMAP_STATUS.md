@@ -110,7 +110,7 @@
 ## فاز ۴ — UX و چندزبانه‌سازی حرفه‌ای
 
 - [x] inventory کامل کلیدهای ترجمه و جلوگیری از fallback خام یا متن انگلیسی در fa/ps.
-- [ ] استانداردسازی loading/empty/error/success state در Wallet، Miner، Referral و Admin.
+- [x] استانداردسازی loading/empty/error/success state در Wallet، Miner، Referral و Admin.
 - [ ] بررسی responsive/accessibility: keyboard focus، aria، contrast، RTL/LTR و performance asset/cache.
 - [ ] ایجاد قرارداد visual regression سبک برای کامپوننت‌های حساس بدون اتکا به تست‌های شکننده.
 
@@ -120,6 +120,13 @@
 - **۴۳ کد خطای server/wallet** در `ERROR_CODE_MAP` دارای پیام کاربرمحور برای هر سه locale هستند؛ `translation_unavailable` نیز دیگر متن فنیِ «ترجمه در دسترس نیست» را نمایش نمی‌دهد.
 - مسیرهای خطای TON Connect، proof، deposit، withdrawal و swap در `walletConnect.js` از `localizedError` عبور می‌کنند؛ نمایش مستقیم `error.message` و fallback انگلیسی خام در state خطا باقی نماند.
 - تست‌های `i18nCatalog`، `i18nFallbackSafety`، `withdrawalAssetSelection`، `walletTransactionHistory`، `walletConnectUi`، `walletConnectionStage1`، `profileStatsTranslation` و `frontendDailyReferralRegression` موفق شدند؛ syntax check و `git diff --check` نیز موفق بودند.
+
+### ثبت استانداردسازی async state — ۱۴۰۵/۰۹/۱۳
+
+- renderer مشترک `renderAsyncState` برای Wallet و `renderAdminState` برای پنل Admin اضافه شد؛ وضعیت‌های `loading`، `empty`، `error` و `success` با `data-state`، `aria-live` و retry قابل مشاهده‌اند.
+- history و chain balance در Wallet، پنل Miner و صفحه Referral اکنون state صریح دارند؛ Referral پیش از درخواست API واقعاً loading می‌شود و خطای قبلی نمایش محتوای ناقص در ابتدای بارگذاری رفع شد.
+- loaderهای اصلی Admin برای آمار، تعهدات، لاگ‌ها، تسک‌ها، برداشت‌ها و واریزها به قرارداد یکسان loading/empty/error/success منتقل شدند.
+- تست جدید `frontendStateContracts.test.js` به‌همراه تست‌های Wallet، Miner، Referral، navigation و Admin موفق شد؛ syntax check و `git diff --check` نیز موفق بودند.
 
 ## فاز ۵ — مجموعه تست جامع بین‌المللی
 
