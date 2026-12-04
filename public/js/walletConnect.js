@@ -123,6 +123,13 @@
     };
   }
 
+  function localizedError(error, fallback) {
+    const message = error?.message || fallback || '';
+    return typeof window.translateServerMessage === 'function'
+      ? window.translateServerMessage(error?.code, message)
+      : message;
+  }
+
   function escapeHtml(value) {
     return String(value ?? '').replace(/[&<>"']/g, character => ({
       '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
@@ -194,14 +201,14 @@
 
   function setOperation(kind, phase, error) {
     state.operation = { kind: kind || '', phase: phase || 'idle' };
-    if (phase === 'error' && error) state.error = error.message || labels().operation.error;
+    if (phase === 'error' && error) state.error = localizedError(error, labels().operation.error);
     else state.error = '';
     notify();
   }
 
   function operationError(kind, error) {
     state.operation = { kind, phase: 'error' };
-    state.error = error?.message || labels().operation.error;
+    state.error = localizedError(error, labels().operation.error);
     notify();
   }
 
@@ -230,7 +237,7 @@
       notify();
       void prepareProof(true).catch(error => {
         if (state.address !== address) return;
-        state.error = error?.message || 'TON Proof challenge could not be prepared.';
+        state.error = localizedError(error, 'TON Proof challenge could not be prepared.');
         notify();
       });
       proofVerificationInFlight = '';
@@ -272,7 +279,7 @@
       state.proofAddress = '';
       state.proofNetwork = '';
       state.phase = 'connected';
-      state.error = error?.message || 'TON Proof verification failed.';
+      state.error = localizedError(error, 'TON Proof verification failed.');
       state.proofPayload = '';
       notify();
       void prepareProof(true).catch(() => {});
@@ -333,7 +340,7 @@
       notify();
       // A null status can be a transient TonConnect restore signal. Only the
       // explicit Disconnect action below clears the persisted server binding.
-      if (state.ready) void prepareProof(true).catch(error => { state.error = error?.message || labels().proofRequired; notify(); });
+      if (state.ready) void prepareProof(true).catch(error => { state.error = localizedError(error, labels().proofRequired); notify(); });
       return;
     }
 
@@ -397,7 +404,7 @@
   }
 
   function handleConnectionError(error) {
-    state.error = error?.message || 'Wallet connection was cancelled.';
+    state.error = localizedError(error, labels().operation.error);
     state.phase = state.connected ? (isCurrentProof() ? 'verified' : 'connected') : 'disconnected';
     notify();
   }
@@ -436,7 +443,7 @@
         notify();
       } catch (error) {
         state.phase = 'connected';
-        state.error = error?.message || labels().proofRequired;
+        state.error = localizedError(error, labels().proofRequired);
         notify();
       }
       return;
@@ -448,17 +455,17 @@
     try {
       // Keep the complete TON Connect wallet catalog in a user gesture.
       if (!state.proofPayload) {
-        state.error = 'Wallet security challenge is still loading. Please tap Connect again.';
+        state.error = localizedError({ code: 'WALLET_SECURITY_CHALLENGE_PENDING' });
         state.phase = state.connected ? 'connected' : 'disconnected';
         notify();
-        void prepareProof(true).catch(error => { state.error = error?.message || labels().proofRequired; notify(); });
+        void prepareProof(true).catch(error => { state.error = localizedError(error, labels().proofRequired); notify(); });
         return;
       }
       state.ui.setConnectRequestParameters({ state: 'ready', value: { tonProof: state.proofPayload } });
       await state.ui.openModal();
     } catch (error) {
       state.phase = state.connected ? (isCurrentProof() ? 'verified' : 'connected') : 'disconnected';
-      state.error = error?.message || 'Wallet connection was cancelled.';
+      state.error = localizedError(error, labels().operation.error);
       notify();
     }
   }
@@ -479,7 +486,7 @@
       }
       await clearServer();
     } catch (error) {
-      state.error = error?.message || 'Wallet disconnect could not be synchronized with the server.';
+      state.error = localizedError(error, labels().operation.error);
       state.phase = state.connected ? (isCurrentProof() ? 'verified' : 'connected') : 'disconnected';
       notify();
     }
@@ -598,7 +605,7 @@
         await ensureTonConnectSdk();
       } catch (error) {
         state.phase = 'error';
-        state.error = error?.message || labels().unavailable;
+        state.error = localizedError(error, labels().unavailable);
         notify();
         return state;
       }
@@ -635,7 +642,7 @@
       applyWallet(state.ui.wallet || null);
     } catch (error) {
       state.phase = 'error';
-      state.error = error?.message || 'Wallet connection failed to initialize.';
+      state.error = localizedError(error, labels().operation.error);
       notify();
     }
     return state;
