@@ -2,8 +2,6 @@
 
 // ارسال خودکار پست برداشت‌ها در کانال عمومی پرداخت‌ها
 // ENV: PAYOUT_CHANNEL_ID=@YourPayoutChannel (ربات باید ادمین کانال باشد)
-const fs = require('fs');
-const path = require('path');
 const Withdrawal = require('../models/Withdrawal');
 const PayoutSequence = require('../models/PayoutSequence');
 const { bot } = require('./bot');
@@ -11,10 +9,6 @@ const { normalizeTonTxHash } = require('./tonNativeDepositVerify');
 
 const PAYOUT_SEQUENCE_ID = 'completed-withdrawals';
 const PAYOUT_CLAIM_TTL_MS = 5 * 60 * 1000;
-const WITHDRAWAL_SUCCESS_IMAGE_PATH = path.resolve(
-  process.env.PAYOUT_WITHDRAWAL_IMAGE_PATH || path.join(__dirname, '..', 'public', 'img', 'withdraw-successfully.webp')
-);
-
 function maskName(user) {
   const raw = String((user && (user.username || user.firstName)) || 'User').trim();
   return `\u200e${raw.slice(0, 3) || 'User'}***\u200e`;
@@ -169,20 +163,19 @@ function buildPayoutReceipt({ payoutNumber, user, withdrawal, totalPaidOut }) {
   ].join('\n');
 }
 
-async function postPayoutReceiptPhoto(text, txHash) {
+async function postPayoutReceipt(text, txHash) {
   const chatId = process.env.PAYOUT_CHANNEL_ID || '@GramUpPayouts';
   if (!bot || !chatId) return false;
   try {
     const reply_markup = payoutKeyboard(txHash);
-    const image = await fs.promises.readFile(WITHDRAWAL_SUCCESS_IMAGE_PATH);
-    await bot.sendPhoto(chatId, image, {
-      caption: text,
+    await bot.sendMessage(chatId, text, {
       parse_mode: 'HTML',
+      disable_web_page_preview: true,
       ...(reply_markup ? { reply_markup } : {})
     });
     return true;
   } catch (error) {
-    console.error('[payoutChannel] payout photo post failed:', error.message || error);
+    console.error('[payoutChannel] payout receipt post failed:', error.message || error);
     return false;
   }
 }
@@ -240,7 +233,7 @@ async function postWithdrawalPaid(user, withdrawal) {
     ]);
     const historicalBase = Number(process.env.PAYOUT_TOTAL_BASE_USDT || 0);
     const totalPaidOut = (Number(total[0]?.total) || 0) + (Number.isFinite(historicalBase) ? historicalBase : 0);
-    const sent = await postPayoutReceiptPhoto(buildPayoutReceipt({ payoutNumber, user, withdrawal: claimed, totalPaidOut }), claimed.txHash);
+    const sent = await postPayoutReceipt(buildPayoutReceipt({ payoutNumber, user, withdrawal: claimed, totalPaidOut }), claimed.txHash);
     if (sent) {
       await Withdrawal.updateOne(
         { _id: withdrawal._id, payoutNotificationSent: { $ne: true } },
@@ -262,7 +255,7 @@ module.exports = {
   buildWithdrawalRequest,
   postWithdrawalPaid,
   buildPayoutReceipt,
-  postPayoutReceiptPhoto,
+  postPayoutReceipt,
   formatAfghanistanDateTime,
   formatAmount,
   maskName,

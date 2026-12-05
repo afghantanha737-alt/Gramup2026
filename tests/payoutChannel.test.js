@@ -69,13 +69,10 @@ assert.deepStrictEqual(keyboard.inline_keyboard[0].map(button => button.text), [
 assert.strictEqual(keyboard.inline_keyboard[0][0].url, `https://tonviewer.com/transaction/${transactionHash}`);
 assert.strictEqual(keyboard.inline_keyboard[0][1].url, 'https://t.me/Gram_up_bot/app');
 
-const withdrawalImage = path.join(__dirname, '..', 'public', 'img', 'withdraw-successfully.webp');
-assert.ok(fs.existsSync(withdrawalImage), 'default withdrawal-success image is committed');
-assert.ok(fs.statSync(withdrawalImage).size > 1000, 'default withdrawal-success image is non-empty');
 const payoutChannelSource = fs.readFileSync(path.join(__dirname, '..', 'utils', 'payoutChannel.js'), 'utf8');
-assert.match(payoutChannelSource, /bot\.sendPhoto\(chatId, image, \{/);
-assert.match(payoutChannelSource, /withdraw-successfully\.webp/);
-assert.match(payoutChannelSource, /caption: text/);
+assert.match(payoutChannelSource, /bot\.sendMessage\(chatId, text, \{/);
+assert.doesNotMatch(payoutChannelSource, /withdraw-successfully\.webp/);
+assert.doesNotMatch(payoutChannelSource, /sendPhoto\(chatId/);
 assert.match(payoutChannelSource, /normalizeTonTxHash/);
 assert.match(payoutChannelSource, /payoutKeyboard\(txHash\)/);
 assert.match(payoutChannelSource, /View Transaction/);
