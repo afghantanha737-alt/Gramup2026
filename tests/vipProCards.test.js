@@ -17,11 +17,10 @@ assert.match(renderer, /plan\.displayName \|\| minerDisplayName\(plan\.planNumbe
 assert.match(renderer, /proTitleMarkup[\s\S]*vipProMinerTitleType/);
 assert.match(renderer, /const proBadgeIcon[\s\S]*<svg viewBox=/);
 for (const filename of ['neon', 'sapphire', 'emerald']) {
-  assert.ok(renderer.includes(`vip-pro-${filename}-crystal.webp`), `${filename} art mapping exists`);
   assert.ok(css.includes(`vipProMinerCard--${filename}`), `${filename} visual palette exists`);
 }
-assert.match(renderer, /5:\s*"miners\/platinum-miner\.webp"/, 'Platinum uses the optimized Platinum Miner artwork');
-assert.ok(fs.existsSync(path.join(root, 'public/img/miners/platinum-miner.webp')), 'optimized Platinum Miner artwork exists');
+assert.match(renderer, /vipProMinerFallback/, 'Pro cards use a lightweight fallback instead of artwork');
+assert.doesNotMatch(renderer, /vip-pro-[^"'`]+\.webp|miners\/[^"'`]+\.(?:png|webp)/, 'Pro cards contain no image references');
 assert.ok(css.includes('vipProMinerCard--platinum'), 'platinum visual palette exists');
 assert.match(renderer, /vipProMinerBody[\s\S]*vipProMinerArtwork[\s\S]*vipProMinerStats[\s\S]*vip_plan_duration_label[\s\S]*vip_daily_total_label[\s\S]*vip_plan_cost_label/,
   'the crystal sits left of the duration, daily-income, and cost tiles in reference order');

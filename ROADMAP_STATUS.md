@@ -130,10 +130,10 @@
 
 ### ثبت performance asset/cache ماینر — ۱۴۰۵/۰۹/۱۴
 
-- artworkهای Silver، Gold و Platinum به WebP فشرده‌شده با حفظ ابعاد اصلی تبدیل شدند؛ PNGهای قبلی برای rollback امن نگه داشته شدند.
-- renderer کارت‌های Miner به WebP، `loading="lazy"` و `decoding="async"` منتقل شد؛ فایل‌های WebP مسیر `img/miners` با `Cache-Control: public, max-age=31536000, immutable` سرو می‌شوند تا جابه‌جایی بین تب‌ها دانلود مجدد بی‌دلیل ایجاد نکند.
-- تست contract جدید `tests/minerAssetPerformance.test.js` وجود asset، نبود reference PNG، lazy/async و cache immutable را پوشش می‌دهد و موفق شد.
-- `node --check` برای `app.js` و `server.js` و `git diff --check` موفق شدند. اجرای full `npm test` تا یک assertion قدیمی و نامرتبط در `tests/upBalanceCompatibility.test.js` پیش رفت که هنوز formatter inline قدیمی را انتظار دارد؛ این failure از تغییر asset/cache نیست.
+- artworkهای تصویری Silver، Gold، Platinum، Ultimate، Pro و Team Boost به‌طور کامل حذف شدند؛ مجموع حذف‌شده حدود **۱۰.۷۵ MiB** است.
+- renderer کارت‌های Miner به fallbackهای سبک CSS/SVG منتقل شد؛ منطق plan، قیمت، خرید، activation و claim دست‌نخورده ماند و هیچ لوگوی عمومی Gramup/GRAM/USDT/Wallet حذف نشد.
+- تست contract `tests/minerAssetPerformance.test.js` اکنون خالی‌بودن directory artwork، نبود reference تصویری و وجود fallbackهای سبک را پوشش می‌دهد؛ تست‌های `vipProCards` و `vipRedesign` نیز موفق شدند.
+- `node --check` برای `app.js` و `server.js` و `git diff --check` موفق شدند. اجرای full `npm test` پیش‌تر به assertion قدیمی و نامرتبط `tests/upBalanceCompatibility.test.js` می‌رسد که formatter inline قدیمی را انتظار دارد؛ این failure از حذف artwork نیست.
 
 ## فاز ۵ — مجموعه تست جامع بین‌المللی
 

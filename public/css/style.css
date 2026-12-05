@@ -4540,6 +4540,8 @@ html[dir="ltr"] .publicTxMeta { justify-content: flex-start; }
 #content .vipRedesign .vipProMinerTitle{overflow:hidden;color:#f8fbff;font-size:15px;font-weight:950;letter-spacing:.01em;text-overflow:ellipsis;white-space:nowrap;text-shadow:0 0 16px rgba(var(--vip-tier-rgb),.22)}
 #content .vipRedesign .vipProMinerBody{display:grid;grid-template-columns:minmax(82px,.68fr) minmax(0,1.32fr);align-items:stretch;gap:9px;min-width:0}
 #content .vipRedesign .vipProMinerArtwork{position:relative;display:grid;min-width:0;min-height:128px;place-items:center;overflow:hidden;border:1px solid rgba(var(--vip-tier-rgb),.22);border-radius:17px;background:radial-gradient(ellipse at 50% 55%,rgba(var(--vip-tier-rgb),.2),rgba(var(--vip-tier-rgb),.04) 48%,rgba(4,9,17,.18) 78%);isolation:isolate}
+#content .vipRedesign .vipProMinerFallback{position:relative;z-index:1;display:grid;width:66px;height:66px;place-items:center;border:1px solid rgba(var(--vip-tier-rgb),.44);border-radius:20px;color:var(--vip-tier-accent);background:rgba(4,9,17,.32);box-shadow:0 0 24px rgba(var(--vip-tier-rgb),.32),inset 0 1px rgba(255,255,255,.28);transform:rotate(-8deg)}
+#content .vipRedesign .vipProMinerFallback svg{width:34px;height:34px;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.8}
 #content .vipRedesign .vipProMinerArtwork img{position:relative;z-index:1;width:100%;height:128px;object-fit:contain;filter:drop-shadow(0 8px 12px rgba(var(--vip-tier-rgb),.28))}
 #content .vipRedesign .vipProMinerOrbit{position:absolute;z-index:0;width:70%;height:32%;bottom:9%;border:1px solid rgba(var(--vip-tier-rgb),.55);border-radius:50%;box-shadow:0 0 13px rgba(var(--vip-tier-rgb),.25),inset 0 0 10px rgba(var(--vip-tier-rgb),.12);transform:rotate(-13deg)}
 #content .vipRedesign .vipProMinerStats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:stretch;gap:5px;min-width:0}
@@ -4737,6 +4739,8 @@ html[data-theme="silver"] #content .vipRedesign .vipProMinerButton.vipPlanButton
 #content .vipRedesign .vipPlanCard--ultimate .ultimateMinerCrystal { position:relative; z-index:1; width:56px; height:78px; clip-path:polygon(50% 0,91% 24%,76% 83%,50% 100%,20% 80%,6% 25%); transform:rotate(-17deg); background:linear-gradient(112deg,#fff 0 5%,var(--ultimate-accent) 8% 17%,rgba(var(--ultimate-rgb),.95) 18% 52%,#09070e 53% 69%,rgba(var(--ultimate-rgb),.72) 70% 88%,#fff 90%); filter:drop-shadow(0 0 10px rgba(var(--ultimate-rgb),.78)); }
 #content .vipRedesign .vipPlanCard--ultimate .ultimateMinerCrystal::after { position:absolute; inset:9px 18px 8px 13px; content:""; clip-path:polygon(50% 0,100% 100%,0 76%); background:rgba(255,255,255,.35); opacity:.7; }
 #content .vipRedesign .vipPlanCard--ultimate .ultimateMinerArtifact { position:absolute; z-index:2; display:grid; place-items:center; width:32px; height:32px; border:1px solid rgba(255,255,255,.4); border-radius:11px; color:#fff; background:rgba(4,5,10,.65); box-shadow:0 0 14px rgba(var(--ultimate-rgb),.8); font-size:18px; text-shadow:0 0 8px currentColor; transform:translate(25px,29px) rotate(10deg); }
+#content .vipRedesign .vipPlanCard--ultimate .ultimateMinerFallback{display:grid;place-items:center;width:78%;height:78%;color:rgba(255,255,255,.82);filter:drop-shadow(0 0 16px rgba(var(--ultimate-rgb),.62))}
+#content .vipRedesign .vipPlanCard--ultimate .ultimateMinerFallback svg{width:62%;height:62%;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.5}
 #content .vipRedesign .vipPlanCard--ultimate .ultimateMinerArtifact--obsidian { color:#ff5e73; }
 #content .vipRedesign .vipPlanCard--ultimate .ultimateMinerArtifact--crown { color:#f8d36b; }
 #content .vipRedesign .vipPlanCard--ultimate .ultimateMinerArtifact--imperial { color:#e9d5ff; }
@@ -4980,12 +4984,9 @@ html[data-theme="silver"] #content .vipRedesign .vipProMinerButton.vipPlanButton
   height: 100px;
   flex: 0 0 94px;
   border-radius: 22px;
-  background:
-    radial-gradient(ellipse at 50% 86%, rgba(0, 204, 255, .24), transparent 64%),
-    url("../img/team-boost-crystal-team.webp") center 52% / contain no-repeat;
+  background: radial-gradient(ellipse at 50% 86%, rgba(0, 204, 255, .24), transparent 64%);
   filter: drop-shadow(0 0 13px rgba(34, 211, 238, .46));
 }
-#content .vipRedesign .teamBoostVisual > * { display: none; }
 #content .vipRedesign .teamBoostKicker {
   color: #33e7ff;
   font-size: 9px;
