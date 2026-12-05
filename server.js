@@ -130,6 +130,10 @@ app.use('/api/admin', async (req, res, next) => {
 app.use(express.static(path.join(__dirname, 'public'), {
   maxAge: '1h',
   setHeaders(res, filePath) {
+    if (path.extname(filePath).toLowerCase() === '.webp' && filePath.includes(`${path.sep}img${path.sep}miners${path.sep}`)) {
+      res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+      return;
+    }
     if (['index.html', 'admin.html', 'app.js'].includes(path.basename(filePath))) {
       res.setHeader('Cache-Control', 'no-store, max-age=0');
     }

@@ -20,8 +20,8 @@ for (const filename of ['neon', 'sapphire', 'emerald']) {
   assert.ok(renderer.includes(`vip-pro-${filename}-crystal.webp`), `${filename} art mapping exists`);
   assert.ok(css.includes(`vipProMinerCard--${filename}`), `${filename} visual palette exists`);
 }
-assert.match(renderer, /5:\s*"miners\/platinum-miner\.png"/, 'Platinum uses the supplied Platinum Miner artwork');
-assert.ok(fs.existsSync(path.join(root, 'public/img/miners/platinum-miner.png')), 'Platinum Miner artwork exists');
+assert.match(renderer, /5:\s*"miners\/platinum-miner\.webp"/, 'Platinum uses the optimized Platinum Miner artwork');
+assert.ok(fs.existsSync(path.join(root, 'public/img/miners/platinum-miner.webp')), 'optimized Platinum Miner artwork exists');
 assert.ok(css.includes('vipProMinerCard--platinum'), 'platinum visual palette exists');
 assert.match(renderer, /vipProMinerBody[\s\S]*vipProMinerArtwork[\s\S]*vipProMinerStats[\s\S]*vip_plan_duration_label[\s\S]*vip_daily_total_label[\s\S]*vip_plan_cost_label/,
   'the crystal sits left of the duration, daily-income, and cost tiles in reference order');
@@ -40,6 +40,6 @@ assert.match(css, /\.vipProMinerRateCaption/);
 assert.match(css, /\.vipProMinerArrow/);
 assert.match(themeCss, /html\[data-theme="silver"\] #content \.vipRedesign \.vipProMinerCard/);
 assert.match(html, /style\.css\?v=team_boost_crystal_20261201_1/);
-assert.match(html, /app\.js\?v=task_descriptions_hidden_20261201_1/);
+assert.match(html, /app\.js\?v=miner_assets_webp_20261205_1/);
 assert.match(html, /theme-selector\.css\?v=original_miner_artwork_20261201_1/);
 console.log('PASS — Pro miner cards use current dynamic plan data and purchase flow; Free/Starter/Ultimate paths remain intact.');

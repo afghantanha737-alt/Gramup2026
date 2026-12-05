@@ -16,6 +16,6 @@ assert.doesNotMatch(taskCard, /taskDescription|task_latest_post_open_hint/, 'exp
 assert.match(taskCard, /special_task_deadline/, 'special-task deadline status remains visible');
 
 const index = fs.readFileSync('public/index.html', 'utf8');
-assert.match(index, /app\.js\?v=task_descriptions_hidden_20261201_1/, 'updated task UI is cache-busted');
+assert.match(index, /app\.js\?v=miner_assets_webp_20261205_1/, 'updated task UI is cache-busted');
 
 console.log('PASS — task cards show names and rewards without explanatory descriptions');

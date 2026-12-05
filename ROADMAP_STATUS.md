@@ -128,6 +128,13 @@
 - loaderهای اصلی Admin برای آمار، تعهدات، لاگ‌ها، تسک‌ها، برداشت‌ها و واریزها به قرارداد یکسان loading/empty/error/success منتقل شدند.
 - تست جدید `frontendStateContracts.test.js` به‌همراه تست‌های Wallet، Miner، Referral، navigation و Admin موفق شد؛ syntax check و `git diff --check` نیز موفق بودند.
 
+### ثبت performance asset/cache ماینر — ۱۴۰۵/۰۹/۱۴
+
+- artworkهای Silver، Gold و Platinum به WebP فشرده‌شده با حفظ ابعاد اصلی تبدیل شدند؛ PNGهای قبلی برای rollback امن نگه داشته شدند.
+- renderer کارت‌های Miner به WebP، `loading="lazy"` و `decoding="async"` منتقل شد؛ فایل‌های WebP مسیر `img/miners` با `Cache-Control: public, max-age=31536000, immutable` سرو می‌شوند تا جابه‌جایی بین تب‌ها دانلود مجدد بی‌دلیل ایجاد نکند.
+- تست contract جدید `tests/minerAssetPerformance.test.js` وجود asset، نبود reference PNG، lazy/async و cache immutable را پوشش می‌دهد و موفق شد.
+- `node --check` برای `app.js` و `server.js` و `git diff --check` موفق شدند. اجرای full `npm test` تا یک assertion قدیمی و نامرتبط در `tests/upBalanceCompatibility.test.js` پیش رفت که هنوز formatter inline قدیمی را انتظار دارد؛ این failure از تغییر asset/cache نیست.
+
 ## فاز ۵ — مجموعه تست جامع بین‌المللی
 
 - [ ] سازمان‌دهی تست‌ها به Unit، Contract، Integration و Scenario با naming و fixture استاندارد.
