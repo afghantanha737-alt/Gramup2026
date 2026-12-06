@@ -18,7 +18,7 @@ assert.match(app, /const hiddenTaskIds = new Set\(state\.tasks\.filter\(task => 
   'the removed task does not count toward home task progress');
 assert.match(app, /const data = await api\("\/api\/tasks"\);/,
   'the existing tasks API remains intact');
-assert.match(index, /app\.js\?v=miner_assets_webp_20261205_1/,
+assert.match(index, /app\.js\?v=profile_about_removed_20261205_1/,
   'the updated task UI is cache-busted');
 
 console.log('PASS — Start Official Bot is hidden from task and home lists while the tasks API remains unchanged');

@@ -10,6 +10,9 @@ assert.ok(app.includes('onboardingSeen:${String(userId)}'), 'onboarding completi
 assert.ok(app.includes('window.showOnboarding'), 'onboarding can be reopened from Profile');
 assert.ok(app.includes('state.user = { ...(state.user || {}), id: data.telegramId, telegramId: data.telegramId }'), 'bootstrap stores the authenticated Telegram ID');
 assert.ok((i18n.match(/menu_onboarding:/g) || []).length === 3, 'onboarding label exists in fa, ps and en translations');
-assert.ok(app.includes('onclick="showOnboarding()"'), 'Profile contains the onboarding replay action');
+const profileMenuStart = app.indexOf('function renderProfileMenu() {');
+const profileMenuEnd = app.indexOf('\nfunction renderProfileAbout()', profileMenuStart);
+assert.ok(profileMenuStart >= 0 && profileMenuEnd > profileMenuStart, 'Profile menu renderer remains available');
+assert.ok(!app.slice(profileMenuStart, profileMenuEnd).includes('onclick="showOnboarding()"'), 'Getting Started Guide is removed from the Profile menu');
 
-console.log('ALL PASS — Stage 3 onboarding is account-scoped, replayable and translated');
+console.log('ALL PASS — Stage 3 onboarding remains account-scoped and translated while its Profile menu entry is removed');

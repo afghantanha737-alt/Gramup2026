@@ -3753,34 +3753,8 @@ function renderProfileMenu() {
         </div>
       </div>
     </div>
-    <div class="card profileMenuPanel profileSettingsPanel">
-      <div class="profileMenuLabel">${t("menu_about")}</div>
+    <div class="card profileMenuPanel profileLanguagePanel">
       <div class="profileList">
-        <div class="profileItem" onclick="setProfileView('about')">
-          <div class="profileIcon">ℹ️</div>
-          <div class="profileText">${t("menu_about")}</div>
-          <div class="profileChevron">‹</div>
-        </div>
-        <div class="profileItem" onclick="showTerms()">
-          <div class="profileIcon">📜</div>
-          <div class="profileText">${t("menu_terms")}</div>
-          <div class="profileChevron">‹</div>
-        </div>
-        <div class="profileItem" onclick="showPrivacy()">
-          <div class="profileIcon">🔒</div>
-          <div class="profileText">${t("menu_privacy")}</div>
-          <div class="profileChevron">‹</div>
-        </div>
-        <div class="profileItem" onclick="showReferralMessageConsent(false)">
-          <div class="profileIcon">✉️</div>
-          <div class="profileText">${t("menu_referral_message_consent")}</div>
-          <div class="profileChevron">‹</div>
-        </div>
-        <div class="profileItem" onclick="showOnboarding()">
-          <div class="profileIcon">✨</div>
-          <div class="profileText">${t("menu_onboarding")}</div>
-          <div class="profileChevron">‹</div>
-        </div>
         <div class="profileItem" onclick="showLanguageOverlay()">
           <div class="profileIcon">🌐</div>
           <div class="profileText">${t("menu_language")} — ${langNames[state.language]}</div>

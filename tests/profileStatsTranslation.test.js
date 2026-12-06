@@ -91,6 +91,9 @@ assert.strictEqual(fs.readFileSync(logoPath).subarray(0, 4).toString('hex'), '89
 
   context.state.language = 'en';
   context.window.state.language = 'en';
+  const menuHtml = vm.runInContext('renderProfileMenu()', context);
+  assert.doesNotMatch(menuHtml, /profileLanguagePanel[^>]*>[\s\S]*?(?:About Gramup|Terms & Conditions|Privacy policy|Referral message settings|Getting Started Guide)|<div class="profileMenuLabel">(?:About Gramup|Terms & Conditions|Privacy policy|Referral message settings|Getting Started Guide)/, 'Profile must not render the removed About Gramup card or its menu items');
+  assert.match(menuHtml, /showLanguageOverlay\(\)/, 'Profile language control must remain available outside the removed card');
   context.__translations.en.wallet_points_card_title = '';
   let html = vm.runInContext('renderProfileMenu()', context);
   let stats = html.match(/<section class="profilePulseGrid"[\s\S]*?<\/section>/)?.[0] || '';
@@ -127,7 +130,7 @@ assert.strictEqual(fs.readFileSync(logoPath).subarray(0, 4).toString('hex'), '89
     assert.ok(indexHtml.includes(`js/${asset}.js?v=${version}`), `${asset} must keep its current cache identifier`);
   }
 assert.ok(indexHtml.includes('js/i18n.js?v=i18n_20261130_referral_steps_1'), 'i18n.js must use the current locale cache-busting version');
-  assert.ok(indexHtml.includes('js/app.js?v=miner_assets_webp_20261205_1'), 'app.js must use the current UI cache-busting version');
+  assert.ok(indexHtml.includes('js/app.js?v=profile_about_removed_20261205_1'), 'app.js must use the current UI cache-busting version');
   assert.doesNotMatch(indexHtml, /spinCelebration|luckySpinPage|spinWheel/i, 'Lucky Spin must not be loaded before its feature is built');
   assert.ok(indexHtml.includes('css/style.css?v=team_boost_crystal_20261201_1'), 'main CSS must use the current token-logo cache-busting version');
   assert.ok(indexHtml.includes('css/theme-selector.css?v=original_miner_artwork_20261201_1'), 'theme CSS must use the current cache-busting version');
