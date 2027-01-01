@@ -2229,14 +2229,8 @@ function renderTasks() {
     : getUserVisibleTasks().filter(task => task.taskKind !== "vip_activation");
   const dailyCheckinHtml = taskSection === "daily" ? renderDailyCheckinCard() : "";
   const taskErrorHtml = tasksLoadError ? `<div class="card" role="status"><div class="emptyDesc">${t("tasks_load_error")}</div><button class="secondaryBtn" type="button" onclick="retryTasks()">${t("retry_button")}</button></div>` : "";
-  const sectionTabs = `
-    <div class="taskCategoryTabs taskSectionTabs" role="tablist" aria-label="${escapeHTML(t("tasks_title"))}">
-      <button type="button" role="tab" aria-selected="${taskSection === "daily"}" class="taskCategoryTab ${taskSection === "daily" ? "active" : ""}" onclick="setTaskSection('daily')">☀️ ${t("daily_title")}</button>
-      <button type="button" role="tab" aria-selected="${taskSection === "invite"}" class="taskCategoryTab ${taskSection === "invite" ? "active" : ""}" onclick="setTaskSection('invite')">👥 ${t("menu_referral")}</button>
-    </div>`;
-
   if (!state.tasks.length && tasksLoadError && !isInviteSection) {
-    content.innerHTML = `<div class="sectionHeader"><h2 class="sectionTitle">${t("tasks_title")}</h2></div>${sectionTabs}${taskErrorHtml}`;
+    content.innerHTML = `<div class="sectionHeader"><h2 class="sectionTitle">${t("tasks_title")}</h2></div>${taskErrorHtml}`;
     return;
   }
   if ((!isInviteSection && visibleTasks.length === 0) || isInviteSection) {
@@ -2244,7 +2238,6 @@ function renderTasks() {
     latestPostCooldownTimer = null;
     content.innerHTML = `
       <div class="sectionHeader"><h2 class="sectionTitle">${t("tasks_title")}</h2></div>
-      ${sectionTabs}
       ${dailyCheckinHtml}
       ${taskErrorHtml}
       <div class="card emptyState">
@@ -2261,7 +2254,6 @@ function renderTasks() {
     latestPostCooldownTimer = null;
     content.innerHTML = `
       <div class="sectionHeader"><h2 class="sectionTitle">${t("tasks_title")}</h2></div>
-      ${sectionTabs}
     `;
     return;
   }
@@ -2274,7 +2266,6 @@ function renderTasks() {
   };
 
   content.innerHTML = `
-    ${sectionTabs}
     ${taskSection === "daily" ? renderAdMarketplaceModal() : ""}
     ${dailyCheckinHtml}
     ${taskErrorHtml}
