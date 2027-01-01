@@ -94,6 +94,17 @@ assert.strictEqual(fs.readFileSync(logoPath).subarray(0, 4).toString('hex'), '89
   const menuHtml = vm.runInContext('renderProfileMenu()', context);
   assert.doesNotMatch(menuHtml, /profileLanguagePanel[^>]*>[\s\S]*?(?:About Gramup|Terms & Conditions|Privacy policy|Referral message settings|Getting Started Guide)|<div class="profileMenuLabel">(?:About Gramup|Terms & Conditions|Privacy policy|Referral message settings|Getting Started Guide)/, 'Profile must not render the removed About Gramup card or its menu items');
   assert.match(menuHtml, /showLanguageOverlay\(\)/, 'Profile language control must remain available outside the removed card');
+  assert.strictEqual((menuHtml.match(/<button type="button" class="profileItem"/g) || []).length, 5, 'Profile menu actions must be keyboard-focusable buttons');
+  assert.doesNotMatch(menuHtml, /<div class="profileItem" onclick=/, 'Profile menu must not use non-semantic clickable divs');
+  assert.match(menuHtml, /profilePreferencesPanel[^>]*dir="ltr"/, 'English Profile settings must use LTR direction');
+  assert.match(menuHtml, /class="profileChevron" aria-hidden="true">›<\/div>/, 'English Profile actions must use the forward chevron');
+  context.state.language = 'fa';
+  context.window.state.language = 'fa';
+  const faMenuHtml = vm.runInContext('renderProfileMenu()', context);
+  assert.match(faMenuHtml, /profilePreferencesPanel[^>]*dir="rtl"/, 'Persian Profile settings must use RTL direction');
+  assert.match(faMenuHtml, /class="profileChevron" aria-hidden="true">‹<\/div>/, 'RTL Profile actions must use the backward chevron');
+  context.state.language = 'en';
+  context.window.state.language = 'en';
   context.__translations.en.wallet_points_card_title = '';
   let html = vm.runInContext('renderProfileMenu()', context);
   let stats = html.match(/<section class="profilePulseGrid"[\s\S]*?<\/section>/)?.[0] || '';

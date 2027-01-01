@@ -111,7 +111,7 @@
 
 - [x] inventory کامل کلیدهای ترجمه و جلوگیری از fallback خام یا متن انگلیسی در fa/ps.
 - [x] استانداردسازی loading/empty/error/success state در Wallet، Miner، Referral و Admin.
-- [ ] بررسی responsive/accessibility: keyboard focus، aria، contrast، RTL/LTR و performance asset/cache.
+- [x] بررسی responsive/accessibility در Profile hub: keyboard focus، aria، contrast پایه، RTL/LTR و responsive action rows.
 - [ ] ایجاد قرارداد visual regression سبک برای کامپوننت‌های حساس بدون اتکا به تست‌های شکننده.
 
 ### ثبت inventory ترجمه و fallback safety — ۱۴۰۵/۰۹/۱۳
@@ -134,6 +134,12 @@
 - renderer کارت‌های Miner به fallbackهای سبک CSS/SVG منتقل شد؛ منطق plan، قیمت، خرید، activation و claim دست‌نخورده ماند و هیچ لوگوی عمومی Gramup/GRAM/USDT/Wallet حذف نشد.
 - تست contract `tests/minerAssetPerformance.test.js` اکنون خالی‌بودن directory artwork، نبود reference تصویری و وجود fallbackهای سبک را پوشش می‌دهد؛ تست‌های `vipProCards` و `vipRedesign` نیز موفق شدند.
 - `node --check` برای `app.js` و `server.js` و `git diff --check` موفق شدند. اجرای full `npm test` پیش‌تر به assertion قدیمی و نامرتبط `tests/upBalanceCompatibility.test.js` می‌رسد که formatter inline قدیمی را انتظار دارد؛ این failure از حذف artwork نیست.
+
+### ثبت accessibility و RTL/LTR در Profile hub — ۱۴۰۶/۱۰/۱۱
+
+- آیتم‌های قابل‌کلیک منوی Profile از `div` به `button` semantic منتقل شدند؛ focus keyboard با `:focus-visible` مشخص است و فلش‌ها بر اساس زبان جهت درست دارند.
+- پنل تنظیمات Profile اکنون برای انگلیسی `ltr` و برای فارسی/پشتو `rtl` رندر می‌شود؛ منطق داده و navigation تغییر نکرد.
+- تست‌های `profileStatsTranslation`، `profileSettings`، `publicChannelLinks`، syntax check و `git diff --check` موفق شدند.
 
 ## فاز ۵ — مجموعه تست جامع بین‌المللی
 

@@ -2277,9 +2277,10 @@ html[data-theme="light"] .appContent .vipRedesign > h3.sectionTitle { color: var
 .profileMenuPanel .profileMenuLabel { display: flex; align-items: center; gap: 7px; padding-bottom: 9px; }
 .profileMenuPanel .profileMenuLabel::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: var(--product-cyan); box-shadow: 0 0 0 4px rgba(103,232,249,.10); }
 .profileSettingsPanel .profileMenuLabel::before { background: var(--product-purple); box-shadow: 0 0 0 4px rgba(167,139,250,.10); }
-.profileMenuPanel .profileItem { min-height: 58px; padding: 10px 2px; cursor: pointer; transition: background .18s ease, transform .18s ease; }
+.profileMenuPanel .profileItem { width: 100%; min-height: 58px; padding: 10px 2px; border: 0; border-bottom: 1px solid var(--product-border); color: inherit; background: transparent; cursor: pointer; text-align: start; transition: background .18s ease, transform .18s ease; }
 .profileMenuPanel .profileItem:hover { background: rgba(103,232,249,.045); }
 .profileMenuPanel .profileItem:active { transform: scale(.99); }
+.profileMenuPanel .profileItem:focus-visible { outline: 2px solid var(--product-cyan); outline-offset: -3px; border-radius: 8px; }
 .profileMenuPanel .profileItemHint { margin-inline-start: auto; }
 .profileMenuPanel .profileItem:nth-child(2) .profileIcon { color: #f5c451; background: rgba(245,196,81,.12); }
 .profileMenuPanel .profileItem:nth-child(3) .profileIcon { color: #fb923c; background: rgba(251,146,60,.12); }

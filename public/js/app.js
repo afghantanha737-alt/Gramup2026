@@ -3704,6 +3704,8 @@ function renderProfileMenu() {
   const user = state.user || telegramUser || {};
   const firstName = user.first_name || user.firstName || "";
   const langNames = { fa: t("language_fa"), ps: t("language_ps"), en: t("language_en") };
+  const isLtr = state.language === "en";
+  const profileChevron = isLtr ? "›" : "‹";
   const level = state.level || { badge: "🥉", name: "Bronze" };
 
   return `
@@ -3730,36 +3732,36 @@ function renderProfileMenu() {
     <div class="card profileMenuPanel">
       <div class="profileMenuLabel">${t("menu_referral")}</div>
       <div class="profileList">
-        <div class="profileItem" onclick="setProfileView('referral')">
+        <button type="button" class="profileItem" onclick="setProfileView('referral')">
           <div class="profileIcon profileIconReferral">↗</div>
           <div class="profileText">${t("menu_referral")}</div>
           <span class="profileItemHint">${t("referral_kpi_network")}</span>
-          <div class="profileChevron">‹</div>
-        </div>
-        <div class="profileItem" onclick="setProfileView('leaderboard')">
+          <div class="profileChevron" aria-hidden="true">${profileChevron}</div>
+        </button>
+        <button type="button" class="profileItem" onclick="setProfileView('leaderboard')">
           <div class="profileIcon">🏆</div>
           <div class="profileText">${t("menu_leaderboard")}</div>
-          <div class="profileChevron">‹</div>
-        </div>
-        <div class="profileItem" onclick="openWeeklyCompetition()">
+          <div class="profileChevron" aria-hidden="true">${profileChevron}</div>
+        </button>
+        <button type="button" class="profileItem" onclick="openWeeklyCompetition()">
           <div class="profileIcon">🏆</div>
           <div class="profileText">${t("menu_weekly_competition")}</div>
-          <div class="profileChevron">‹</div>
-        </div>
-        <div class="profileItem" onclick="setProfileView('history')">
+          <div class="profileChevron" aria-hidden="true">${profileChevron}</div>
+        </button>
+        <button type="button" class="profileItem" onclick="setProfileView('history')">
           <div class="profileIcon">🧾</div>
           <div class="profileText">${t("menu_history")}</div>
-          <div class="profileChevron">‹</div>
-        </div>
+          <div class="profileChevron" aria-hidden="true">${profileChevron}</div>
+        </button>
       </div>
     </div>
     <div class="card profileMenuPanel profileLanguagePanel">
       <div class="profileList">
-        <div class="profileItem" onclick="showLanguageOverlay()">
+        <button type="button" class="profileItem" onclick="showLanguageOverlay()">
           <div class="profileIcon">🌐</div>
           <div class="profileText">${t("menu_language")} — ${langNames[state.language]}</div>
-          <div class="profileChevron">‹</div>
-        </div>
+          <div class="profileChevron" aria-hidden="true">${profileChevron}</div>
+        </button>
       </div>
     </div>
 
@@ -3792,7 +3794,7 @@ function renderProfileMenu() {
       </div>
     </section>
 
-    <section class="card profileSettingsPanel profilePreferencesPanel" aria-labelledby="profilePreferencesTitle" dir="rtl">
+    <section class="card profileSettingsPanel profilePreferencesPanel" aria-labelledby="profilePreferencesTitle" dir="${isLtr ? "ltr" : "rtl"}">
       <div class="profileMenuLabel" id="profilePreferencesTitle">${t("appSettings")}</div>
       <div class="profileSettingGroup">
         <div class="profileSettingTitle">${t("appearance")}</div>
