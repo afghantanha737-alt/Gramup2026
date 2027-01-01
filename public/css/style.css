@@ -4935,3 +4935,34 @@ html[data-theme="silver"] #content .vipRedesign .vipProMinerButton.vipPlanButton
   #content .vipRedesign .vipPlanCard:not(.vipProMinerCard) .vipPlanButton,
   #content .vipRedesign .vipProMinerCard .vipProMinerButton { min-width: 48px; padding-inline: 6px; font-size: 9px; }
 }
+
+/* Compact Miner archive rows: keep historical plans aligned with the live catalog. */
+#content .vipRedesign .vipExpiredPlans {
+  margin-top: 18px;
+  padding: 14px;
+  border: 1px solid rgba(148, 163, 184, .18);
+  border-radius: 18px;
+  background: linear-gradient(145deg, rgba(255,255,255,.055), rgba(12,17,30,.82));
+  box-shadow: 0 10px 24px rgba(0,0,0,.18);
+}
+#content .vipRedesign .vipExpiredPlansHeading { margin-bottom: 10px; }
+#content .vipRedesign .vipExpiredPlansHeading h3 { font-size: 15px; }
+#content .vipRedesign .vipExpiredPlan {
+  padding: 11px 12px;
+  border-color: rgba(148, 163, 184, .16);
+  border-radius: 14px;
+  background: rgba(5, 10, 21, .48);
+}
+#content .vipRedesign .vipExpiredPlanTop { margin-bottom: 8px; }
+#content .vipRedesign .vipExpiredPlanTop h4 { font-size: 12px; }
+#content .vipRedesign .vipExpiredPlanMeta > div {
+  padding: 8px 9px;
+  border-color: rgba(148, 163, 184, .12);
+  border-radius: 10px;
+  background: rgba(255,255,255,.035);
+}
+@media (max-width: 420px) {
+  #content .vipRedesign .vipExpiredPlans { padding: 11px; border-radius: 16px; }
+  #content .vipRedesign .vipExpiredPlan { padding: 10px; }
+  #content .vipRedesign .vipExpiredPlanBadge { max-width: 45%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}
