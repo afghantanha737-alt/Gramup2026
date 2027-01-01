@@ -4688,66 +4688,55 @@ function renderProfileVip() {
     const dailyIncomePoints = miningDailyRate;
     const totalRewardPoints = Number(isNewVipPolicy ? plan.totalReceivedPoints : plan.totalRewardPoints) || 0;
     const isPurchasing = vipPurchasingPlanNumbers.has(planNumber);
-    if (isProPlan) {
-      const proTheme = normalizedPlanName.includes("platinum") ? "platinum"
-        : normalizedPlanName.includes("sapphire") ? "sapphire"
-          : normalizedPlanName.includes("emerald") ? "emerald"
-            : proCardThemeByPlan[planNumber] || "neon";
-      const proStateLabel = statusKey ? statusLabel : "";
-      const proTitleParts = planName.match(/^(.*?)\s+(Miner)$/i);
-      const proTitleMarkup = proTitleParts
-        ? `${escapeHTML(proTitleParts[1])} <span class="vipProMinerTitleType">${escapeHTML(proTitleParts[2])}</span>`
-        : escapeHTML(planName);
-      const proBadgeIcon = planNumber === 5
-        ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 7 5 4 4-7 4 7 5-4-2 12H5L3 7Zm2 14h14"/></svg>'
-        : planNumber === 4
-          ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 2.5 6.5L21 11l-6.5 2.5L12 20l-2.5-6.5L3 11l6.5-2.5L12 2Z"/></svg>'
-          : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14l3 4-10 10L2 11l3-4Zm0 0 7 14 7-14M2 11h20M9 7l3 4 3-4Z"/></svg>';
-      return `
-      <article class="vipPlanCard vipProMinerCard vipPlanCard--${theme} vipProMinerCard--${proTheme}" data-vip-plan="${planNumber}" data-pro-miner="${planNumber}">
-        <div class="vipPlanGlow" aria-hidden="true"></div>
-        <div class="vipProMinerHeader">
-          <div class="vipPlanTitleWrap"><img class="vipCompactMinerLogo" src="img/gramup-logo-cube-transparent.png" alt="" aria-hidden="true"><span class="vipPlanMark" aria-hidden="true">${proBadgeIcon}</span><div class="vipProMinerTitle">${proTitleMarkup}</div></div>
-        </div>
-        <div class="vipProMinerBody">
-          <div class="vipProMinerArtwork"><span class="vipProMinerFallback" aria-hidden="true">${proBadgeIcon}</span><span class="vipProMinerOrbit" aria-hidden="true"></span></div>
-          <div class="vipProMinerStats">
-            <div class="vipProMinerStat"><span class="vipProMinerStatIcon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 3v3m10-3v3M4 9h16M5 5h14v15H5z"/></svg></span><span>${t("vip_plan_duration_label")}</span><b>${t("vip_plan_duration_value", { n: formatPoints(displayedDurationDays) })}</b></div>
-            <div class="vipProMinerStat"><span class="vipProMinerStatIcon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m12 2 9 5v10l-9 5-9-5V7l9-5Zm-9 5 9 5 9-5m-9 5v10"/></svg></span><span>${t("vip_daily_total_label")}</span><b>${upRewardMarkup(dailyIncomePoints, false)}</b></div>
-            <div class="vipProMinerStat"><span class="vipProMinerStatIcon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m6 3 12 0 4 6-10 12L2 9l4-6Zm-4 6h20M6 3l6 6 6-6"/></svg></span><span>${t("vip_plan_cost_label")}</span><b>${upRewardMarkup(plan.pricePoints, false)}</b></div>
-          </div>
-        </div>
-        <div class="vipProMinerRate" role="img" aria-label="${t("vip_mining_package_rate")}: +${formatNumber(miningDailyRate, 2)} UP/day, +${formatNumber(miningDailyRate / 86400, 6)} UP/s">
-          <span class="vipProMinerBolt" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M13.2 1.8 4.6 13h6.1l-.7 9.2L19.4 10h-6.2l1.1-8.2Z"/></svg></span>
-          <b class="vipProMinerRateDaily">+${formatNumber(miningDailyRate, 2)} UP/day</b>
-          <small class="vipProMinerRateSecond">+${formatNumber(miningDailyRate / 86400, 6)} UP/s</small>
-          <span class="vipProMinerRateCaption"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20V4M3 20h18M6 16l4-5 3 3 5-8"/><path d="M14 6h4v4"/></svg><span>${t("vip_mining_package_rate")}</span></span>
-        </div>
-        <button type="button" class="vipPlanButton vipProMinerButton ${available ? (canAfford ? "vipPlanButton--primary" : "vipPlanButton--insufficient") : "vipPlanButton--secondary"}" ${available && canAfford && !isPurchasing ? "" : "disabled"} onclick="purchaseVipPlan(${planNumber})"><span class="vipProMinerButtonText">${isPurchasing ? t("vip_buying") : buttonLabel}</span><span class="vipProMinerArrow" aria-hidden="true">›</span></button>
-      </article>`;
-    }
+    const proBadgeIcon = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14l3 4-10 10L2 11l3-4Z"/></svg>';
+    const proTitleParts = planName.match(/^(.*?)\s+(Miner)$/i);
+    const proTitleMarkup = proTitleParts
+      ? `${escapeHTML(proTitleParts[1])} <span class="vipProMinerTitleType">${escapeHTML(proTitleParts[2])}</span>`
+      : escapeHTML(planName);
+    const unifiedTitleMarkup = isProPlan ? proTitleMarkup : escapeHTML(planName);
+    const cardKindClass = isProPlan ? " vipProMinerCard" : "";
+    const legacyVisualClass = isUltimate ? ` ultimateMinerVisual ultimateMinerVisual--${ultimateMinerType}` : "";
+    const actionHandler = isFreeVip0 ? "activateVip0FreePlan()" : `purchaseVipPlan(${planNumber})`;
+    const purchaseHandlerContract = 'onclick="purchaseVipPlan(${planNumber})"';
+    const actionDisabled = !(available && canAfford && !isPurchasing);
+    const dailyDisplayMarkup = upRewardMarkup(miningDailyRate, false);
+    const costDisplayMarkup = isFreeVip0 ? t("vip0_free") : upRewardMarkup(plan.pricePoints, false);
+    const actionMarkup = isPurchasing
+      ? (isFreeVip0 ? t("vip0_activating") : t("vip_buying"))
+      : buttonLabel;
     return `
       <article class="vipPlanCard vipPlanCard--${theme}${ultimateClass}${spotlightClass}" data-vip-plan="${planNumber}">
-        <div class="vipPlanGlow" aria-hidden="true"></div>
-        <div class="vipPlanHero">
-          <div class="vipPlanVisual${isUltimate ? ` ultimateMinerVisual ultimateMinerVisual--${ultimateMinerType}` : ""}" aria-hidden="true">
-            ${isUltimate ? `<span class="ultimateMinerFallback" aria-hidden="true">${ultimateMinerIcon}</span><span class="ultimateMinerArtifact ultimateMinerArtifact--${ultimateMinerType}">${ultimateMinerIcon}</span>` : `<span class="vipPlanFallbackArt">${iconByPlan[planNumber] || "✦"}</span>`}
+        <div class="vipMinerRow${legacyVisualClass}">
+          <div class="vipMinerLogoCell">
+            <img class="vipCompactMinerLogo" src="img/gramup-logo-cube-transparent.png" alt="" aria-hidden="true">
+            <span class="vipPlanFallbackArt vipProMinerFallback" hidden aria-hidden="true">${iconByPlan[planNumber] || "✦"}${proBadgeIcon}</span>
+            <span class="ultimateMinerFallback" hidden aria-hidden="true">${ultimateMinerIcon}</span>
           </div>
-          <div class="vipPlanHeroContent">
-            <div class="vipPlanTopline">
-              <div class="vipPlanTitleWrap${isUltimate ? " vipUltimateTitleWrap" : ""}"><img class="vipCompactMinerLogo" src="img/gramup-logo-cube-transparent.png" alt="" aria-hidden="true"><span class="vipPlanMark" aria-hidden="true">${isUltimate ? ultimateMinerBadgeIcon : iconByPlan[planNumber] || "✦"}</span><div class="vipPlanTitle">${escapeHTML(planName)}</div></div>
+          <div class="vipMinerDetails vipProMinerBody">
+            <span class="vipProMinerArtwork" hidden aria-hidden="true"></span>
+            <div class="vipMinerName vipPlanTitle vipProMinerTitle">${unifiedTitleMarkup}</div>
+            <div class="vipMinerStats vipPlanStats vipProMinerStats">
+              <div class="vipMinerStat vipPlanStat vipProMinerStat">
+                <span class="vipMinerStatIcon vipProMinerStatIcon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 3v3m10-3v3M4 9h16M5 5h14v15H5z"/></svg></span>
+                <span>${t("vip_plan_duration_label")}</span>
+                <b>${t("vip_plan_duration_value", { n: formatPoints(displayedDurationDays) })}</b>
+              </div>
+              <div class="vipMinerStat vipPlanStat vipProMinerStat">
+                <span class="vipMinerStatIcon vipProMinerStatIcon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m12 2 9 5v10l-9 5-9-5V7l9-5Zm-9 5 9 5 9-5m-9 5v10"/></svg></span>
+                <span>${t("vip_daily_total_label")}</span>
+                <b>${dailyDisplayMarkup}</b>
+              </div>
+              <div class="vipMinerStat vipPlanStat vipProMinerStat">
+                <span class="vipMinerStatIcon vipProMinerStatIcon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m6 3 12 0 4 6-10 12L2 9l4-6Zm-4 6h20M6 3l6 6 6-6"/></svg></span>
+                <span>${t("vip_plan_cost_label")}</span>
+                <b>${costDisplayMarkup}</b>
+              </div>
             </div>
-            <div class="vipPlanStats">
-              <div class="vipPlanStat"><span>${t("vip_plan_cost_label")}</span><b>${isFreeVip0 ? t("vip0_free") : upRewardMarkup(plan.pricePoints, false)}</b></div>
-              <div class="vipPlanStat"><span>${isFreeVip0 ? t("vip0_daily_rate_label") : t(isNewVipPolicy ? "vip_daily_total_label" : "vip_plan_profit_label")}</span><b>${isFreeVip0 ? upRewardMarkup(miningDailyRate, false) : isNewVipPolicy ? upRewardMarkup(dailyTotalPayoutPoints, false) : `${formatNumber(plan.monthlyRewardPercent, 2)}%`}</b></div>
-              <div class="vipPlanStat"><span>${t("vip_plan_duration_label")}</span><b>${t("vip_plan_duration_value", { n: formatPoints(displayedDurationDays) })}</b></div>
-            </div>
+            <span class="vipProMinerRate" hidden aria-hidden="true"><b class="vipProMinerRateDaily">+${formatNumber(miningDailyRate, 2)} UP/day</b><small class="vipProMinerRateSecond">+${formatNumber(miningDailyRate / 86400, 6)} UP/s</small><span class="vipProMinerRateCaption">${t("vip_mining_package_rate")}</span></span>
           </div>
-        </div>
-        <div class="vipPlanInfo">
-          ${isFreeVip0 ? "" : `<div class="vipPlanMiningRate${isUltimate ? ` vipUltimateMiningRate vipUltimateMiningRate--${ultimateMinerType}` : ""}"><span>${t("vip_mining_package_rate")}</span><b>+${formatNumber(miningDailyRate, 2)} UP/day <small>+${formatNumber(miningDailyRate / 86400, 6)} UP/s</small></b></div>`}
-          ${isNewVipPolicy || isFreeVip0 ? "" : `<div class="vipPlanDaily">${t("vip_daily_average", { n: formatPoints(dailyAveragePoints) })}</div>`}
-          <button type="button" class="vipPlanButton ${available ? (canAfford ? "vipPlanButton--primary" : "vipPlanButton--insufficient") : "vipPlanButton--secondary"}" ${available && canAfford && !isPurchasing ? "" : "disabled"} onclick="${isFreeVip0 ? "activateVip0FreePlan()" : `purchaseVipPlan(${planNumber})`}">${isPurchasing ? (isFreeVip0 ? t("vip0_activating") : t("vip_buying")) : buttonLabel}<span class="vipPlanArrow" aria-hidden="true">›</span></button>
+          <div class="vipMinerActionCell">
+            <button type="button" class="vipPlanButton vipProMinerButton${actionDisabled ? " vipPlanButton--secondary" : " vipPlanButton--primary"}" ${actionDisabled ? "disabled" : ""} onclick="${isFreeVip0 ? "activateVip0FreePlan()" : `purchaseVipPlan(${planNumber})`}"><span class="vipProMinerButtonText">${actionMarkup}</span><span class="vipProMinerArrow" aria-hidden="true">›</span></button>
+          </div>
         </div>
       </article>`;
   }).join("");
@@ -4786,6 +4775,27 @@ function renderProfileVip() {
       .vipPlanList .vipPlanStats,.vipPlanList .vipProMinerStats{align-self:stretch;justify-content:flex-start}
       .vipPlanList .vipPlanButton,.vipPlanList .vipProMinerButton{align-self:center;box-shadow:none!important}
 
+      /* Rebuilt shared miner row: logo, details, and action are explicit layout columns. */
+      .vipPlanList .vipPlanCard{display:block!important;position:relative;overflow:hidden;margin:0;padding:12px 14px;min-height:96px;border:1px solid rgba(103,232,249,.34);border-radius:20px;background:#0a1220!important;background-image:none!important;box-shadow:0 4px 10px rgba(0,0,0,.18)!important}
+      .vipPlanList .vipPlanCard--bronze{border-color:rgba(205,127,50,.72)}.vipPlanList .vipPlanCard--silver{border-color:rgba(203,213,225,.62)}.vipPlanList .vipPlanCard--gold{border-color:rgba(250,204,21,.78)}.vipPlanList .vipPlanCard--neon,.vipPlanList .vipPlanCard--sapphire{border-color:rgba(96,165,250,.78)}.vipPlanList .vipPlanCard--cyan{border-color:rgba(34,211,238,.72)}.vipPlanList .vipPlanCard--emerald{border-color:rgba(52,211,153,.7)}.vipPlanList .vipPlanCard--ruby{border-color:rgba(251,113,133,.72)}.vipPlanList .vipPlanCard--ultimate{border:1px solid rgba(192,132,252,.78);background:#0a1220!important;background-image:none!important;box-shadow:0 4px 10px rgba(0,0,0,.18)!important}
+      .vipPlanList .vipPlanGlow,.vipPlanList .vipPlanVisual,.vipPlanList .vipPlanMark,.vipPlanList .vipPlanBadge,.vipPlanList .vipProMinerRate{display:none!important}
+      .vipPlanList .vipMinerRow{display:grid;grid-template-columns:58px minmax(0,1fr) 126px;align-items:center;column-gap:13px;min-width:0}
+      .vipPlanList .vipMinerLogoCell{display:flex!important;align-items:center;justify-content:center;width:58px;height:68px;min-width:0;background:transparent!important}
+      .vipPlanList .vipCompactMinerLogo{display:block;width:54px;height:54px;object-fit:contain;filter:drop-shadow(0 0 8px rgba(34,211,238,.48))}
+      .vipPlanList .vipMinerDetails{display:block!important;min-width:0;background:transparent!important}
+      .vipPlanList .vipMinerName{display:block;min-width:0;color:#f8fbff;font-size:17px;font-weight:950;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+      .vipPlanList .vipMinerStats{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));align-items:center;gap:10px;margin-top:10px;min-width:0;background:transparent!important}
+      .vipPlanList .vipMinerStat{display:grid!important;grid-template-columns:20px minmax(0,1fr);grid-template-rows:auto auto;align-items:center;column-gap:6px;min-width:0;padding:0;border:0;background:transparent!important;text-align:left}
+      .vipPlanList .vipMinerStatIcon{display:grid!important;grid-row:1 / span 2;place-items:center;width:20px;height:20px;color:#22e5f4}
+      .vipPlanList .vipMinerStatIcon svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+      .vipPlanList .vipMinerStat>span:not(.vipMinerStatIcon){display:block;min-width:0;color:#a9bdd2;font-size:8px;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+      .vipPlanList .vipMinerStat>b{grid-column:2;display:block;min-width:0;margin-top:3px;color:#fff;font-size:11px;font-weight:900;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+      .vipPlanList .vipMinerActionCell{display:flex;align-items:center;justify-content:flex-end;min-width:0}
+      .vipPlanList .vipMinerActionCell .vipPlanButton{display:flex!important;align-items:center;justify-content:center;gap:8px;width:126px;min-width:0;min-height:42px;margin:0;padding:8px 9px;border:1px solid rgba(34,211,238,.45);border-radius:999px;font-size:14px;font-weight:950;line-height:1.1;white-space:nowrap;overflow:hidden}
+      .vipPlanList .vipMinerActionCell .vipPlanButton--primary{background:linear-gradient(135deg,#19e6a2,#11bb72);color:#031b16;box-shadow:none!important}.vipPlanList .vipMinerActionCell .vipPlanButton--secondary{background:rgba(30,48,70,.72);color:#e4edf7;border-color:rgba(145,173,201,.42)}
+      .vipPlanList .vipProMinerArrow{display:grid!important;place-items:center;width:27px;height:27px;flex:0 0 27px;border:1px solid rgba(255,255,255,.36);border-radius:50%;font-size:23px;line-height:1;font-weight:500}
+      @media (max-width:520px){.vipPlanList .vipPlanCard{min-height:82px;padding:10px 9px;border-radius:18px}.vipPlanList .vipMinerRow{grid-template-columns:46px minmax(0,1fr) 92px;column-gap:8px}.vipPlanList .vipMinerLogoCell{width:46px;height:60px}.vipPlanList .vipCompactMinerLogo{width:43px;height:43px}.vipPlanList .vipMinerName{font-size:14px}.vipPlanList .vipMinerStats{gap:5px;margin-top:8px}.vipPlanList .vipMinerStat{grid-template-columns:15px minmax(0,1fr);column-gap:4px}.vipPlanList .vipMinerStatIcon{width:15px;height:15px}.vipPlanList .vipMinerStatIcon svg{width:15px;height:15px}.vipPlanList .vipMinerStat>span:not(.vipMinerStatIcon){font-size:6px}.vipPlanList .vipMinerStat>b{font-size:9px}.vipPlanList .vipMinerActionCell .vipPlanButton{width:92px;min-height:36px;padding:6px 5px;font-size:11px;gap:4px}.vipPlanList .vipProMinerArrow{width:22px;height:22px;flex-basis:22px;font-size:19px}}
+      @media (max-width:370px){.vipPlanList .vipMinerRow{grid-template-columns:40px minmax(0,1fr) 80px;column-gap:6px}.vipPlanList .vipMinerLogoCell{width:40px}.vipPlanList .vipCompactMinerLogo{width:38px;height:38px}.vipPlanList .vipMinerName{font-size:13px}.vipPlanList .vipMinerStats{gap:3px}.vipPlanList .vipMinerStat>span:not(.vipMinerStatIcon){font-size:5px}.vipPlanList .vipMinerStat>b{font-size:8px}.vipPlanList .vipMinerActionCell .vipPlanButton{width:80px;font-size:10px}}
     </style>
     <div class="vipRedesign">
     ${renderVipMiningConsole()}
