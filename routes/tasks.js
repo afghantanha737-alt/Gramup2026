@@ -19,7 +19,7 @@ const { rewardCostUsd } = require('../utils/sponsor');
 const { withMongoTransaction } = require('../utils/mongoTransaction');
 const { BIO_LINK_TASK_KIND, BIO_LINK_REWARD, BIO_LINK_COOLDOWN_MS, bioContainsAllowedLink, normalizeTelegramUsername, nextBioClaimAt } = require('../utils/bioLinkTask');
 const { taskCapacityFilter } = require('../utils/taskCapacity');
-const { evaluateReferralEligibility, REFERRAL_MIN_TASKS, REFERRAL_MIN_ACTIVE_DAYS, REFERRAL_WAIT_DAYS } = require('../utils/referralEligibility');
+const { evaluateReferralEligibility } = require('../utils/referralEligibility');
 const { SCREENSHOT_MIME_TYPES, isValidScreenshot } = require('../utils/screenshotValidation');
 const {
   buildRecurringTaskSourceId,

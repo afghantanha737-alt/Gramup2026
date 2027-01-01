@@ -1,57 +1,34 @@
 'use strict';
 
-const DAY_MS = 24 * 60 * 60 * 1000;
-const REFERRAL_MIN_TASKS = Math.max(3, Number(process.env.REFERRAL_MIN_TASKS || 3));
-const REFERRAL_MIN_ACTIVE_DAYS = Math.max(2, Number(process.env.REFERRAL_MIN_ACTIVE_DAYS || 2));
-const REFERRAL_WAIT_DAYS = Math.max(7, Number(process.env.REFERRAL_WAIT_DAYS || 7));
-const REFERRAL_WAIT_MS = REFERRAL_WAIT_DAYS * DAY_MS;
+// Referral activation is owned by ReferralRelationship v3: bot start, wallet
+// connection, and first Free Miner claim. This helper only preserves the
+// anti-fraud payout gate for legacy callers.
 const { utcDateKey: utcDayKey } = require('./utcDateKey');
 
-function evaluateReferralEligibility(user, completions = [], now = new Date()) {
-  const approvedCompletions = (Array.isArray(completions) ? completions : [])
-    .filter(item => item?.status === undefined || item.status === 'approved');
-  const activeDays = new Set(approvedCompletions.map(item => utcDayKey(item.createdAt)).filter(Boolean));
-  const createdAt = user?.createdAt ? new Date(user.createdAt) : null;
-  const ageMs = createdAt && !Number.isNaN(createdAt.getTime()) ? Math.max(0, now.getTime() - createdAt.getTime()) : 0;
-  const waitSatisfied = ageMs >= REFERRAL_WAIT_MS;
+function evaluateReferralEligibility(user, _completions = [], now = new Date()) {
   const riskBlocked = Boolean(user?.referralRiskBlocked) || Number(user?.referralRiskScore || 0) >= 50;
-  const reasons = [];
-
-  if (approvedCompletions.length < REFERRAL_MIN_TASKS) reasons.push('MIN_APPROVED_TASKS');
-  if (activeDays.size < REFERRAL_MIN_ACTIVE_DAYS) reasons.push('MIN_ACTIVE_DAYS');
-  if (!waitSatisfied) reasons.push('WAITING_PERIOD');
-  if (riskBlocked) reasons.push('RISK_BLOCKED');
-
-  const eligible = reasons.length === 0;
   return {
-    eligible,
-    status: riskBlocked ? 'blocked' : eligible ? 'eligible' : 'pending',
-    reasons,
-    approvedTaskCount: approvedCompletions.length,
-    activeDayCount: activeDays.size,
-    activeDays: [...activeDays].sort(),
-    ageDays: Math.floor(ageMs / DAY_MS),
-    waitDaysRemaining: Math.max(0, Math.ceil((REFERRAL_WAIT_MS - ageMs) / DAY_MS)),
-    eligibleAt: eligible ? now : null
+    eligible: !riskBlocked,
+    status: riskBlocked ? 'blocked' : 'eligible',
+    reasons: riskBlocked ? ['RISK_BLOCKED'] : [],
+    approvedTaskCount: 0,
+    activeDayCount: 0,
+    activeDays: [],
+    ageDays: user?.createdAt ? Math.max(0, Math.floor((now.getTime() - new Date(user.createdAt).getTime()) / 86400000)) : 0,
+    waitDaysRemaining: 0,
+    eligibleAt: riskBlocked ? null : now
   };
 }
 
 function referralWithdrawalRestriction(user) {
-  if (!user?.referredBy) return null;
-  if (user.referralRiskBlocked || Number(user.referralRiskScore || 0) >= 50) {
+  if (user?.referralRiskBlocked || Number(user?.referralRiskScore || 0) >= 50) {
     return 'این حساب تا پایان بررسی ضدتقلب اجازه تبدیل یا برداشت ندارد.';
-  }
-  if (user.referralEligibilityStatus !== 'eligible' || !user.referralEligibleAt) {
-    return 'برای تبدیل یا برداشت، ابتدا باید شرایط فعال‌شدن Referral تکمیل شود: ۳ تسک تأییدشده در حداقل ۲ روز متفاوت و گذشت ۷ روز از ثبت‌نام.';
   }
   return null;
 }
 
 module.exports = {
-  DAY_MS,
-  REFERRAL_MIN_TASKS,
-  REFERRAL_MIN_ACTIVE_DAYS,
-  REFERRAL_WAIT_DAYS,
+  DAY_MS: 24 * 60 * 60 * 1000,
   utcDayKey,
   evaluateReferralEligibility,
   referralWithdrawalRestriction

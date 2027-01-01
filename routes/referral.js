@@ -8,10 +8,7 @@ const User = require('../models/User');
 const ReferralRelationship = require('../models/ReferralRelationship');
 const Settings = require('../models/Settings');
 const PointsLedger = require('../models/PointsLedger');
-const { recordLedgerRequired } = require('../utils/ledger');
 const { withMongoTransaction } = require('../utils/mongoTransaction');
-const { referralTaskId, buildReferralTaskProgress, REFERRAL_REWARD_TASKS } = require('../utils/referralRewards');
-const { REFERRAL_MIN_TASKS, REFERRAL_MIN_ACTIVE_DAYS, REFERRAL_WAIT_DAYS } = require('../utils/referralEligibility');
 const {
   normalizeReferralRates,
   createMiniAppReferralLink,
@@ -188,7 +185,6 @@ router.get('/me', auth, async (req, res) => {
     shareLink,
     botUsernameConfigured: Boolean(botUsername),
     miniAppConfigured,
-    referralMinTasks: REFERRAL_MIN_TASKS,
     referralStats: {
       totalReferrals: totalReferralCount,
       activeReferrals: Number(activeStepReferralCount) || 0,
@@ -208,12 +204,6 @@ router.get('/me', auth, async (req, res) => {
     },
     referralHistory: referralHistory.filter(item => item.kind !== 'commission'),
     networkLevels: networkLevels.map(({ rate, commissionPoints, ...level }) => level),
-    referralEligibility: {
-      minTasks: REFERRAL_MIN_TASKS,
-      minActiveDays: REFERRAL_MIN_ACTIVE_DAYS,
-      waitDays: REFERRAL_WAIT_DAYS
-    },
-    referralTasks: buildReferralTaskProgress(activeStepReferralCount, u.referralRewardClaims),
     referralSteps,
     referralStepRewardPoints: STEP_REWARD,
     // Per-person identities, Telegram IDs, and earnings are deliberately omitted.
@@ -242,66 +232,7 @@ router.post('/claim', auth, sensitiveRateLimit('claim'), async (req, res) => {
     referralResponseCache.delete(String(req.dbUser._id));
     return res.json({ success: true, relationshipId: String(result.relationshipId), step: result.step, rewardPoints: result.rewardPoints, points: result.points, upBalance: Number(result.points) || 0 });
   }
-  const taskId = referralTaskId(req.body && req.body.taskId);
-  if (!taskId) {
-    return res.status(400).json({ success: false, message: 'تسک ریفرال نامعتبر است.', code: 'INVALID_REFERRAL_TASK' });
-  }
-
-  const task = REFERRAL_REWARD_TASKS.find(item => item.id === taskId);
-  const updated = await withMongoTransaction(async session => {
-    const result = await User.findOneAndUpdate(
-      {
-        _id: req.dbUser._id,
-        activeInvitedCount: { $gte: task.requiredInvites },
-        'referralRewardClaims.taskId': { $ne: taskId }
-      },
-      {
-        $inc: { points: task.rewardPoints },
-        $push: { referralRewardClaims: { taskId, claimedAt: new Date() } }
-      },
-      { new: true, runValidators: true, session }
-    );
-    if (!result) return null;
-    const ledgerResult = await recordLedgerRequired({
-      user: result._id,
-      type: 'referral_bonus',
-      amount: task.rewardPoints,
-      description: `پاداش تسک دعوت ${task.requiredInvites} نفر`,
-      balanceAfter: result.points,
-      sourceId: `referral-task:${result._id}:${taskId}`,
-      session
-    });
-    if (!ledgerResult.created) {
-      const error = new Error('این پاداش قبلاً ثبت شده است.');
-      error.code = 'REFERRAL_TASK_DUPLICATE';
-      throw error;
-    }
-    return result;
-  });
-
-  if (!updated) {
-    const latest = await User.findById(req.dbUser._id).select('activeInvitedCount referralRewardClaims');
-    if (!latest || latest.activeInvitedCount < task.requiredInvites) {
-      return res.status(400).json({
-        success: false,
-        message: `${Math.max(0, task.requiredInvites - (latest?.activeInvitedCount || 0))} دعوت‌شده فعال دیگر لازم است.`,
-        code: 'REFERRAL_TASK_LOCKED'
-      });
-    }
-    return res.status(409).json({ success: false, message: 'این پاداش قبلاً دریافت شده است.', code: 'REFERRAL_TASK_ALREADY_CLAIMED' });
-  }
-
-  referralResponseCache.delete(String(req.dbUser._id));
-  res.json({
-    success: true,
-    taskId,
-    rewardPoints: task.rewardPoints,
-    points: updated.points,
-    upBalance: Number(updated.points) || 0,
-    invitedCount: updated.invitedCount,
-    activeInvitedCount: updated.activeInvitedCount,
-    referralTasks: buildReferralTaskProgress(updated.activeInvitedCount, updated.referralRewardClaims)
-  });
+  return res.status(400).json({ success: false, message: 'فقط پاداش‌های سه مرحله‌ای Referral قابل دریافت است.', code: 'INVALID_REFERRAL_TASK' });
 });
 
 module.exports = router;

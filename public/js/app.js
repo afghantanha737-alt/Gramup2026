@@ -88,7 +88,6 @@ const state = {
   usdtUsdPrice: 0,
   invited: [],
   referralMinTasks: 2,
-  referralTasks: [],
   referralSteps: [],
   referralStepRewardPoints: 10,
   taskSection: "daily",
@@ -114,10 +113,6 @@ const state = {
   vipMining: null,
   vipMiningLoading: false,
   vipMiningError: "",
-  teamBoost: null,
-  teamBoostLoading: false,
-  teamBoostBusy: false,
-  teamBoostError: "",
   mining: null,
   miningLoading: false,
   miningError: "",
@@ -1403,7 +1398,6 @@ function applyReferralPayload(data) {
   state.invited = Array.isArray(data?.invited) ? data.invited : [];
   state.referralMinTasks = Number(data?.referralMinTasks) || 2;
   state.referralInitialRewardPoints = Number(data?.referralInitialRewardPoints ?? data?.referralBonusPoints) || 0;
-  state.referralTasks = Array.isArray(data?.referralTasks) ? data.referralTasks : [];
   state.referralSteps = Array.isArray(data?.referralSteps) ? data.referralSteps : [];
   state.referralStepRewardPoints = Number(data?.referralStepRewardPoints) || 10;
   state.referralDataLoaded = true;
@@ -1444,39 +1438,6 @@ async function loadReferralData({ force = false } = {}) {
   }
 }
 
-async function claimReferralTask(taskId) {
-  if (!readModelActionAllowed()) return;
-  const task = state.referralTasks.find(item => item.id === taskId);
-  if (!task || task.status !== "claimable") return;
-
-  const button = findByData("[data-referral-claim]", "referralClaim", taskId);
-  if (button) {
-    button.disabled = true;
-    button.textContent = t("referral_claiming");
-  }
-
-  try {
-    const data = await api("/api/referral/claim", { method: "POST", body: { taskId } });
-    state.points = upBalanceFromResponse(data);
-    updateHeader();
-    state.invitedCount = Number(data?.invitedCount) || state.invitedCount;
-    state.activeInvitedCount = Number(data?.activeInvitedCount) || state.activeInvitedCount;
-    state.referralTasks = Array.isArray(data?.referralTasks) ? data.referralTasks : state.referralTasks;
-    await loadReferralData({ force: true });
-    haptic("success");
-    toast(t("referral_claim_success", { n: formatPoints(task.rewardPoints) }), "success");
-    if (state.activeTab === "tasks") renderTasks();
-    else renderProfile();
-  } catch (error) {
-    if (button) {
-      button.disabled = false;
-      button.textContent = t("referral_claim_button");
-    }
-    haptic("error");
-    toast(error.message || t("error_generic"), "error");
-  }
-}
-window.claimReferralTask = claimReferralTask;
 
 async function claimReferralStepReward(relationshipId, step) {
   if (!readModelActionAllowed()) return;
@@ -1808,12 +1769,6 @@ function publicProofUrl() {
 window.openTaskLinkOnly = openTaskLinkOnly;
 
 document.addEventListener("click", event => {
-  const referralButton = event.target?.closest?.("[data-referral-claim]");
-  if (referralButton) {
-    event.preventDefault();
-    void claimReferralTask(referralButton.dataset.referralClaim);
-    return;
-  }
   const latestPostCheckButton = event.target?.closest?.("[data-latest-post-check]");
   if (latestPostCheckButton) {
     event.preventDefault();
@@ -2272,7 +2227,6 @@ function renderTasks() {
   const visibleTasks = isInviteSection
     ? []
     : getUserVisibleTasks().filter(task => task.taskKind !== "vip_activation");
-  const referralHtml = isInviteSection ? renderReferralRewardTasks() : "";
   const dailyCheckinHtml = taskSection === "daily" ? renderDailyCheckinCard() : "";
   const taskErrorHtml = tasksLoadError ? `<div class="card" role="status"><div class="emptyDesc">${t("tasks_load_error")}</div><button class="secondaryBtn" type="button" onclick="retryTasks()">${t("retry_button")}</button></div>` : "";
   const sectionTabs = `
@@ -2285,8 +2239,7 @@ function renderTasks() {
     content.innerHTML = `<div class="sectionHeader"><h2 class="sectionTitle">${t("tasks_title")}</h2></div>${sectionTabs}${taskErrorHtml}`;
     return;
   }
-  const inviteHasContent = isInviteSection && state.referralTasks.length > 0;
-  if ((!isInviteSection && visibleTasks.length === 0) || (isInviteSection && !inviteHasContent)) {
+  if ((!isInviteSection && visibleTasks.length === 0) || isInviteSection) {
     clearInterval(latestPostCooldownTimer);
     latestPostCooldownTimer = null;
     content.innerHTML = `
@@ -2294,7 +2247,6 @@ function renderTasks() {
       ${sectionTabs}
       ${dailyCheckinHtml}
       ${taskErrorHtml}
-      ${referralHtml}
       <div class="card emptyState">
         <div class="emptyIcon">🗂️</div>
         <div class="emptyTitle">${t("tasks_empty_title")}</div>
@@ -2310,7 +2262,6 @@ function renderTasks() {
     content.innerHTML = `
       <div class="sectionHeader"><h2 class="sectionTitle">${t("tasks_title")}</h2></div>
       ${sectionTabs}
-      ${referralHtml}
     `;
     return;
   }
@@ -2327,7 +2278,6 @@ function renderTasks() {
     ${taskSection === "daily" ? renderAdMarketplaceModal() : ""}
     ${dailyCheckinHtml}
     ${taskErrorHtml}
-    ${referralHtml}
     <div class="taskList">
       ${visibleTasks.map(task => {
         const status = taskCompletionStatus(task._id);
@@ -3897,47 +3847,6 @@ function renderReferralStepProgress() {
   </section>`;
 }
 
-function renderReferralRewardTasks() {
-  if (!state.referralTasks.length) return "";
-
-  const items = state.referralTasks.map(task => {
-    const progress = Math.min(100, Math.round((task.invitedCount / task.requiredInvites) * 100));
-    let action = "";
-    if (task.status === "claimed") {
-      action = `<button class="taskAction done" type="button" disabled>${t("referral_task_claimed")}</button>`;
-    } else if (task.status === "claimable") {
-      action = `<button class="taskAction" type="button" data-referral-claim="${escapeHTML(task.id)}">${t("referral_claim_button")}</button>`;
-    }
-
-    return `
-      <div class="taskItem referralTaskItem" style="margin-bottom:12px">
-        <div class="taskIcon">👥</div>
-        <div class="taskBody">
-          <div class="taskTitle">${t("referral_task_invite", { n: formatPoints(task.requiredInvites) })}</div>
-          <div class="taskDesc" style="display:flex;align-items:center;gap:9px">
-            <span>${formatPoints(task.requiredInvites)}</span>
-            <span style="display:inline-block;width:18px;height:1px;background:var(--text-muted);opacity:.7"></span>
-            <span>${formatPoints(task.invitedCount)} ${t("referral_active_label")}</span>
-          </div>
-          <div class="taskReward">${upRewardMarkup(task.rewardPoints)}</div>
-          <div style="height:6px;background:var(--surface-3);border-radius:999px;overflow:hidden;margin-top:8px">
-            <div style="height:100%;width:${progress}%;background:linear-gradient(90deg,var(--primary),var(--primary-2));border-radius:999px;transition:width .3s ease"></div>
-          </div>
-        </div>
-        ${action}
-      </div>`;
-  }).join("");
-
-  // عنوان بخش خارج از کارت‌هاست؛ هر milestone خودش یک کارت مستقل است
-  // تا دقیقاً با کارت‌های تسک کانال Telegram هم‌ساختار باشد.
-  return `
-    <section class="referralMilestonesSection" aria-labelledby="referralMilestonesTitle">
-      <div class="cardHeader referralMilestonesHeader">
-        <div class="cardTitle" id="referralMilestonesTitle">${t("referral_milestones_title")}</div>
-      </div>
-      <div class="referralMilestonesList">${items}</div>
-    </section>`;
-}
 
 function renderReferralStatsCard() {
   const stats = state.referralStats;
@@ -4126,7 +4035,6 @@ function renderProfileReferral() {
         ${historyRows ? `<ul class="rf-history-list">${historyRows}</ul>` : `<div class="rf-empty-history">${t("referral_history_empty")}</div>`}
       </section>
 
-      ${renderReferralRewardTasks()}
     </div>`;
 }
 
@@ -4422,56 +4330,6 @@ async function loadVipMiningStatus({ force = false } = {}) {
   });
   vipMiningStatusPromise = sharedRequest;
   return sharedRequest;
-}
-
-async function loadTeamBoostStatus() {
-  state.teamBoostLoading = true;
-  state.teamBoostError = "";
-  try {
-    const data = await api("/api/team-boost/status");
-    state.teamBoost = data?.teamBoost || null;
-    return true;
-  } catch (error) {
-    state.teamBoostError = translateServerMessage(error.code, error.message) || t("team_boost_error", {}, "Team Boost Miner status unavailable.");
-    return false;
-  } finally {
-    state.teamBoostLoading = false;
-  }
-}
-
-async function activateTeamBoost() {
-  if (state.teamBoostBusy || !state.teamBoost?.availableActivations) return;
-  state.teamBoostBusy = true;
-  try {
-    await api("/api/team-boost/activate", { method: "POST", body: { count: state.teamBoost.availableActivations } });
-    await loadTeamBoostStatus();
-  } catch (error) {
-    state.teamBoostError = translateServerMessage(error.code, error.message) || error.message || t("team_boost_error");
-  } finally {
-    state.teamBoostBusy = false;
-    if (isVipMiningHubVisible()) { const content = $("#content"); if (content) content.innerHTML = renderProfileVip(); }
-  }
-}
-window.activateTeamBoost = activateTeamBoost;
-
-async function claimTeamBoost() {
-  if (state.teamBoostBusy) return;
-  state.teamBoostBusy = true;
-  try {
-    await api("/api/team-boost/claim", { method: "POST", body: {} });
-    await Promise.all([loadTeamBoostStatus(), loadUserData({ force: true })]);
-  } catch (error) {
-    state.teamBoostError = translateServerMessage(error.code, error.message) || error.message || t("team_boost_error");
-  } finally {
-    state.teamBoostBusy = false;
-    if (isVipMiningHubVisible()) { const content = $("#content"); if (content) content.innerHTML = renderProfileVip(); }
-  }
-}
-window.claimTeamBoost = claimTeamBoost;
-
-function formatTeamBoostCountdown(seconds) {
-  const total = Math.max(0, Math.floor(Number(seconds) || 0));
-  return `${Math.floor(total / 86400)}d ${String(Math.floor((total % 86400) / 3600)).padStart(2, "0")}h ${String(Math.floor((total % 3600) / 60)).padStart(2, "0")}m`;
 }
 
 function vipMiningLiveValues(nowMs = Date.now() + Number(state.vipServerOffsetMs || 0)) {
@@ -4774,25 +4632,6 @@ function renderVipExpiredPlans(subscriptions = []) {
   </section>`;
 }
 
-function renderTeamBoostCard() {
-  const data = state.teamBoost;
-  if (!data) return `<section class="teamBoostCard"><h3>${t("team_boost_title", {}, "Team Boost Miner")}</h3><p>${escapeHTML(state.teamBoostLoading ? t("team_boost_loading", {}, "Loading…") : state.teamBoostError || t("team_boost_unavailable", {}, "Unavailable"))}</p></section>`;
-  const instances = Array.isArray(data.instances) ? data.instances : [];
-  const active = instances.filter(item => item.status === "active");
-  const ready = active.reduce((sum, item) => sum + (Number(item.accruedTokens) || 0), 0);
-  const row = data.qualifications?.find(item => !item.isQualified) || data.qualifications?.[0];
-  const checks = row ? [row.channelJoined, row.walletConnected, row.freeMinerActivatedCount >= 1 && row.claimedCount >= 1] : [];
-  const labels = ["team_boost_check_channel", "team_boost_check_wallet", "team_boost_check_free_claim"];
-  return `<section class="teamBoostCard" aria-label="${escapeHTML(t("team_boost_title", {}, "Team Boost Miner"))}">
-    <div class="teamBoostHeader"><div class="teamBoostIdentity"><div class="teamBoostVisual" aria-hidden="true"><span class="teamBoostOrb teamBoostOrb--one">✦</span><span class="teamBoostOrb teamBoostOrb--two">✦</span><span class="teamBoostOrb teamBoostOrb--three">✦</span><span class="teamBoostOrbit"></span><span class="teamBoostArrow">↗</span></div><div><span class="teamBoostKicker">TEAM BOOST</span><h3>${t("team_boost_title", {}, "Team Boost Miner")}</h3></div></div><strong class="teamBoostRate">+30 <small>UP/day</small></strong></div>
-    <p class="teamBoostSub">${t("team_boost_subtitle", {}, "Qualify 10 successful referrals to activate a 10-day miner.")}</p>
-    <div class="teamBoostProgress"><div class="teamBoostProgressCopy"><span>${t("team_boost_progress", { x: data.progressToNext || 0, n: data.progressTotal || 10 }, `${data.progressToNext || 0}/${data.progressTotal || 10} qualified referrals`)}</span></div><b>${data.availableActivations || 0} ${t("team_boost_ready", {}, "ready")}</b></div>
-    ${row ? `<div class="teamBoostChecks">${checks.map((ok, index) => `<span class="${ok ? "isDone" : ""}">${ok ? "✓" : "○"} ${t(labels[index], {}, ["Official channel", "2 active tasks", "Free Miner", "Mining claim", "3 active days"][index])}</span>`).join("")}</div>` : ""}
-    <div class="teamBoostInstances">${active.length ? active.map(item => `<div><span>#${escapeHTML(String(item.id).slice(-6))}</span><b>${formatNumber(item.accruedTokens || 0, 6)} / 300 UP</b><small>${formatTeamBoostCountdown(item.remainingSeconds)}</small></div>`).join("") : `<p>${t("team_boost_no_instances", {}, "No active Team Boost miners yet.")}</p>`}</div>
-    <div class="teamBoostActions">${data.availableActivations ? `<button type="button" class="teamBoostButton" onclick="activateTeamBoost()" ${state.teamBoostBusy ? "disabled" : ""}>${t("team_boost_activate", {}, "Activate miner")}</button>` : ""}${ready > 0 ? `<button type="button" class="teamBoostButton teamBoostButton--claim" onclick="claimTeamBoost()" ${state.teamBoostBusy ? "disabled" : ""}>${t("team_boost_claim", {}, "Collect")} ${formatNumber(ready, 6)} UP</button>` : ""}</div>
-  </section>`;
-}
-
 function renderProfileVip() {
   const plans = state.vipPlans || [];
   const subscriptions = state.vipSubscriptions || [];
@@ -4925,7 +4764,7 @@ function renderProfileVip() {
           ${isNewVipPolicy || isFreeVip0 ? "" : `<div class="vipPlanDaily">${t("vip_daily_average", { n: formatPoints(dailyAveragePoints) })}</div>`}
           <button type="button" class="vipPlanButton ${available ? (canAfford ? "vipPlanButton--primary" : "vipPlanButton--insufficient") : "vipPlanButton--secondary"}" ${available && canAfford && !isPurchasing ? "" : "disabled"} onclick="${isFreeVip0 ? "activateVip0FreePlan()" : `purchaseVipPlan(${planNumber})`}">${isPurchasing ? (isFreeVip0 ? t("vip0_activating") : t("vip_buying")) : buttonLabel}${isUltimate ? '<span class="vipPlanArrow" aria-hidden="true">›</span>' : ""}</button>
         </div>
-      </article>${isFreeVip0 ? renderTeamBoostCard() : ""}`;
+      </article>`;
   }).join("");
 
   const vipCatalogMarkup = `
@@ -5136,12 +4975,11 @@ async function renderProfile() {
     await loadHistory(true);
     if (!isCurrentProfileRender()) return;
   }
-  if (profileView === "vip" && ((!state.vipDataLoaded && !state.vipLoading) || (!state.vipMining && !state.vipMiningLoading) || (!state.teamBoost && !state.teamBoostLoading))) {
+  if (profileView === "vip" && ((!state.vipDataLoaded && !state.vipLoading) || (!state.vipMining && !state.vipMiningLoading))) {
     content.innerHTML = `<div class="loading" style="height:300px"></div>`;
     await Promise.all([
       !state.vipDataLoaded && !state.vipLoading ? loadVipPlans() : Promise.resolve(true),
-      !state.vipMining && !state.vipMiningLoading ? loadVipMiningStatus() : Promise.resolve(true),
-      !state.teamBoost && !state.teamBoostLoading ? loadTeamBoostStatus() : Promise.resolve(true)
+      !state.vipMining && !state.vipMiningLoading ? loadVipMiningStatus() : Promise.resolve(true)
     ]);
     if (!isCurrentProfileRender()) return;
   }
@@ -5479,8 +5317,7 @@ async function renderVipTab() {
     $("#content").innerHTML = `<div class="loading" style="height:300px"></div>`;
     await Promise.all([
       !state.vipDataLoaded && !state.vipLoading ? loadVipPlans() : Promise.resolve(true),
-      !state.vipMining && !state.vipMiningLoading ? loadVipMiningStatus() : Promise.resolve(true),
-      !state.teamBoost && !state.teamBoostLoading ? loadTeamBoostStatus() : Promise.resolve(true)
+      !state.vipMining && !state.vipMiningLoading ? loadVipMiningStatus() : Promise.resolve(true)
     ]);
   }
   if (renderRequestId !== navigationSequence || state.activeTab !== "vip") return;

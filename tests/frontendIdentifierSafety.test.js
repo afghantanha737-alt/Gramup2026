@@ -11,11 +11,11 @@ for (const marker of [
   'closest?.("[data-verify]")',
   'closest?.("[data-upload-screenshot]")',
   'closest?.("[data-latest-post-check]")',
-  'closest?.("[data-referral-claim]")',
   'closest?.("[data-withdrawal-id]")'
 ]) assert.ok(app.includes(marker), `expected delegated safe handler: ${marker}`);
 
 assert.ok(app.includes('data-screenshot-task="${escapeHTML(task._id)}"'));
+assert.match(app, /async function claimReferralStepReward\(relationshipId, step\)/, 'three-step referral rewards remain available');
 assert.ok(app.includes('data-upload-screenshot="${escapeHTML(task._id)}"'));
 assert.ok(app.includes('data-withdrawal-id="${escapeHTML(item._id)}"'));
 assert.match(app, /async function claimVipMining\(\)/, 'the VIP wallet claim uses the shared mining endpoint');

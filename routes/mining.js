@@ -14,7 +14,6 @@ const VipSubscription = require('../models/VipSubscription');
 const { releaseForPayout } = require('../utils/vipReserve');
 const { NEW_VIP_POLICY_VERSION } = require('../utils/vipPolicy');
 const { calculateVipSubscriptionAccrual, calculateVipSubscriptionCycleAccrual, calculateVipMiningStatus, calculateVipMiningCycleStatus, isVipMiningEligible, ACTIVE_STATUSES, MICRO_UNITS_PER_POINT, MINING_CYCLE_SECONDS } = require('../utils/vipMining');
-const { refreshQualification } = require('../utils/teamBoost');
 const { completeReferralStepInSession, notifyReferralStep } = require('../utils/referralSteps');
 
 const auth = withMembership(requireUnifiedAuth(process.env.BOT_TOKEN));
@@ -321,7 +320,6 @@ router.post('/claim', auth, claimRateLimit, async (req, res) => {
       void notifyReferralStep({ relationshipId: result.referralRelationshipId, step: 3 })
         .catch(error => console.warn('Referral mining step notification failed:', error.message || error));
     }
-    refreshQualification(req.dbUser._id).catch(error => console.warn('Team Boost mining update failed:', error.message || error));
     return sendOperationResult(res, result);
   } catch (error) {
     if (error.statusCode) return res.status(error.statusCode).json({ success: false, code: error.code, message: error.message });

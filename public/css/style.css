@@ -3204,7 +3204,6 @@ html[data-theme="light"] .payoutBoardList .publicTxCard .publicTxUser strong { c
 html[dir="ltr"] .publicTxCard { direction: rtl; }
 html[dir="ltr"] .publicTxIdentity { text-align: left; }
 html[dir="ltr"] .publicTxMeta { justify-content: flex-start; }
-.teamBoostCard{margin:18px 0;padding:17px;border:1px solid rgba(103,232,249,.28);border-radius:22px;background:linear-gradient(145deg,rgba(8,145,178,.16),rgba(12,17,30,.92));box-shadow:0 14px 32px rgba(0,0,0,.18);color:#f8fafc}.teamBoostHeader{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}.teamBoostHeader h3{margin:4px 0 0;font-size:18px}.teamBoostHeader strong{color:#a5f3fc;font-size:12px;white-space:nowrap}.teamBoostKicker{color:#67e8f9;font-size:9px;font-weight:900;letter-spacing:1.4px}.teamBoostSub{margin:8px 0;color:#a8aec2;font-size:11px;line-height:1.6}.teamBoostProgress{display:flex;justify-content:space-between;gap:8px;padding:10px 11px;border-radius:13px;background:rgba(0,0,0,.2);font-size:11px}.teamBoostProgress b{color:#86efac}.teamBoostChecks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:11px 0}.teamBoostChecks span{padding:7px 8px;border-radius:10px;background:rgba(255,255,255,.05);color:#9da8bc;font-size:10px}.teamBoostChecks span.isDone{color:#86efac;background:rgba(34,197,94,.1)}.teamBoostInstances{display:grid;gap:7px}.teamBoostInstances>div{display:grid;grid-template-columns:1fr auto;gap:3px 8px;padding:9px 10px;border:1px solid rgba(255,255,255,.08);border-radius:12px;background:rgba(0,0,0,.14);font-size:10px}.teamBoostInstances b{color:#cffafe}.teamBoostInstances small{grid-column:1/-1;color:#a8aec2}.teamBoostInstances>p{margin:4px 0;color:#a8aec2;font-size:11px}.teamBoostActions{display:flex;gap:8px;margin-top:12px}.teamBoostButton{flex:1;min-height:40px;padding:9px;border:1px solid rgba(103,232,249,.28);border-radius:12px;background:rgba(34,211,238,.13);color:#cffafe;font-size:11px;font-weight:850}.teamBoostButton--claim{border-color:rgba(134,239,172,.3);background:rgba(34,197,94,.13);color:#bbf7d0}.teamBoostButton:disabled{opacity:.55}@media(max-width:390px){.teamBoostChecks{grid-template-columns:1fr}.teamBoostActions{flex-direction:column}}
 
 /* Miners premium vault layer — presentation only. Existing renderer, data attributes,
    API bindings and purchase/claim handlers remain unchanged. */
@@ -4281,7 +4280,8 @@ html[dir="ltr"] .publicTxMeta { justify-content: flex-start; }
 }
 
 
-/* Bronze + Team Boost companion cards: same reference language, separate identity. */
+
+/* Bronze companion card: same reference language, separate identity. */
 #content .vipRedesign .vipPlanCard[data-vip-plan="0"] {
   --vip-tier-rgb: 34, 211, 238;
   --vip-tier-accent: #8ff8ff;
@@ -4331,201 +4331,6 @@ html[dir="ltr"] .publicTxMeta { justify-content: flex-start; }
   background: linear-gradient(110deg, #253d50, #142638);
 }
 
-#content .vipRedesign .teamBoostCard {
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
-  margin: 15px 0 17px;
-  padding: 18px;
-  border: 1px solid rgba(119, 239, 255, .58);
-  border-radius: 27px;
-  background: radial-gradient(circle at 8% 112%, rgba(18, 108, 206, .34), transparent 36%), radial-gradient(circle at 92% -8%, rgba(76, 231, 255, .3), transparent 39%), linear-gradient(142deg, rgba(14, 77, 124, .98), rgba(5, 28, 62, .96) 55%, rgba(3, 11, 28, .99));
-  box-shadow: 0 0 0 1px rgba(42, 212, 255, .12), 0 19px 42px rgba(0, 0, 0, .46), 0 0 28px rgba(20, 184, 255, .13), inset 0 1px rgba(255, 255, 255, .23);
-}
-#content .vipRedesign .teamBoostCard::before {
-  position: absolute;
-  z-index: -1;
-  inset: 0;
-  content: "";
-  opacity: .52;
-  background: linear-gradient(120deg, transparent 20%, rgba(176, 250, 255, .2) 48%, transparent 50%), repeating-linear-gradient(135deg, transparent 0 24px, rgba(86, 217, 255, .06) 25px 26px);
-  pointer-events: none;
-}
-#content .vipRedesign .teamBoostCard::after {
-  position: absolute;
-  top: -70px;
-  right: -35px;
-  width: 180px;
-  height: 180px;
-  border: 1px solid rgba(153, 246, 255, .18);
-  border-radius: 50%;
-  content: "";
-  box-shadow: 0 0 0 14px rgba(103, 232, 249, .035), 0 0 0 28px rgba(103, 232, 249, .025);
-  pointer-events: none;
-}
-#content .vipRedesign .teamBoostHeader {
-  position: relative;
-  z-index: 1;
-  align-items: center;
-  gap: 14px;
-}
-#content .vipRedesign .teamBoostIdentity {
-  display: flex;
-  min-width: 0;
-  align-items: center;
-  gap: 12px;
-}
-#content .vipRedesign .teamBoostVisual {
-  position: relative;
-  width: 63px;
-  height: 57px;
-  flex: 0 0 63px;
-  filter: drop-shadow(0 0 12px rgba(34, 211, 238, .46));
-}
-#content .vipRedesign .teamBoostOrb {
-  position: absolute;
-  display: grid;
-  place-items: center;
-  width: 27px;
-  height: 27px;
-  border: 1px solid rgba(190, 250, 255, .72);
-  border-radius: 10px;
-  color: #e5ffff;
-  background: linear-gradient(145deg, rgba(128, 244, 255, .65), rgba(15, 105, 176, .52) 52%, rgba(4, 28, 73, .88));
-  box-shadow: inset 2px 2px 4px rgba(255,255,255,.38), inset -3px -4px 6px rgba(0,22,67,.6), 0 0 10px rgba(34,211,238,.5);
-  font-size: 11px;
-  text-shadow: 0 0 8px #fff;
-  transform: rotate(35deg) skew(-5deg);
-}
-#content .vipRedesign .teamBoostOrb--one { top: 2px; left: 7px; }
-#content .vipRedesign .teamBoostOrb--two { top: 22px; left: 22px; width: 31px; height: 31px; background: linear-gradient(145deg, rgba(184, 250, 255, .8), rgba(28, 151, 217, .58) 52%, rgba(4, 37, 91, .92)); }
-#content .vipRedesign .teamBoostOrb--three { top: 4px; left: 38px; width: 23px; height: 23px; opacity: .82; }
-#content .vipRedesign .teamBoostOrbit {
-  position: absolute;
-  top: 9px;
-  left: 10px;
-  width: 47px;
-  height: 36px;
-  border: 1px solid rgba(127, 240, 255, .7);
-  border-radius: 50%;
-  transform: rotate(-22deg);
-  box-shadow: 0 0 8px rgba(34,211,238,.42);
-}
-#content .vipRedesign .teamBoostArrow {
-  position: absolute;
-  top: 7px;
-  right: -2px;
-  color: #d7ffff;
-  font-size: 25px;
-  font-weight: 900;
-  line-height: 1;
-  text-shadow: 0 0 9px #22d3ee;
-  transform: rotate(-18deg);
-}
-#content .vipRedesign .teamBoostHeader h3 {
-  margin: 3px 0 0;
-  color: #f2feff;
-  font-size: clamp(16px, 4.8vw, 21px);
-  text-shadow: 0 0 15px rgba(34,211,238,.28);
-}
-#content .vipRedesign .teamBoostHeader strong {
-  flex: 0 0 auto;
-  color: #9df9ff;
-  font-size: 16px;
-  font-weight: 950;
-  letter-spacing: -.02em;
-  text-shadow: 0 0 10px rgba(34,211,238,.42);
-}
-#content .vipRedesign .teamBoostRate small { font-size: 9px; font-weight: 800; letter-spacing: 0; }
-#content .vipRedesign .teamBoostSub {
-  position: relative;
-  z-index: 1;
-  margin: 14px 0 12px;
-  color: #bfd6e2;
-  font-size: 11px;
-  line-height: 1.55;
-}
-#content .vipRedesign .teamBoostProgress {
-  position: relative;
-  z-index: 1;
-  min-height: 45px;
-  align-items: center;
-  padding: 9px 12px;
-  border: 1px solid rgba(117, 230, 255, .27);
-  border-radius: 15px;
-  background: linear-gradient(110deg, rgba(1, 17, 42, .68), rgba(12, 71, 106, .3));
-  color: #deffff;
-  box-shadow: inset 0 1px rgba(255,255,255,.1), 0 0 16px rgba(34,211,238,.05);
-}
-#content .vipRedesign .teamBoostProgressCopy { display: grid; }
-#content .vipRedesign .teamBoostProgress b { color: #83f4d2; white-space: nowrap; text-shadow: 0 0 8px rgba(74,222,128,.4); }
-#content .vipRedesign .teamBoostChecks {
-  position: relative;
-  z-index: 1;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 6px;
-  margin: 11px 0;
-}
-#content .vipRedesign .teamBoostChecks span {
-  min-height: 42px;
-  display: grid;
-  place-items: center;
-  padding: 7px 5px;
-  border: 1px solid rgba(123,180,207,.18);
-  border-radius: 12px;
-  color: #9eb8c7;
-  background: rgba(2,13,24,.5);
-  font-size: 9px;
-  line-height: 1.35;
-  text-align: center;
-}
-#content .vipRedesign .teamBoostChecks span.isDone {
-  border-color: rgba(74,222,128,.34);
-  color: #9affc5;
-  background: rgba(34,197,94,.12);
-}
-#content .vipRedesign .teamBoostInstances > p {
-  margin: 9px 0 0;
-  padding: 11px;
-  border: 1px dashed rgba(124, 231, 255, .34);
-  border-radius: 12px;
-  color: #a7bfcc;
-  background: rgba(0, 16, 39, .38);
-  text-align: center;
-}
-#content .vipRedesign .teamBoostInstances > div {
-  border-color: rgba(103,232,249,.3);
-  border-radius: 13px;
-  background: linear-gradient(110deg, rgba(0, 20, 46, .68), rgba(14, 93, 128, .2));
-  box-shadow: inset 0 1px rgba(255,255,255,.07);
-}
-#content .vipRedesign .teamBoostInstances b { color: #aefaff; }
-#content .vipRedesign .teamBoostActions { position: relative; z-index: 1; gap: 8px; margin-top: 13px; }
-#content .vipRedesign .teamBoostButton {
-  min-height: 45px;
-  border: 1px solid rgba(151, 246, 255, .6);
-  border-radius: 15px;
-  color: #062934;
-  background: linear-gradient(110deg, #d7ffff, #70e9f4 58%, #26bdd4);
-  box-shadow: 0 8px 19px rgba(34,211,238,.24), 0 0 14px rgba(34,211,238,.12), inset 0 1px rgba(255,255,255,.7);
-  font-size: 12px;
-  font-weight: 950;
-  transition: transform .2s ease, filter .2s ease;
-}
-#content .vipRedesign .teamBoostButton:hover:not(:disabled) { filter: brightness(1.08); transform: translateY(-1px); }
-#content .vipRedesign .teamBoostButton--claim {
-  border-color: rgba(134,239,172,.38);
-  color: #05271b;
-  background: linear-gradient(110deg, #c8ffdf, #68e6a0 58%, #28c77a);
-}
-@media (max-width: 390px) {
-  #content .vipRedesign .vipPlanCard[data-vip-plan="0"] .vipPlanFallbackArt { width: 94px; height: 94px; font-size: 50px; }
-  #content .vipRedesign .teamBoostCard { padding: 13px; border-radius: 21px; }
-  #content .vipRedesign .teamBoostVisual { width: 54px; height: 50px; flex-basis: 54px; transform: scale(.88); transform-origin: left center; }
-  #content .vipRedesign .teamBoostHeader h3 { font-size: 16px; }
-  #content .vipRedesign .teamBoostChecks { grid-template-columns: 1fr; }
-  #content .vipRedesign .teamBoostActions { flex-direction: column; }
-}
 
 
 /* Pro miner cards only: consistent crystal-card layout; Starter and Ultimate retain their existing styles. */
@@ -4924,241 +4729,40 @@ html[data-theme="silver"] #content .vipRedesign .vipProMinerButton.vipPlanButton
 #content .vipRedesign .vipPlanCard--ultimate[data-vip-plan="10"] .vipPlanButton { border-color:rgba(255,255,255,.8); background:linear-gradient(180deg,#f0abfc,#a855f7 52%,#6d28d9); box-shadow:0 0 22px rgba(192,132,252,.58),inset 0 1px rgba(255,255,255,.8); }
 
 
-/* Team Boost Miner — isolated crystal/glass treatment; sibling miner cards stay untouched. */
-#content .vipRedesign .teamBoostCard {
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
-  margin: 16px 0 18px;
-  padding: 16px;
-  border: 1px solid rgba(67, 224, 255, .78);
-  border-radius: 25px;
-  background:
-    radial-gradient(ellipse at 15% 100%, rgba(0, 145, 255, .28), transparent 42%),
-    radial-gradient(ellipse at 92% 8%, rgba(31, 214, 255, .2), transparent 38%),
-    linear-gradient(145deg, rgba(8, 38, 77, .97), rgba(4, 18, 43, .98) 54%, rgba(2, 8, 22, .99));
-  box-shadow: 0 0 0 1px rgba(45, 213, 255, .16), 0 16px 36px rgba(0, 0, 0, .48), 0 0 30px rgba(0, 128, 255, .19), inset 0 1px rgba(255, 255, 255, .24);
-  color: #f4fbff;
-  -webkit-backdrop-filter: blur(16px);
-  backdrop-filter: blur(16px);
-}
-#content .vipRedesign .teamBoostCard::before {
-  position: absolute;
-  z-index: -1;
-  inset: 0;
-  content: "";
-  opacity: .58;
-  background:
-    linear-gradient(128deg, transparent 21%, rgba(171, 251, 255, .13) 47%, transparent 49%),
-    repeating-linear-gradient(132deg, transparent 0 27px, rgba(64, 205, 255, .055) 28px 29px);
-  pointer-events: none;
-}
-#content .vipRedesign .teamBoostCard::after {
-  position: absolute;
-  z-index: -1;
-  top: -74px;
-  right: -50px;
-  width: 185px;
-  height: 185px;
-  border: 1px solid rgba(133, 239, 255, .2);
-  border-radius: 50%;
-  content: "";
-  box-shadow: 0 0 0 14px rgba(103, 232, 249, .045), 0 0 0 29px rgba(103, 232, 249, .028), 0 0 34px rgba(34, 211, 238, .12);
-  pointer-events: none;
-}
-#content .vipRedesign .teamBoostHeader {
-  position: relative;
-  z-index: 1;
-  display: flex;
-  align-items: center;
-  gap: 9px;
-}
-#content .vipRedesign .teamBoostIdentity {
-  display: flex;
-  min-width: 0;
-  align-items: center;
-  gap: 9px;
-}
-#content .vipRedesign .teamBoostVisual {
-  position: relative;
-  width: 94px;
-  height: 100px;
-  flex: 0 0 94px;
-  border-radius: 22px;
-  background: radial-gradient(ellipse at 50% 86%, rgba(0, 204, 255, .24), transparent 64%);
-  filter: drop-shadow(0 0 13px rgba(34, 211, 238, .46));
-}
-#content .vipRedesign .teamBoostKicker {
-  color: #33e7ff;
-  font-size: 9px;
-  font-weight: 950;
-  letter-spacing: 1.5px;
-  text-shadow: 0 0 12px rgba(34, 211, 238, .6);
-}
-#content .vipRedesign .teamBoostHeader h3 {
-  margin: 4px 0 0;
-  color: #f7fdff;
-  font-size: clamp(16px, 4.7vw, 21px);
-  font-weight: 950;
-  line-height: 1.1;
-  text-shadow: 0 0 16px rgba(34, 211, 238, .28);
-}
-#content .vipRedesign .teamBoostHeader strong {
-  flex: 0 0 auto;
-  padding: 10px 12px;
-  border: 1px solid rgba(51, 222, 255, .7);
-  border-radius: 999px;
-  color: #29e4ff;
-  background: linear-gradient(145deg, rgba(17, 111, 186, .54), rgba(3, 29, 72, .82));
-  box-shadow: 0 0 19px rgba(0, 145, 255, .28), inset 0 1px rgba(255, 255, 255, .31);
-  font-size: 16px;
-  font-weight: 950;
-  letter-spacing: -.02em;
-  text-align: center;
-  text-shadow: 0 0 12px rgba(34, 211, 238, .48);
-  white-space: nowrap;
-  direction: ltr;
-}
-#content .vipRedesign .teamBoostRate small {
-  font-size: 9px;
-  font-weight: 850;
-  letter-spacing: 0;
-}
-#content .vipRedesign .teamBoostSub {
-  position: relative;
-  z-index: 1;
-  margin: 5px 0 13px;
-  color: #d0e9f6;
-  font-size: 12px;
-  line-height: 1.55;
-  text-shadow: 0 1px 8px rgba(0, 0, 0, .42);
-}
-#content .vipRedesign .teamBoostProgress {
-  position: relative;
-  z-index: 1;
-  min-height: 54px;
-  align-items: center;
-  padding: 10px 12px;
-  border: 1px solid rgba(83, 222, 255, .62);
-  border-radius: 18px;
-  background: linear-gradient(110deg, rgba(2, 17, 43, .82), rgba(11, 67, 111, .44));
-  box-shadow: 0 0 17px rgba(34, 211, 238, .11), inset 0 1px rgba(255, 255, 255, .17);
-  color: #effcff;
-  font-size: 13px;
-  font-weight: 850;
-}
-#content .vipRedesign .teamBoostProgressCopy { display: grid; min-width: 0; }
-#content .vipRedesign .teamBoostProgress b {
-  padding: 7px 11px;
-  border: 1px solid rgba(74, 222, 128, .42);
-  border-radius: 999px;
-  color: #74ff9c;
-  background: rgba(4, 43, 29, .78);
-  box-shadow: 0 0 15px rgba(34, 197, 94, .16), inset 0 1px rgba(255, 255, 255, .1);
-  font-size: 12px;
-  white-space: nowrap;
-  text-shadow: 0 0 9px rgba(74, 222, 128, .42);
-}
-#content .vipRedesign .teamBoostChecks {
-  position: relative;
-  z-index: 1;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 7px;
-  margin: 11px 0;
-}
-#content .vipRedesign .teamBoostChecks span {
-  display: grid;
-  min-width: 0;
-  min-height: 42px;
-  place-items: center;
-  padding: 7px 5px;
-  border: 1px solid rgba(106, 183, 222, .24);
-  border-radius: 13px;
-  color: #b4ccdf;
-  background: rgba(3, 17, 38, .65);
-  font-size: 9px;
-  line-height: 1.35;
-  text-align: center;
-}
-#content .vipRedesign .teamBoostChecks span.isDone {
-  border-color: rgba(74, 222, 128, .43);
-  color: #9dffc0;
-  background: linear-gradient(135deg, rgba(11, 74, 51, .65), rgba(4, 38, 40, .58));
-  box-shadow: 0 0 12px rgba(34, 197, 94, .08), inset 0 1px rgba(255, 255, 255, .1);
-}
-#content .vipRedesign .teamBoostInstances { position: relative; z-index: 1; gap: 8px; }
-#content .vipRedesign .teamBoostInstances > p {
-  margin: 8px 0 0;
-  padding: 14px 12px;
-  border: 1px dashed rgba(93, 212, 255, .57);
-  border-radius: 16px;
-  color: #d5e9ff;
-  background: linear-gradient(105deg, rgba(2, 15, 36, .74), rgba(14, 50, 100, .38));
-  font-size: 13px;
-  line-height: 1.45;
-  text-align: center;
-  box-shadow: inset 0 1px rgba(255, 255, 255, .08);
-}
-#content .vipRedesign .teamBoostInstances > div {
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 5px 10px;
-  padding: 11px 12px;
-  border: 1px solid rgba(73, 211, 255, .39);
-  border-radius: 15px;
-  background: linear-gradient(110deg, rgba(2, 19, 48, .8), rgba(12, 83, 128, .34));
-  box-shadow: inset 0 1px rgba(255, 255, 255, .1), 0 0 13px rgba(34, 211, 238, .08);
-}
-#content .vipRedesign .teamBoostInstances b { color: #a9f7ff; }
-#content .vipRedesign .teamBoostInstances small { color: #b8d5e9; }
-#content .vipRedesign .teamBoostActions {
-  position: relative;
-  z-index: 1;
-  display: flex;
-  gap: 8px;
-  margin-top: 13px;
-}
-#content .vipRedesign .teamBoostButton {
-  min-width: 0;
-  min-height: 45px;
-  border: 1px solid rgba(151, 246, 255, .68);
-  border-radius: 15px;
-  color: #042431;
-  background: linear-gradient(110deg, #d7ffff, #70e9f4 58%, #26bdd4);
-  box-shadow: 0 8px 19px rgba(34, 211, 238, .24), 0 0 14px rgba(34, 211, 238, .12), inset 0 1px rgba(255, 255, 255, .76);
-  font-size: 12px;
-  font-weight: 950;
-  transition: transform .2s ease, filter .2s ease, box-shadow .2s ease;
-}
-#content .vipRedesign .teamBoostButton:hover:not(:disabled) {
-  filter: brightness(1.08);
-  transform: translateY(-1px);
-}
-#content .vipRedesign .teamBoostButton--claim {
-  border-color: rgba(134, 239, 172, .5);
-  color: #05271b;
-  background: linear-gradient(110deg, #c8ffdf, #68e6a0 58%, #28c77a);
-}
-#content .vipRedesign .teamBoostButton:disabled { opacity: .58; }
-@media (max-width: 480px) {
-  #content .vipRedesign .teamBoostCard { padding: 14px; border-radius: 23px; }
-  #content .vipRedesign .teamBoostHeader { gap: 7px; }
-  #content .vipRedesign .teamBoostIdentity { gap: 6px; }
-  #content .vipRedesign .teamBoostVisual { width: 78px; height: 88px; flex-basis: 78px; }
-  #content .vipRedesign .teamBoostHeader h3 { font-size: 16px; }
-  #content .vipRedesign .teamBoostHeader strong { padding: 8px 9px; font-size: 14px; }
-  #content .vipRedesign .teamBoostSub { margin: 4px 0 11px; font-size: 11px; }
-  #content .vipRedesign .teamBoostProgress { min-height: 50px; gap: 7px; padding: 9px; font-size: 11px; }
-  #content .vipRedesign .teamBoostProgress b { padding: 6px 8px; font-size: 11px; }
-  #content .vipRedesign .teamBoostChecks { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  #content .vipRedesign .teamBoostChecks span:last-child { grid-column: 1 / -1; }
-  #content .vipRedesign .teamBoostActions { flex-direction: column; }
-}
-@media (max-width: 360px) {
-  #content .vipRedesign .teamBoostCard { padding: 12px; }
-  #content .vipRedesign .teamBoostVisual { width: 66px; height: 78px; flex-basis: 66px; }
-  #content .vipRedesign .teamBoostHeader h3 { font-size: 15px; }
-  #content .vipRedesign .teamBoostHeader strong { padding: 7px 8px; font-size: 13px; }
-}
-@media (prefers-reduced-motion: reduce) {
-  #content .vipRedesign .teamBoostButton { transition: none; }
+
+
+/* Compact miner cards: controlled artwork, horizontal facts, reduced vertical footprint. */
+#content .vipRedesign .vipPlanCard { padding: 8px; border-radius: 18px; gap: 7px; }
+#content .vipRedesign .vipPlanHero { min-height: 118px; border-radius: 15px; }
+#content .vipRedesign .vipPlanVisual { background: radial-gradient(circle at 30% 80%, rgba(var(--vip-tier-rgb), .34), transparent 55%); }
+#content .vipRedesign .vipPlanVisual::before,
+#content .vipRedesign .vipPlanVisual::after { width: 90px; height: 62px; bottom: -25px; opacity: .55; }
+#content .vipRedesign .vipPlanFallbackArt { left: 13%; bottom: 22px; width: 58px; height: 58px; border-radius: 17px; font-size: 28px; box-shadow: 0 0 18px rgba(var(--vip-tier-rgb), .32), inset 0 1px rgba(255,255,255,.4); }
+#content .vipRedesign .vipPlanTopline { inset: 9px 9px auto; }
+#content .vipRedesign .vipPlanMark { width: 29px; height: 29px; flex-basis: 29px; border-radius: 9px; }
+#content .vipRedesign .vipPlanTitle { font-size: clamp(14px, 4.2vw, 18px); }
+#content .vipRedesign .vipPlanHeroContent { gap: 6px; padding: 9px 7px 7px 4px; }
+#content .vipRedesign .vipPlanHeroContent > .vipPlanStats { gap: 4px; }
+#content .vipRedesign .vipPlanHeroContent > .vipPlanStats .vipPlanStat { min-height: 58px; padding: 6px 3px; border-radius: 10px; }
+#content .vipRedesign .vipPlanHeroContent > .vipPlanStats .vipPlanStat span { min-height: 19px; font-size: 7px; }
+#content .vipRedesign .vipPlanHeroContent > .vipPlanStats .vipPlanStat b { margin-top: 2px; font-size: clamp(9px, 2.8vw, 12px); }
+#content .vipRedesign .vipPlanInfo { margin-top: 5px; }
+#content .vipRedesign .vipPlanInfo .vipPlanMiningRate { min-height: 35px; padding: 7px 9px 7px 28px; border-radius: 999px; font-size: 9px; }
+#content .vipRedesign .vipPlanInfo .vipPlanMiningRate::before { left: 9px; font-size: 14px; }
+#content .vipRedesign .vipPlanInfo .vipPlanButton { min-height: 42px; margin-top: 5px; border-radius: 13px; font-size: 14px; }
+#content .vipRedesign .vipPlanInfo .vipPlanButton::after { width: 27px; height: 27px; font-size: 23px; }
+#content .vipRedesign .vipProMinerCard { gap: 7px; padding: 11px; border-radius: 18px; }
+#content .vipRedesign .vipProMinerHeader { padding-bottom: 7px; }
+#content .vipRedesign .vipProMinerArtwork { min-height: 86px; border-radius: 13px; }
+#content .vipRedesign .vipProMinerFallback { width: 46px; height: 46px; border-radius: 14px; }
+#content .vipRedesign .vipProMinerFallback svg { width: 25px; height: 25px; }
+#content .vipRedesign .vipProMinerStat { padding: 6px; border-radius: 10px; }
+#content .vipRedesign .vipProMinerRate { min-height: 34px; padding: 7px 9px; }
+#content .vipRedesign .vipProMinerButton { min-height: 40px; margin-top: 0; border-radius: 12px; }
+@media (max-width: 380px) {
+  #content .vipRedesign .vipPlanHero { min-height: 108px; }
+  #content .vipRedesign .vipPlanVisual { min-height: 108px; }
+  #content .vipRedesign .vipPlanFallbackArt { width: 52px; height: 52px; bottom: 18px; font-size: 25px; }
+  #content .vipRedesign .vipPlanHeroContent > .vipPlanStats .vipPlanStat { min-height: 52px; }
+  #content .vipRedesign .vipPlanInfo .vipPlanButton { min-height: 39px; font-size: 13px; }
 }
