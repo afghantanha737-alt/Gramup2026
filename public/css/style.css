@@ -416,7 +416,7 @@ html[data-theme="light"] .progressTrack { background: rgba(20,22,28,.08); }
   border-radius: 14px; background: var(--primary-soft); font-size: 20px;
 }
 .taskBody { min-width: 0; flex: 1; }
-.taskTitle { font-size: 13px; font-weight: 700; color: var(--text); }
+.taskTitle { min-width: 0; overflow-wrap: anywhere; word-break: break-word; font-size: 13px; font-weight: 700; color: var(--text); }
 .taskDesc { margin-top: 3px; font-size: 10px; color: var(--text-muted); line-height: 1.6; }
 .taskReward { margin-top: 5px; font-size: 11px; font-weight: 800; color: var(--gold); }
 .taskAction {
@@ -2515,7 +2515,7 @@ html[data-theme="light"] .bottomNav button.active .tabSvg--miner { color: #0891b
 .taskActionSlot { flex: 0 0 auto; display: flex; align-items: center; min-width: 104px; }
 .taskActionSlot .taskAction { width: 100%; }
 .taskAction.pending[data-latest-post-wait="true"],
-.taskAction.pending[data-latest-post-cooldown] { min-width: 104px; color: #aeb8c9; background: rgba(148,163,184,.14); border: 1px solid rgba(148,163,184,.16); box-shadow: none; font-variant-numeric: tabular-nums; }
+.taskAction.pending[data-latest-post-cooldown] { width: 104px; min-width: 104px; color: #aeb8c9; background: rgba(148,163,184,.14); border: 1px solid rgba(148,163,184,.16); box-shadow: none; direction: ltr; font-variant-numeric: tabular-nums; letter-spacing: .04em; }
 .taskAction[data-latest-post-check] { background: linear-gradient(135deg,#22c879,#0ca66d); color: #fff; box-shadow: 0 7px 15px rgba(16,185,129,.25); }
 
 .referralConsentActions { display: grid; gap: 10px; margin-top: 14px; }

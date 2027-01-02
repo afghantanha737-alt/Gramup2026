@@ -2080,11 +2080,7 @@ function startLatestPostCooldownCountdown() {
         ? Number(button.dataset.openedAt || 0) + 10000 - now
         : Date.parse(button.dataset.until || "") - now;
       if (remaining > 0) {
-        button.textContent = button.dataset.bioLinkCooldown === "true"
-          ? t("task_latest_post_available_in", { time: formatCountdown(remaining) })
-          : button.dataset.latestPostWait === "true"
-          ? t("task_latest_post_check_in", { time: formatCountdown(remaining) })
-          : t("task_latest_post_available_in", { time: formatCountdown(remaining) });
+        button.textContent = formatCountdown(remaining);
         return;
       }
       const waitingForCheck = button.dataset.latestPostWait === "true";
@@ -2288,7 +2284,7 @@ function renderTasks() {
             ? nextAvailableAt.getTime() - (Date.now() + state.tasksServerOffsetMs)
             : 0;
           actionHtml = remaining > 0
-            ? `<button class="taskAction pending" data-task-state="COOLDOWN" data-bio-link-cooldown="true" data-until="${escapeHTML(nextAvailableAt.toISOString())}" disabled>${t("task_latest_post_available_in", { time: formatCountdown(remaining) })}</button>`
+            ? `<button class="taskAction pending" data-task-state="COOLDOWN" data-bio-link-cooldown="true" data-until="${escapeHTML(nextAvailableAt.toISOString())}" disabled>${formatCountdown(remaining)}</button>`
             : `<button type="button" class="taskAction" data-verify="${escapeHTML(task._id)}">${t("bio_link_task_verify")}</button>`;
         } else if (task.verifyType === "latest_post") {
           const completion = taskCompletionRecord(task._id);
@@ -2304,11 +2300,11 @@ function renderTasks() {
             : "";
           let actionButton = "";
           if (remaining > 0) {
-            actionButton = `<button class="taskAction pending" data-task-state="COOLDOWN" data-latest-post-cooldown data-task-id="${escapeHTML(task._id)}" data-until="${escapeHTML(nextAvailableAt.toISOString())}" disabled>${t("task_latest_post_available_in", { time: formatCountdown(remaining) })}</button>`;
+            actionButton = `<button class="taskAction pending" data-task-state="COOLDOWN" data-latest-post-cooldown data-task-id="${escapeHTML(task._id)}" data-until="${escapeHTML(nextAvailableAt.toISOString())}" disabled>${formatCountdown(remaining)}</button>`;
           } else if (waitingForCheck) {
             actionButton = `<button type="button" class="taskAction" data-task-state="WAITING_FOR_CHECK" data-latest-post-check="${escapeHTML(task._id)}">${t("task_action_claim")}</button>`;
           } else if (latestPostOpenedTaskIds.has(String(task._id)) && openWaitRemaining > 0) {
-            actionButton = `<button class="taskAction pending" data-latest-post-wait="true" data-opened-at="${escapeHTML(String(openedAtMs))}" disabled>${t("task_latest_post_check_in", { time: formatCountdown(openWaitRemaining) })}</button>`;
+            actionButton = `<button class="taskAction pending" data-latest-post-wait="true" data-opened-at="${escapeHTML(String(openedAtMs))}" disabled>${formatCountdown(openWaitRemaining)}</button>`;
           } else {
             actionButton = openButton;
           }
