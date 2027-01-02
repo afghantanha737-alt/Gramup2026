@@ -53,7 +53,7 @@ assert.match(css, /#content \.vipRedesign \.minerCardDetails/);
 assert.match(css, /#content \.vipRedesign \.minerCardActionButton/);
 assert.doesNotMatch(vipRenderer, /vipPlanFallbackArt|vipPlanCard|vipMinerRow|vipMinerLogoCell|vipMinerDetails|vipMinerStats|vipMinerStat|vipPlanButton|vipProMinerArtwork/);
 assert.doesNotMatch(css.slice(css.indexOf('/* Miners: one shared')), /display:\s*contents/);
-assert.match(html, /app\.js\?v=miner_row_20270101_2/);
+assert.match(html, /app\.js\?v=miner_row_20270102_1/);
 assert.match(themeCss, /html\[data-theme="silver"\] \.vipMiningConsole/);
 assert.match(themeCss, /html\[data-theme="silver"\] \.vipPlanCard/);
 assert.match(themeCss, /html\[data-theme="silver"\] #content \.vipRedesign \.vipPlanCard/);
