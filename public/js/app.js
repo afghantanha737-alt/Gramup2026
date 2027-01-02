@@ -4630,8 +4630,6 @@ function renderProfileVip() {
   const visiblePlans = plans.filter(plan => getPlanCategory(plan.planNumber) === vipSelectedCategory)
     .sort((left, right) => Number(left.planNumber) - Number(right.planNumber));
   const themeByPlan = { 0: "cyan", 1: "bronze", 2: "silver", 3: "gold", 4: "neon", 5: "cyan", 6: "sapphire", 7: "emerald", 8: "ruby", 9: "emerald", 10: "ultimate" };
-  const iconByPlan = { 0: "⛏", 1: "◈", 2: "✦", 3: "♛", 4: "✦", 5: "⬡", 6: "✧", 7: "◆", 8: "♦", 9: "⬦", 10: "♛" };
-  const proCardThemeByPlan = { 4: "neon", 5: "platinum", 6: "sapphire", 7: "emerald" };
   const planCards = visiblePlans.map(plan => {
     const planNumber = Number(plan.planNumber);
     const planName = String(plan.displayName || minerDisplayName(plan.planNumber));
@@ -4640,42 +4638,13 @@ function renderProfileVip() {
     const freeSubscription = isFreeVip0 ? subscriptions.find(subscription => Number(subscription.planNumber) === 0) : null;
     const freeClaimed = isFreeVip0 && (state.vip0Claimed || Boolean(freeSubscription));
     const freeActive = isFreeVip0 && freeSubscription?.status === "active";
-    const freeDaysRemaining = Math.max(0, Number(freeSubscription?.daysRemaining) || 0);
     const available = plan.enabled === true && plan.comingSoon !== true && (!isFreeVip0 || !freeClaimed);
     const canAfford = isFreeVip0 || Number(state.points) >= Number(plan.pricePoints);
-    const neededPoints = Math.max(0, Number(plan.pricePoints) - (Number(state.points) || 0));
     const isOwned = isFreeVip0 ? freeActive : subscriptions.some(subscription => Number(subscription.planNumber) === planNumber && subscription.status === "active");
     const theme = normalizedPlanName.includes("silver") ? "silver"
       : normalizedPlanName.includes("gold") ? "gold"
         : normalizedPlanName.includes("platinum") ? "ultimate"
           : themeByPlan[planNumber] || "sapphire";
-    const isUltimate = planNumber >= 8;
-    const ultimateMinerType = planNumber === 8 ? "obsidian" : planNumber === 9 ? "crown" : "imperial";
-    const ultimateMinerIcon = planNumber === 8
-      ? '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="m7 6 18 18M9 24 24 9"/><path d="m4 8 10 10M18 14l10 10"/></svg>'
-      : '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M4 11 9 7l7 3 7-3 5 4-3 12H7L4 11Z"/><path d="m9 7 7 13L23 7M4 11h24M8 27h16"/></svg>';
-    const ultimateMinerBadgeIcon = planNumber === 8
-      ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 5 14 14M7 19 19 7"/><path d="m3 7 8 8M13 11l8 8"/></svg>'
-      : planNumber === 9
-        ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 8 4 3 5-6 5 6 4-3-2 11H5L3 8Zm3 14h12"/></svg>'
-        : iconByPlan[planNumber] || "✦";
-    const ultimateClass = isUltimate ? " vipPlanCard--ultimate" : "";
-    const spotlightClass = [3, 6, 10].includes(planNumber) ? ` vipPlanCard--spotlight vipPlanCard--spotlight-${planNumber}` : "";
-    const statusKey = isFreeVip0
-      ? freeActive ? "vip0_active_remaining" : freeClaimed ? "vip0_claimed" : available ? "vip0_free" : "vip0_unavailable"
-      : plan.comingSoon ? "vip_status_coming_soon"
-      : !available ? "vip_status_inactive"
-        : isOwned ? "vip_status_owned"
-          : planNumber === 3 ? "vip_badge_popular"
-            : planNumber === 6 ? "vip_badge_recommended"
-              : planNumber === 10 ? "vip_badge_best_value" : "vip_status_available";
-    const statusLabel = isFreeVip0 && freeActive
-      ? t(statusKey, { n: formatPoints(freeDaysRemaining) })
-      : statusKey ? t(statusKey) : "";
-    const statusClass = (isOwned || (isFreeVip0 && freeClaimed)) ? "vipPlanBadge--owned"
-      : planNumber === 3 ? "vipPlanBadge--popular"
-        : planNumber === 6 ? "vipPlanBadge--recommended"
-          : planNumber === 10 ? "vipPlanBadge--best-value" : "vipPlanBadge--status";
     const buttonLabel = (isOwned || freeActive) ? t("vip_status_active") : t("vip_buy");
     const dailyAveragePoints = isFreeVip0
       ? Number(freeSubscription?.miningDailyRate ?? freeSubscription?.dailyRewardAveragePoints ?? plan.dailyMiningRatePoints ?? plan.miningDailyRate ?? 0)
@@ -4688,16 +4657,11 @@ function renderProfileVip() {
     const dailyIncomePoints = miningDailyRate;
     const totalRewardPoints = Number(isNewVipPolicy ? plan.totalReceivedPoints : plan.totalRewardPoints) || 0;
     const isPurchasing = vipPurchasingPlanNumbers.has(planNumber);
-    const proBadgeIcon = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14l3 4-10 10L2 11l3-4Z"/></svg>';
     const proTitleParts = planName.match(/^(.*?)\s+(Miner)$/i);
     const proTitleMarkup = proTitleParts
-      ? `${escapeHTML(proTitleParts[1])} <span class="vipProMinerTitleType">${escapeHTML(proTitleParts[2])}</span>`
+      ? `${escapeHTML(proTitleParts[1])} <span class="minerCardNameType">${escapeHTML(proTitleParts[2])}</span>`
       : escapeHTML(planName);
     const unifiedTitleMarkup = isProPlan ? proTitleMarkup : escapeHTML(planName);
-    const cardKindClass = isProPlan ? " vipProMinerCard" : "";
-    const legacyVisualClass = isUltimate ? ` ultimateMinerVisual ultimateMinerVisual--${ultimateMinerType}` : "";
-    const actionHandler = isFreeVip0 ? "activateVip0FreePlan()" : `purchaseVipPlan(${planNumber})`;
-    const purchaseHandlerContract = 'onclick="purchaseVipPlan(${planNumber})"';
     const actionDisabled = !(available && canAfford && !isPurchasing);
     const dailyDisplayMarkup = upRewardMarkup(miningDailyRate, false);
     const costDisplayMarkup = isFreeVip0 ? t("vip0_free") : upRewardMarkup(plan.pricePoints, false);
@@ -4705,38 +4669,18 @@ function renderProfileVip() {
       ? (isFreeVip0 ? t("vip0_activating") : t("vip_buying"))
       : buttonLabel;
     return `
-      <article class="vipPlanCard vipPlanCard--${theme}${ultimateClass}${spotlightClass}" data-vip-plan="${planNumber}">
-        <div class="vipMinerRow${legacyVisualClass}">
-          <div class="vipMinerLogoCell">
-            <img class="vipCompactMinerLogo" src="img/gramup-logo-cube-transparent.png" alt="" aria-hidden="true">
-            <span class="vipPlanFallbackArt vipProMinerFallback" hidden aria-hidden="true">${iconByPlan[planNumber] || "✦"}${proBadgeIcon}</span>
-            <span class="ultimateMinerFallback" hidden aria-hidden="true">${ultimateMinerIcon}</span>
-          </div>
-          <div class="vipMinerDetails vipProMinerBody">
-            <span class="vipProMinerArtwork" hidden aria-hidden="true"></span>
-            <div class="vipMinerName vipPlanTitle vipProMinerTitle">${unifiedTitleMarkup}</div>
-            <div class="vipMinerStats vipPlanStats vipProMinerStats">
-              <div class="vipMinerStat vipPlanStat vipProMinerStat">
-                <span class="vipMinerStatIcon vipProMinerStatIcon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 3v3m10-3v3M4 9h16M5 5h14v15H5z"/></svg></span>
-                <span>${t("vip_plan_duration_label")}</span>
-                <b>${t("vip_plan_duration_value", { n: formatPoints(displayedDurationDays) })}</b>
-              </div>
-              <div class="vipMinerStat vipPlanStat vipProMinerStat">
-                <span class="vipMinerStatIcon vipProMinerStatIcon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m12 2 9 5v10l-9 5-9-5V7l9-5Zm-9 5 9 5 9-5m-9 5v10"/></svg></span>
-                <span>${t("vip_daily_total_label")}</span>
-                <b>${dailyDisplayMarkup}</b>
-              </div>
-              <div class="vipMinerStat vipPlanStat vipProMinerStat">
-                <span class="vipMinerStatIcon vipProMinerStatIcon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m6 3 12 0 4 6-10 12L2 9l4-6Zm-4 6h20M6 3l6 6 6-6"/></svg></span>
-                <span>${t("vip_plan_cost_label")}</span>
-                <b>${costDisplayMarkup}</b>
-              </div>
+      <article class="minerCard minerCard--${theme}" data-vip-plan="${planNumber}" data-miner-tier="${getPlanCategory(planNumber)}">
+        <div class="minerCardRow">
+          <div class="minerCardLogo"><img src="img/gramup-logo-cube-transparent.png" alt="" aria-hidden="true"></div>
+          <div class="minerCardDetails">
+            <div class="minerCardName">${unifiedTitleMarkup}</div>
+            <div class="minerCardMetrics">
+              <div class="minerCardMetric"><span class="minerCardMetricIcon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 3v3m10-3v3M4 9h16M5 5h14v15H5z"/></svg></span><span>${t("vip_plan_duration_label")}</span><b>${t("vip_plan_duration_value", { n: formatPoints(displayedDurationDays) })}</b></div>
+              <div class="minerCardMetric"><span class="minerCardMetricIcon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m12 2 9 5v10l-9 5-9-5V7l9-5Zm-9 5 9 5 9-5m-9 5v10"/></svg></span><span>${t("vip_daily_total_label")}</span><b>${dailyDisplayMarkup}</b></div>
+              <div class="minerCardMetric"><span class="minerCardMetricIcon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m6 3 12 0 4 6-10 12L2 9l4-6Zm-4 6h20M6 3l6 6 6-6"/></svg></span><span>${t("vip_plan_cost_label")}</span><b>${costDisplayMarkup}</b></div>
             </div>
-            <span class="vipProMinerRate" hidden aria-hidden="true"><b class="vipProMinerRateDaily">+${formatNumber(miningDailyRate, 2)} UP/day</b><small class="vipProMinerRateSecond">+${formatNumber(miningDailyRate / 86400, 6)} UP/s</small><span class="vipProMinerRateCaption">${t("vip_mining_package_rate")}</span></span>
           </div>
-          <div class="vipMinerActionCell">
-            <button type="button" class="vipPlanButton vipProMinerButton${actionDisabled ? " vipPlanButton--secondary" : " vipPlanButton--primary"}" ${actionDisabled ? "disabled" : ""} onclick="${isFreeVip0 ? "activateVip0FreePlan()" : `purchaseVipPlan(${planNumber})`}"><span class="vipProMinerButtonText">${actionMarkup}</span><span class="vipProMinerArrow" aria-hidden="true">›</span></button>
-          </div>
+          <div class="minerCardAction"><button type="button" class="minerCardActionButton${actionDisabled ? " is-disabled" : ""}" ${actionDisabled ? "disabled" : ""} onclick="${isFreeVip0 ? "activateVip0FreePlan()" : `purchaseVipPlan(${planNumber})`}"><span>${actionMarkup}</span><i aria-hidden="true">›</i></button></div>
         </div>
       </article>`;
   }).join("");
@@ -4758,44 +4702,6 @@ function renderProfileVip() {
       .vipHero{position:relative;isolation:isolate;overflow:hidden;padding:19px;margin:0 0 20px;border:1px solid rgba(112,218,255,.24);border-radius:24px;background:radial-gradient(circle at 92% 15%,rgba(34,211,238,.2),transparent 34%),linear-gradient(140deg,rgba(18,66,99,.72),rgba(13,19,37,.96) 65%);box-shadow:0 18px 42px rgba(3,16,35,.3)}.vipHero:after{position:absolute;z-index:-1;content:"";width:170px;height:170px;right:-96px;bottom:-120px;border:1px solid rgba(103,232,249,.22);border-radius:50%;box-shadow:0 0 0 20px rgba(103,232,249,.035),0 0 0 42px rgba(103,232,249,.025)}.vipHeroTop{display:flex;align-items:center;justify-content:space-between;gap:12px}.vipHeroKicker{display:block;color:#91a5bd;font-size:10px;font-weight:800;letter-spacing:1.4px;text-transform:uppercase}.vipBalanceLabel{margin-top:7px;color:#d4e3f3;font-size:14px;font-weight:700}.vipHeroIcon{display:grid;place-items:center;width:42px;height:42px;border:1px solid rgba(103,232,249,.2);border-radius:15px;background:rgba(34,211,238,.1);color:#67e8f9;font-size:23px}.vipBalanceValue{display:flex;align-items:baseline;gap:8px;margin:9px 0 16px;direction:ltr}.vipBalanceValue strong{font-size:clamp(30px,8vw,43px);font-weight:950;letter-spacing:-1.3px;line-height:1.1;font-variant-numeric:tabular-nums}.vipBalanceValue span{color:#67e8f9;font-size:14px;font-weight:800}.vipHeroBottom{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-top:13px;border-top:1px solid rgba(255,255,255,.1)}.vipDailySummary span{display:block;color:var(--vip-muted);font-size:10px}.vipDailySummary b{display:block;margin-top:4px;color:#a5f3fc;font-size:14px}.vipHeroButton{flex:0 0 auto;min-height:39px;padding:9px 14px;border:1px solid rgba(103,232,249,.22);border-radius:13px;background:rgba(34,211,238,.12);color:#cffafe;font-size:12px;font-weight:850}
       .vipCatalog{margin-top:18px}.vipCatalogHeading{margin:0 4px 12px}.vipCatalogHeading h3{margin:0;color:var(--vip-ink);font-size:17px;font-weight:900}.vipCatalogHeading p{margin:5px 0 0;color:var(--vip-muted);font-size:11px;line-height:1.6}
       .vipPlanTabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:0 0 12px;padding:5px;border:1px solid rgba(255,255,255,.08);border-radius:17px;background:rgba(4,10,22,.58)}.vipTierTab{min-width:0;padding:9px 5px;border:1px solid transparent;border-radius:12px;background:transparent;color:#9da8bc;text-align:center;transition:background .18s ease,border-color .18s ease,color .18s ease}.vipTierTab span{display:block;font-size:11px;font-weight:850}.vipTierTab small{display:block;margin-top:3px;color:inherit;font-size:9px;opacity:.8}.vipTierTab[aria-selected="true"]{border-color:rgba(103,232,249,.27);background:linear-gradient(135deg,rgba(34,211,238,.18),rgba(59,130,246,.12));color:#dffaff;box-shadow:0 5px 16px rgba(34,211,238,.09)}
-      .vipPlanCard,.vipSubscriptionCard{position:relative;isolation:isolate;overflow:hidden;margin:11px 0;padding:17px;border:1px solid var(--vip-line);border-radius:22px;background:linear-gradient(145deg,rgba(255,255,255,.075),rgba(12,17,30,.94) 60%);box-shadow:0 14px 32px rgba(0,0,0,.22)}.vipPlanGlow{position:absolute;z-index:-1;width:170px;height:170px;right:-88px;top:-104px;border-radius:50%;filter:blur(4px);opacity:.75}.vipPlanCard--bronze{border-color:rgba(205,127,50,.4)}.vipPlanCard--bronze .vipPlanGlow{background:rgba(180,83,9,.35)}.vipPlanCard--silver{border-color:rgba(203,213,225,.35)}.vipPlanCard--silver .vipPlanGlow{background:rgba(148,163,184,.27)}.vipPlanCard--gold{border-color:rgba(250,204,21,.46);background:linear-gradient(145deg,rgba(120,72,12,.25),rgba(20,19,27,.94) 62%)}.vipPlanCard--gold .vipPlanGlow{background:rgba(234,179,8,.4)}.vipPlanCard--neon{border-color:rgba(59,130,246,.52);background:linear-gradient(145deg,rgba(30,64,175,.2),rgba(12,17,30,.95) 63%)}.vipPlanCard--neon .vipPlanGlow{background:rgba(37,99,235,.43)}.vipPlanCard--cyan{border-color:rgba(34,211,238,.48);background:linear-gradient(145deg,rgba(8,145,178,.2),rgba(12,17,30,.95) 63%)}.vipPlanCard--cyan .vipPlanGlow{background:rgba(6,182,212,.4)}.vipPlanCard--sapphire{border-color:rgba(96,165,250,.48);background:linear-gradient(145deg,rgba(29,78,216,.23),rgba(12,17,30,.95) 63%)}.vipPlanCard--sapphire .vipPlanGlow{background:rgba(59,130,246,.43)}.vipPlanCard--emerald{border-color:rgba(52,211,153,.42);background:linear-gradient(145deg,rgba(5,150,105,.2),rgba(12,17,30,.95) 63%)}.vipPlanCard--emerald .vipPlanGlow{background:rgba(16,185,129,.4)}.vipPlanCard--ruby{border-color:rgba(251,113,133,.45);background:linear-gradient(145deg,rgba(190,24,93,.18),rgba(12,17,30,.95) 63%)}.vipPlanCard--ruby .vipPlanGlow{background:rgba(244,63,94,.38)}.vipPlanCard--ultimate{border:1px solid transparent;background:linear-gradient(145deg,rgba(53,29,75,.97),rgba(12,17,30,.98) 65%) padding-box,linear-gradient(130deg,#facc15,#a855f7,#f9a8d4,#facc15) border-box;box-shadow:0 0 28px rgba(168,85,247,.2),0 14px 32px rgba(0,0,0,.25)}.vipPlanCard--ultimate .vipPlanGlow{background:rgba(168,85,247,.52)}
-      .vipPlanTopline{display:flex;align-items:center;justify-content:space-between;gap:9px;margin-bottom:15px}.vipPlanTitleWrap{display:flex;align-items:center;gap:9px;min-width:0}.vipPlanMark{display:grid;place-items:center;width:36px;height:36px;flex:0 0 36px;border:1px solid rgba(255,255,255,.09);border-radius:13px;background:rgba(255,255,255,.055);color:#dbeafe;font-size:19px}.vipPlanCard--bronze .vipPlanMark{color:#fdba74;background:rgba(180,83,9,.2)}.vipPlanCard--silver .vipPlanMark{color:#e2e8f0;background:rgba(148,163,184,.2)}.vipPlanCard--gold .vipPlanMark{color:#fde68a;background:rgba(234,179,8,.2)}.vipPlanCard--neon .vipPlanMark,.vipPlanCard--sapphire .vipPlanMark{color:#93c5fd;background:rgba(37,99,235,.16)}.vipPlanCard--cyan .vipPlanMark{color:#67e8f9;background:rgba(6,182,212,.15)}.vipPlanCard--emerald .vipPlanMark{color:#6ee7b7;background:rgba(16,185,129,.14)}.vipPlanCard--ruby .vipPlanMark{color:#fda4af;background:rgba(244,63,94,.14)}.vipPlanCard--ultimate .vipPlanMark{color:#f5d0fe;background:linear-gradient(135deg,rgba(250,204,21,.2),rgba(168,85,247,.25))}.vipPlanTitle{font-size:15px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.vipPlanBadge{flex:0 0 auto;padding:6px 9px;border:1px solid rgba(255,255,255,.09);border-radius:999px;background:rgba(255,255,255,.055);color:#c5cfdd;font-size:9px;font-weight:850;line-height:1.2}.vipPlanBadge--owned{border-color:rgba(74,222,128,.25);background:rgba(34,197,94,.11);color:#86efac}.vipPlanBadge--popular{border-color:rgba(250,204,21,.24);background:rgba(234,179,8,.1);color:#fde68a}.vipPlanBadge--recommended{border-color:rgba(103,232,249,.24);background:rgba(34,211,238,.1);color:#a5f3fc}.vipPlanBadge--best-value{border-color:rgba(216,180,254,.27);background:rgba(168,85,247,.13);color:#e9d5ff}.vipPlanBadge--status{color:#b4bfd0}
-      .vipPlanStats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-bottom:10px}.vipPlanStat{min-width:0;padding:10px 7px;border:1px solid rgba(255,255,255,.075);border-radius:14px;background:rgba(0,0,0,.18);text-align:center}.vipPlanStat span{display:block;min-height:27px;color:var(--vip-muted);font-size:9px;line-height:1.45}.vipPlanStat b{display:block;margin-top:4px;color:#fff;font-size:13px;font-variant-numeric:tabular-nums;direction:ltr}.vipPlanReward{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:11px 12px;border:1px solid rgba(255,255,255,.055);border-radius:14px;background:rgba(139,92,246,.09);color:#c2c7d4;font-size:11px}.vipPlanReward b{color:#e9d5ff;font-size:14px;font-variant-numeric:tabular-nums;direction:ltr}.vipPlanDaily{margin-top:9px;color:var(--vip-muted);font-size:10px}.vipPlanButton{width:100%;min-height:45px;margin-top:14px;padding:11px 13px;border:1px solid transparent;border-radius:14px;font-size:12px;font-weight:900;transition:transform .18s ease,box-shadow .18s ease,opacity .18s ease}.vipPlanButton:not(:disabled):active{transform:scale(.985)}.vipPlanButton--primary{color:#fff;background:linear-gradient(135deg,#4f8cff,#7c3aed);box-shadow:0 9px 22px rgba(59,130,246,.2)}.vipPlanButton--insufficient{border-color:rgba(148,163,184,.17);background:rgba(71,85,105,.18);color:#b5c1d2;opacity:1!important}.vipPlanButton--secondary{border-color:rgba(167,139,250,.18);background:rgba(139,92,246,.08);color:#c4b5fd}.vipPlanButton:disabled{cursor:not-allowed;box-shadow:none}.vipPlanList>.vipEmptyTier{padding:18px 12px;border:1px dashed rgba(255,255,255,.13);border-radius:16px;color:var(--vip-muted);font-size:12px;text-align:center}.vipSubscriptionGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.vipSubscriptionGrid>div{padding:9px;border-radius:12px;background:rgba(0,0,0,.14);color:var(--vip-muted);font-size:10px;line-height:1.6}.vipSubscriptionCard button{width:100%;margin-top:12px}.vipPlanCard .badge,.vipSubscriptionCard .badge{flex:0 0 auto}
-      .vipTierTab:focus-visible,.vipHeroButton:focus-visible,.vipPlanButton:focus-visible{outline:2px solid #67e8f9;outline-offset:2px}
-      /* Compact horizontal miner rows: presentation-only, purchase handlers unchanged. */
-      .vipPlanList{display:grid;gap:11px}.vipPlanList .vipPlanCard{display:grid;grid-template-columns:58px minmax(120px,1.25fr) minmax(0,1.8fr) minmax(104px,.85fr);grid-template-rows:auto auto;align-items:center;gap:5px 12px;margin:0;padding:12px 13px;min-height:91px;border-radius:22px;box-shadow:0 10px 24px rgba(0,0,0,.23)}.vipPlanList .vipPlanGlow{width:180px;height:180px;right:-90px;top:-115px;opacity:.48}.vipPlanList .vipPlanHero,.vipPlanList .vipPlanHeroContent,.vipPlanList .vipProMinerBody{display:contents}.vipPlanList .vipPlanVisual,.vipPlanList .vipProMinerArtwork{display:none}.vipPlanList .vipPlanTopline,.vipPlanList .vipProMinerHeader{display:contents}.vipPlanList .vipPlanTopline .vipPlanTitleWrap,.vipPlanList .vipProMinerHeader .vipPlanTitleWrap{grid-column:1 / span 2;grid-row:1 / span 2;min-width:0;gap:10px}.vipPlanList .vipPlanBadge,.vipPlanList .vipProMinerHeader .vipPlanBadge{display:none}.vipPlanList .vipCompactMinerLogo{display:block;width:52px;height:52px;flex:0 0 52px;object-fit:contain;filter:drop-shadow(0 0 9px rgba(34,211,238,.62))}.vipPlanList .vipPlanMark{display:none}.vipPlanList .vipPlanTitle,.vipPlanList .vipProMinerTitle{min-width:0;color:#f8fbff;font-size:17px;font-weight:950;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.vipPlanList .vipPlanStats,.vipPlanList .vipProMinerStats{grid-column:3;grid-row:1 / span 2;display:flex;align-items:center;gap:14px;min-width:0;margin:0}.vipPlanList .vipPlanStat,.vipPlanList .vipProMinerStat{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:6px;align-items:center;min-width:0;padding:0;border:0;background:transparent;text-align:left}.vipPlanList .vipPlanStat span,.vipPlanList .vipProMinerStat span:not(.vipProMinerStatIcon){min-height:0;color:#dbe7f4;font-size:10px;line-height:1.15;white-space:nowrap}.vipPlanList .vipPlanStat b,.vipPlanList .vipProMinerStat b{grid-column:2;display:block;min-width:0;margin-top:2px;overflow:hidden;color:#fff;font-size:13px;font-weight:900;line-height:1.15;text-overflow:ellipsis;white-space:nowrap}.vipPlanList .vipPlanStat span:not(.vipPlanStatIcon),.vipPlanList .vipProMinerStat span:not(.vipProMinerStatIcon){grid-column:2}.vipPlanList .vipProMinerStatIcon{display:grid;grid-row:1 / span 2;place-items:center;width:21px;height:21px;color:#22e5f4}.vipPlanList .vipProMinerStatIcon svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.vipPlanList .vipPlanStat:nth-child(1),.vipPlanList .vipProMinerStat:nth-child(3){display:none}.vipPlanList .vipPlanStat:nth-child(3){order:1}.vipPlanList .vipPlanStat:nth-child(2){order:2}.vipPlanList .vipPlanStat:nth-child(3)::before,.vipPlanList .vipPlanStat:nth-child(2)::before{grid-row:1 / span 2;display:grid;place-items:center;width:20px;height:20px;color:#22e5f4;font-size:17px}.vipPlanList .vipPlanStat:nth-child(3)::before{content:'▣'}.vipPlanList .vipPlanStat:nth-child(2)::before{content:'◎'}.vipPlanList .vipPlanInfo{display:contents}.vipPlanList .vipPlanMiningRate,.vipPlanList .vipProMinerRate,.vipPlanList .vipPlanDaily{display:none}.vipPlanList .vipPlanButton,.vipPlanList .vipProMinerButton{grid-column:4;grid-row:1 / span 2;display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-width:0;min-height:42px;margin:0;padding:8px 9px;border-radius:999px;font-size:14px;font-weight:950;line-height:1.1;overflow-wrap:anywhere;white-space:normal}.vipPlanList .vipPlanButton--primary{background:linear-gradient(135deg,#18e6a3,#10b96f);color:#031b16;box-shadow:0 6px 18px rgba(16,185,129,.25)}.vipPlanList .vipProMinerButtonText{display:inline}.vipPlanList .vipProMinerArrow,.vipPlanList .vipPlanArrow{display:grid;place-items:center;width:27px;height:27px;flex:0 0 27px;border:1px solid rgba(255,255,255,.3);border-radius:50%;font-size:24px;line-height:1;font-weight:500}.vipPlanList .vipPlanButton--insufficient{color:#d8e2ee}.vipPlanList .vipPlanButton--secondary{color:#dbeafe}
-      @media (max-width:520px){.vipPlanList .vipPlanCard{grid-template-columns:48px minmax(92px,1.05fr) minmax(0,1.45fr) minmax(86px,.82fr);gap:4px 7px;padding:10px 9px;min-height:82px;border-radius:18px}.vipPlanList .vipCompactMinerLogo{width:43px;height:43px;flex-basis:43px}.vipPlanList .vipPlanTitle,.vipPlanList .vipProMinerTitle{font-size:14px}.vipPlanList .vipPlanStats,.vipPlanList .vipProMinerStats{gap:7px}.vipPlanList .vipPlanStat span,.vipPlanList .vipProMinerStat span:not(.vipProMinerStatIcon){font-size:7px}.vipPlanList .vipPlanStat b,.vipPlanList .vipProMinerStat b{font-size:10px}.vipPlanList .vipProMinerStatIcon,.vipPlanList .vipProMinerStatIcon svg,.vipPlanList .vipPlanStat:nth-child(3)::before,.vipPlanList .vipPlanStat:nth-child(2)::before{width:16px;height:16px;font-size:14px}.vipPlanList .vipPlanButton,.vipPlanList .vipProMinerButton{min-height:36px;padding:6px 6px;font-size:11px;gap:4px}.vipPlanList .vipProMinerArrow,.vipPlanList .vipPlanArrow{width:22px;height:22px;flex-basis:22px;font-size:19px}}
-      @media (max-width:420px){.vipPlanCard,.vipSubscriptionCard{padding:14px;border-radius:20px}.vipPlanStats{gap:5px}.vipPlanStat{padding:8px 4px}.vipPlanStat span{font-size:8px}.vipPlanStat b{font-size:11px}.vipPlanTitle{font-size:14px}.vipPlanTopline{gap:6px}.vipPlanBadge{padding:5px 7px;font-size:8px}.vipSubscriptionGrid{gap:6px}.vipHero{padding:16px}.vipBalanceValue strong{font-size:34px}}
-      /* Reference-matched miner surface: flat dark rows, no decorative artwork or oversized effects. */
-      .vipPlanList .vipPlanCard{background:#0a1220!important;background-image:none!important;box-shadow:0 4px 10px rgba(0,0,0,.18)!important}
-      .vipPlanList .vipPlanCard--bronze,.vipPlanList .vipPlanCard--silver,.vipPlanList .vipPlanCard--gold,.vipPlanList .vipPlanCard--neon,.vipPlanList .vipPlanCard--cyan,.vipPlanList .vipPlanCard--sapphire,.vipPlanList .vipPlanCard--emerald,.vipPlanList .vipPlanCard--ruby,.vipPlanList .vipPlanCard--ultimate{background:#0a1220!important;background-image:none!important}
-      .vipPlanList .vipPlanGlow,.vipPlanList .vipPlanVisual,.vipPlanList .vipProMinerArtwork,.vipPlanList .vipProMinerRate{display:none!important}
-      .vipPlanList .vipPlanTitleWrap,.vipPlanList .vipProMinerHeader .vipPlanTitleWrap{background:transparent!important}
-      .vipPlanList .vipPlanTitle,.vipPlanList .vipProMinerTitle{letter-spacing:-.01em}
-      .vipPlanList .vipPlanStats,.vipPlanList .vipProMinerStats{align-self:stretch;justify-content:flex-start}
-      .vipPlanList .vipPlanButton,.vipPlanList .vipProMinerButton{align-self:center;box-shadow:none!important}
-
-      /* Rebuilt shared miner row: logo, details, and action are explicit layout columns. */
-      .vipPlanList .vipPlanCard{display:block!important;position:relative;overflow:hidden;margin:0;padding:12px 14px;min-height:96px;border:1px solid rgba(103,232,249,.34);border-radius:20px;background:#0a1220!important;background-image:none!important;box-shadow:0 4px 10px rgba(0,0,0,.18)!important}
-      .vipPlanList .vipPlanCard--bronze{border-color:rgba(205,127,50,.72)}.vipPlanList .vipPlanCard--silver{border-color:rgba(203,213,225,.62)}.vipPlanList .vipPlanCard--gold{border-color:rgba(250,204,21,.78)}.vipPlanList .vipPlanCard--neon,.vipPlanList .vipPlanCard--sapphire{border-color:rgba(96,165,250,.78)}.vipPlanList .vipPlanCard--cyan{border-color:rgba(34,211,238,.72)}.vipPlanList .vipPlanCard--emerald{border-color:rgba(52,211,153,.7)}.vipPlanList .vipPlanCard--ruby{border-color:rgba(251,113,133,.72)}.vipPlanList .vipPlanCard--ultimate{border:1px solid rgba(192,132,252,.78);background:#0a1220!important;background-image:none!important;box-shadow:0 4px 10px rgba(0,0,0,.18)!important}
-      .vipPlanList .vipPlanGlow,.vipPlanList .vipPlanVisual,.vipPlanList .vipPlanMark,.vipPlanList .vipPlanBadge,.vipPlanList .vipProMinerRate{display:none!important}
-      .vipPlanList .vipMinerRow{display:grid;grid-template-columns:58px minmax(0,1fr) 126px;align-items:center;column-gap:13px;min-width:0}
-      .vipPlanList .vipMinerLogoCell{display:flex!important;align-items:center;justify-content:center;width:58px;height:68px;min-width:0;background:transparent!important}
-      .vipPlanList .vipCompactMinerLogo{display:block;width:54px;height:54px;object-fit:contain;filter:drop-shadow(0 0 8px rgba(34,211,238,.48))}
-      .vipPlanList .vipMinerDetails{display:block!important;min-width:0;background:transparent!important}
-      .vipPlanList .vipMinerName{display:block;min-width:0;color:#f8fbff;font-size:17px;font-weight:950;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-      .vipPlanList .vipMinerStats{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));align-items:center;gap:10px;margin-top:10px;min-width:0;background:transparent!important}
-      .vipPlanList .vipMinerStat{display:grid!important;grid-template-columns:20px minmax(0,1fr);grid-template-rows:auto auto;align-items:center;column-gap:6px;min-width:0;padding:0;border:0;background:transparent!important;text-align:left}
-      .vipPlanList .vipMinerStatIcon{display:grid!important;grid-row:1 / span 2;place-items:center;width:20px;height:20px;color:#22e5f4}
-      .vipPlanList .vipMinerStatIcon svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-      .vipPlanList .vipMinerStat>span:not(.vipMinerStatIcon){display:block;min-width:0;color:#a9bdd2;font-size:8px;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-      .vipPlanList .vipMinerStat>b{grid-column:2;display:block;min-width:0;margin-top:3px;color:#fff;font-size:11px;font-weight:900;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-      .vipPlanList .vipMinerActionCell{display:flex;align-items:center;justify-content:flex-end;min-width:0}
-      .vipPlanList .vipMinerActionCell .vipPlanButton{display:flex!important;align-items:center;justify-content:center;gap:8px;width:126px;min-width:0;min-height:42px;margin:0;padding:8px 9px;border:1px solid rgba(34,211,238,.45);border-radius:999px;font-size:14px;font-weight:950;line-height:1.1;white-space:nowrap;overflow:hidden}
-      .vipPlanList .vipMinerActionCell .vipPlanButton--primary{background:linear-gradient(135deg,#19e6a2,#11bb72);color:#031b16;box-shadow:none!important}.vipPlanList .vipMinerActionCell .vipPlanButton--secondary{background:rgba(30,48,70,.72);color:#e4edf7;border-color:rgba(145,173,201,.42)}
-      .vipPlanList .vipProMinerArrow{display:grid!important;place-items:center;width:27px;height:27px;flex:0 0 27px;border:1px solid rgba(255,255,255,.36);border-radius:50%;font-size:23px;line-height:1;font-weight:500}
-      @media (max-width:520px){.vipPlanList .vipPlanCard{min-height:82px;padding:10px 9px;border-radius:18px}.vipPlanList .vipMinerRow{grid-template-columns:46px minmax(0,1fr) 92px;column-gap:8px}.vipPlanList .vipMinerLogoCell{width:46px;height:60px}.vipPlanList .vipCompactMinerLogo{width:43px;height:43px}.vipPlanList .vipMinerName{font-size:14px}.vipPlanList .vipMinerStats{gap:5px;margin-top:8px}.vipPlanList .vipMinerStat{grid-template-columns:15px minmax(0,1fr);column-gap:4px}.vipPlanList .vipMinerStatIcon{width:15px;height:15px}.vipPlanList .vipMinerStatIcon svg{width:15px;height:15px}.vipPlanList .vipMinerStat>span:not(.vipMinerStatIcon){font-size:6px}.vipPlanList .vipMinerStat>b{font-size:9px}.vipPlanList .vipMinerActionCell .vipPlanButton{width:92px;min-height:36px;padding:6px 5px;font-size:11px;gap:4px}.vipPlanList .vipProMinerArrow{width:22px;height:22px;flex-basis:22px;font-size:19px}}
-      @media (max-width:370px){.vipPlanList .vipMinerRow{grid-template-columns:40px minmax(0,1fr) 80px;column-gap:6px}.vipPlanList .vipMinerLogoCell{width:40px}.vipPlanList .vipCompactMinerLogo{width:38px;height:38px}.vipPlanList .vipMinerName{font-size:13px}.vipPlanList .vipMinerStats{gap:3px}.vipPlanList .vipMinerStat>span:not(.vipMinerStatIcon){font-size:5px}.vipPlanList .vipMinerStat>b{font-size:8px}.vipPlanList .vipMinerActionCell .vipPlanButton{width:80px;font-size:10px}}
     </style>
     <div class="vipRedesign">
     ${renderVipMiningConsole()}
