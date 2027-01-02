@@ -4630,6 +4630,18 @@ function renderProfileVip() {
   const visiblePlans = plans.filter(plan => getPlanCategory(plan.planNumber) === vipSelectedCategory)
     .sort((left, right) => Number(left.planNumber) - Number(right.planNumber));
   const themeByPlan = { 0: "cyan", 1: "bronze", 2: "silver", 3: "gold", 4: "neon", 5: "cyan", 6: "sapphire", 7: "emerald", 8: "ruby", 9: "emerald", 10: "ultimate" };
+  const formatMinerPoints = value => {
+    const amount = Number(value) || 0;
+    const absolute = Math.abs(amount);
+    const sign = amount < 0 ? "-" : "";
+    if (absolute >= 1000000) return `${sign}${Number((absolute / 1000000).toFixed(1))}M`;
+    if (absolute >= 1000) return `${sign}${Number((absolute / 1000).toFixed(1))}K`;
+    return formatPoints(amount);
+  };
+  const minerUpRewardMarkup = value => {
+    const amount = `${formatMinerPoints(value)} UP`;
+    return `<span class="upAmountWithLogo" aria-label="${amount}">${tokenIconMarkup()}<span>${amount}</span></span>`;
+  };
   const planCards = visiblePlans.map(plan => {
     const planNumber = Number(plan.planNumber);
     const planName = String(plan.displayName || minerDisplayName(plan.planNumber));
@@ -4663,8 +4675,8 @@ function renderProfileVip() {
       : escapeHTML(planName);
     const unifiedTitleMarkup = isProPlan ? proTitleMarkup : escapeHTML(planName);
     const actionDisabled = !(available && canAfford && !isPurchasing);
-    const dailyDisplayMarkup = upRewardMarkup(miningDailyRate, false);
-    const costDisplayMarkup = isFreeVip0 ? t("vip0_free") : upRewardMarkup(plan.pricePoints, false);
+    const dailyDisplayMarkup = minerUpRewardMarkup(miningDailyRate);
+    const costDisplayMarkup = isFreeVip0 ? t("vip0_free") : minerUpRewardMarkup(plan.pricePoints);
     const actionMarkup = isPurchasing
       ? (isFreeVip0 ? t("vip0_activating") : t("vip_buying"))
       : buttonLabel;
@@ -4680,7 +4692,7 @@ function renderProfileVip() {
               <div class="minerCardMetric"><span class="minerCardMetricIcon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m6 3 12 0 4 6-10 12L2 9l4-6Zm-4 6h20M6 3l6 6 6-6"/></svg></span><span>${t("vip_plan_cost_label")}</span><b>${costDisplayMarkup}</b></div>
             </div>
           </div>
-          <div class="minerCardAction"><button type="button" class="minerCardActionButton${actionDisabled ? " is-disabled" : ""}" ${actionDisabled ? "disabled" : ""} onclick="${isFreeVip0 ? "activateVip0FreePlan()" : `purchaseVipPlan(${planNumber})`}"><span>${actionMarkup}</span><i aria-hidden="true">›</i></button></div>
+          <div class="minerCardAction"><button type="button" class="minerCardActionButton${actionDisabled ? " is-disabled" : ""}" ${actionDisabled ? "disabled" : ""} onclick="${isFreeVip0 ? "activateVip0FreePlan()" : `purchaseVipPlan(${planNumber})`}"><span>${actionMarkup}</span></button></div>
         </div>
       </article>`;
   }).join("");

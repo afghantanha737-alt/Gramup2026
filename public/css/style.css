@@ -4861,7 +4861,6 @@ html[data-theme="silver"] #content .vipRedesign .vipProMinerButton.vipPlanButton
 }
 #content .vipRedesign .minerCardActionButton.is-disabled { background: rgba(30,48,70,.72); color: #e4edf7; border-color: rgba(145,173,201,.42); }
 #content .vipRedesign .minerCardActionButton span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-#content .vipRedesign .minerCardActionButton i { display: grid; width: 20px; height: 20px; flex: 0 0 20px; place-items: center; border: 1px solid rgba(255,255,255,.3); border-radius: 50%; font-size: 18px; font-style: normal; font-weight: 500; line-height: 1; }
 @media (max-width: 520px) {
   #content .vipRedesign .minerCard { margin: 7px 0; padding: 9px; }
   #content .vipRedesign .minerCardRow { grid-template-columns: 42px minmax(0, 1fr) 88px; gap: 8px; }
@@ -4874,7 +4873,6 @@ html[data-theme="silver"] #content .vipRedesign .vipProMinerButton.vipPlanButton
   #content .vipRedesign .minerCardMetric > span:not(.minerCardMetricIcon) { font-size: 6px; }
   #content .vipRedesign .minerCardMetric > b { font-size: 8px; }
   #content .vipRedesign .minerCardActionButton { width: 88px; min-height: 34px; padding: 6px 5px; font-size: 10px; }
-  #content .vipRedesign .minerCardActionButton i { width: 18px; height: 18px; flex-basis: 18px; font-size: 16px; }
 }
 @media (max-width: 360px) {
   #content .vipRedesign .minerCardRow { grid-template-columns: 38px minmax(0, 1fr) 76px; gap: 6px; }

@@ -16,6 +16,8 @@ const rendererStart = app.indexOf('function renderProfileVip()');
 const rendererEnd = app.indexOf('function retryVipPlans', rendererStart);
 const vipRenderer = app.slice(rendererStart, rendererEnd);
 assert.match(vipRenderer, /minerCardRow[\s\S]*minerCardLogo[\s\S]*minerCardDetails[\s\S]*minerCardAction/, 'all miner tiers use one explicit three-column structure');
+assert.match(vipRenderer, /formatMinerPoints[\s\S]*absolute >= 1000000[\s\S]*M[\s\S]*absolute >= 1000[\s\S]*K/, 'Miner values use compact K/M display formatting');
+assert.doesNotMatch(vipRenderer, /minerCardActionButton[^>]*>[\s\S]*<i[^>]*>›<\/i>/, 'Buy buttons have no chevron');
 assert.match(vipRenderer, /\$\{renderVipMiningConsole\(\)\}[\s\S]*\$\{vipCatalogMarkup\}/, 'the console remains before the available package catalog');
 assert.doesNotMatch(vipRenderer, /t\("vip_current_balance"\)|t\("vip_membership_kicker"\)|t\("vip_active_title"\)|t\("vip_expired_title"\)|<div class="vipHero"|<section class="vipSubscriptionsSection|<article class="vipSubscriptionCard|<div class="vipStatusTabs|class="vipStatusTab/);
 assert.match(app, /function vipSubscriptionArchiveState\(subscription/);
