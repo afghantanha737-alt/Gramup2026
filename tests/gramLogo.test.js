@@ -40,8 +40,8 @@ assert.match(index, /data-deposit-asset="USDT"[\s\S]*class="depositAssetLogo" sr
 assert.match(proof, /function tokenIconMarkup\(token\)/);
 assert.match(proof, /asset === "GRAM" \? "img\/gram-token-logo\.png" : "img\/ton-usdt-logo\.png"/);
 assert.match(proof, /asset === "GRAM" \? "img\/gram-token-logo\.png"/);
-assert.match(index, /style\.css\?v=miner_compact_20270101_1/);
-assert.match(index, /app\.js\?v=miner_compact_20270101_1/);
+assert.match(index, /style\.css\?v=profile_cleanup_20270102_1/);
+assert.match(index, /app\.js\?v=profile_cleanup_20270102_1/);
 assert.match(proof, /style\.css\?v=miners_reference_20261201_3/);
 assert.ok(!fs.existsSync('public/img/gramup-official-logo.jpg'), 'replaced legacy Gramup artwork must not remain');
 

@@ -139,7 +139,7 @@
 
 - آیتم‌های قابل‌کلیک منوی Profile از `div` به `button` semantic منتقل شدند؛ focus keyboard با `:focus-visible` مشخص است و فلش‌ها بر اساس زبان جهت درست دارند.
 - پنل تنظیمات Profile اکنون برای انگلیسی `ltr` و برای فارسی/پشتو `rtl` رندر می‌شود؛ منطق داده و navigation تغییر نکرد.
-- تست‌های `profileStatsTranslation`، `profileSettings`، `publicChannelLinks`، syntax check و `git diff --check` موفق شدند.
+- تست‌های `profileStatsTranslation`، `profileSettings`، `profileFeatureRemoval`، syntax check و `git diff --check` موفق شدند؛ تست Profile اکنون حذف دسته‌های غیرمرتبط را نیز پوشش می‌دهد.
 
 ## فاز ۵ — مجموعه تست جامع بین‌المللی
 

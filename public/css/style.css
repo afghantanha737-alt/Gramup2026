@@ -601,20 +601,6 @@ html[data-theme="light"] .progressTrack { background: rgba(20,22,28,.08); }
 .leaderPoints { font-size: 12px; font-weight: 800; color: var(--gold); white-space: nowrap; }
 .leaderPrize { display: block; color: var(--gold); font-size: 10px; margin-top: 2px; }
 
-/* WEEKLY COMPETITION — فقط در نمای Weekly Leaderboard نمایش داده می‌شود */
-.weeklyCompetitionBanner {
-  padding: 16px; margin-bottom: 13px; border-radius: var(--radius-lg);
-  border: 1px solid rgba(139, 92, 246, .22);
-  background: linear-gradient(145deg, rgba(139, 92, 246, .13), rgba(217, 70, 239, .08) 58%, var(--surface));
-  box-shadow: 0 8px 24px rgba(139, 92, 246, .08);
-}
-.weeklyCompetitionTitle { font-size: 16px; font-weight: 900; color: var(--text); }
-.weeklyCompetitionDescription { margin-top: 7px; font-size: 11px; line-height: 1.7; color: var(--text-soft); }
-.weeklyCompetitionRewardsTitle { margin-top: 12px; font-size: 11px; font-weight: 900; color: var(--text); }
-.weeklyCompetitionRewards { display: grid; gap: 4px; margin-top: 6px; font-size: 11px; font-weight: 800; color: var(--gold); }
-.weeklyCompetitionCountdownLabel { margin-top: 14px; font-size: 10px; color: var(--text-muted); font-weight: 800; }
-.weeklyCompetitionCountdown { margin-top: 4px; font-size: 19px; line-height: 1.25; font-weight: 900; color: var(--primary-2); direction: ltr; text-align: left; font-variant-numeric: tabular-nums; }
-
 /* OVERLAYS / MODALS */
 .overlay {
   position: fixed; inset: 0; z-index: 500; display: flex; align-items: flex-end;
@@ -2269,7 +2255,7 @@ html[data-theme="light"] .appContent .vipRedesign > h3.sectionTitle { color: var
 
 /* =========================================================
    GRAMUP PROFILE HUB POLISH v1
-   Referral, leaderboard, weekly, history, about and settings.
+   Referral, leaderboard, history, about and settings.
    Visual-only layer; no data, auth or accounting logic changed.
 ========================================================= */
 .profileMenuPanel { overflow: hidden; border: 1px solid var(--product-border); border-radius: 20px; box-shadow: 0 9px 23px rgba(0,0,0,.12); }
@@ -2284,75 +2270,10 @@ html[data-theme="light"] .appContent .vipRedesign > h3.sectionTitle { color: var
 .profileMenuPanel .profileItemHint { margin-inline-start: auto; }
 .profileMenuPanel .profileItem:nth-child(2) .profileIcon { color: #f5c451; background: rgba(245,196,81,.12); }
 .profileMenuPanel .profileItem:nth-child(3) .profileIcon { color: #fb923c; background: rgba(251,146,60,.12); }
-.profileMenuPanel .profileItem:nth-child(4) .profileIcon { color: #67e8f9; background: rgba(103,232,249,.10); }
 .profileSettingsPanel .profileItem:nth-child(1) .profileIcon { color: #86efac; background: rgba(134,239,172,.10); }
 .profileSettingsPanel .profileItem:nth-child(2) .profileIcon { color: #c4b5fd; background: rgba(196,181,253,.10); }
 .profileSettingsPanel .profileItem:nth-child(3) .profileIcon { color: #fda4af; background: rgba(253,164,175,.10); }
 .profileSettingsPanel .profileItem:nth-child(4) .profileIcon { color: #67e8f9; background: rgba(103,232,249,.10); }
-.profileCommunityPanel {
-  margin-top: 8px;
-  padding: 8px 11px 2px;
-  overflow: hidden;
-  border: 1px solid var(--product-border);
-  border-radius: 16px;
-  background: var(--product-surface);
-  box-shadow: 0 6px 16px rgba(0,0,0,.10);
-}
-.profileCommunityPanel .profileMenuLabel {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin: 0 1px 4px;
-  padding-bottom: 5px;
-  direction: ltr;
-  text-align: left;
-}
-.profileCommunityPanel .profileMenuLabel::before {
-  width: 5px;
-  height: 5px;
-  flex: 0 0 5px;
-  border-radius: 50%;
-  background: var(--product-cyan);
-  box-shadow: 0 0 0 4px rgba(103,232,249,.10);
-  content: "";
-}
-.profileCommunityRows { display: flex; flex-direction: column; }
-.profileCommunityRow {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 44px;
-  padding: 5px 1px;
-  border-top: 1px solid var(--product-border);
-  color: var(--text);
-  direction: ltr;
-  text-align: left;
-  text-decoration: none;
-  transition: background .18s ease, transform .18s ease;
-}
-.profileCommunityRow:hover { background: rgba(103,232,249,.045); }
-.profileCommunityRow:active { transform: scale(.99); }
-.profileCommunityRow:focus-visible { outline: 2px solid var(--product-cyan); outline-offset: -2px; }
-.profileCommunityIcon {
-  display: grid;
-  width: 28px;
-  height: 28px;
-  flex: 0 0 28px;
-  place-items: center;
-  border-radius: 9px;
-}
-.profileCommunityIcon svg { width: 16px; height: 16px; }
-.profileCommunityIcon--megaphone { color: #f5c451; background: rgba(245,196,81,.12); }
-.profileCommunityIcon--payment { color: #67e8f9; background: rgba(103,232,249,.11); }
-.profileCommunityText { flex: 1; min-width: 0; color: var(--text); font-size: 11px; font-weight: 800; }
-.profileCommunityChevron { margin-left: auto; color: var(--product-cyan); font-size: 18px; line-height: 1; }
-html[data-theme="light"] .profileCommunityPanel {
-  border-color: rgba(17,24,39,.09);
-  background: #fff;
-  box-shadow: 0 8px 22px rgba(17,24,39,.06);
-}
-html[data-theme="light"] .profileCommunityRow { border-top-color: rgba(17,24,39,.08); }
-html[data-theme="light"] .profileCommunityChevron { color: #0f766e; }
 .profilePreferencesPanel { padding: 15px; }
 .profilePreferencesPanel .profileMenuLabel { margin-bottom: 13px; padding-bottom: 0; }
 .profileSettingGroup + .profileSettingGroup { margin-top: 18px; }
@@ -2386,13 +2307,6 @@ html[data-theme="light"] .profileOptionCheck { color: #0f766e; }
 
 .profileLeaderboardView > .card:first-of-type { border: 1px solid var(--product-border); border-radius: 15px; background: var(--product-surface); }
 .profileLeaderboardView > .card:first-of-type button { flex: 1; border-radius: 11px; font-size: 10px; }
-.profileLeaderboardView .weeklyCompetitionBanner { position: relative; overflow: hidden; margin: 11px 0; padding: 17px; border: 1px solid rgba(245,196,81,.25); border-radius: 20px; background: radial-gradient(circle at 100% 0%, rgba(245,196,81,.18), transparent 42%), linear-gradient(145deg, #251d16, #14151c 72%); box-shadow: 0 11px 25px rgba(0,0,0,.17); }
-.profileLeaderboardView .weeklyCompetitionBanner::after { content: "✦"; position: absolute; inset-inline-end: 16px; top: 11px; color: rgba(245,196,81,.36); font-size: 34px; }
-.profileLeaderboardView .weeklyCompetitionTitle { color: #fff4d4; font-size: 17px; }
-.profileLeaderboardView .weeklyCompetitionDescription { color: #bcb3a0; font-size: 10px; line-height: 1.75; }
-.profileLeaderboardView .weeklyCompetitionRewards { grid-template-columns: repeat(3,minmax(0,1fr)); gap: 5px; margin-top: 8px; }
-.profileLeaderboardView .weeklyCompetitionRewards span { padding: 8px 4px; border: 1px solid rgba(245,196,81,.14); border-radius: 10px; background: rgba(245,196,81,.07); font-size: 9px; text-align: center; }
-.profileLeaderboardView .weeklyCompetitionCountdown { margin-top: 7px; padding: 8px 10px; border-radius: 10px; background: rgba(0,0,0,.20); color: #f5c451; font-size: 17px; text-align: center; }
 .profileLeaderboardView > .card[style*="text-align:center"] { border-color: rgba(167,139,250,.24); background: linear-gradient(145deg, rgba(139,92,246,.12), var(--product-surface)); }
 .profileLeaderboardView > .card[style*="text-align:center"] > div:nth-child(2) { color: #c4b5fd; font-size: 28px !important; }
 .profileLeaderboardView .leaderboardItem { display: grid; grid-template-columns: 35px minmax(0,1fr) auto; align-items: center; gap: 10px; min-height: 58px; margin-bottom: 8px; padding: 10px 12px; border: 1px solid var(--product-border); border-radius: 16px; background: var(--product-surface); box-shadow: none; }
@@ -2429,14 +2343,9 @@ html[data-theme="light"] .profileOptionCheck { color: #0f766e; }
 @media (max-width: 360px) {
   .profileMenuPanel .profileItem { min-height: 53px; }
   .profileItemHint { display: none; }
-  .profileLeaderboardView .weeklyCompetitionRewards { grid-template-columns: 1fr; }
-  .profileLeaderboardView .weeklyCompetitionRewards span { text-align: start; }
   .profileHistoryView .ledgerRow { grid-template-columns: 35px minmax(0,1fr) auto; gap: 8px; padding-inline: 9px; }
 }
 html[data-theme="light"] .profileMenuPanel, html[data-theme="light"] .profileAboutView .card, html[data-theme="light"] .profileHistoryView > .card { box-shadow: 0 8px 22px rgba(17,24,39,.06); }
-html[data-theme="light"] .profileLeaderboardView .weeklyCompetitionBanner { background: radial-gradient(circle at 100% 0%, rgba(245,158,11,.12), transparent 42%), #fffdf7; }
-html[data-theme="light"] .profileLeaderboardView .weeklyCompetitionTitle { color: #5b4210; }
-html[data-theme="light"] .profileLeaderboardView .weeklyCompetitionDescription { color: #786d58; }
 
 /* Daily Check moved into Tasks: isolated styles, preserving the existing theme. */
 .dailyCheckCard{margin:14px 0;padding:16px;border:1px solid rgba(167,139,250,.22);border-radius:22px;background:linear-gradient(145deg,rgba(76,29,149,.2),rgba(17,24,39,.92));}

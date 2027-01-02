@@ -102,7 +102,6 @@ const state = {
   weeklyMyRank: null,
   weeklyMyPoints: 0,
   weeklyLeaderboardMeta: null,
-  weeklyServerOffsetMs: 0,
   vipPlans: [],
   vipSubscriptions: [],
   vip0Claimed: false,
@@ -1592,8 +1591,6 @@ async function loadWeeklyLeaderboard() {
     state.weeklyMyRank = data?.myRank ?? null;
     state.weeklyMyPoints = Number(data?.myPoints) || 0;
     state.weeklyLeaderboardMeta = data || null;
-    const serverNow = Number(data?.serverNow);
-    state.weeklyServerOffsetMs = Number.isFinite(serverNow) ? serverNow - Date.now() : 0;
     return state.weeklyLeaderboard;
   } catch (error) {
     console.warn("Weekly leaderboard failed:", error);
@@ -3607,14 +3604,6 @@ function setProfileView(view) {
 }
 window.setProfileView = setProfileView;
 
-// ورود مستقیم به همان نمای Weekly Leaderboard موجود؛ سیستم داده یا رتبه‌بندی جداگانه‌ای ساخته نمی‌شود.
-function openWeeklyCompetition() {
-  leaderboardMode = "weekly";
-  profileView = "leaderboard";
-  renderProfile();
-}
-window.openWeeklyCompetition = openWeeklyCompetition;
-
 function tokenIconMarkup() {
   return '<img class="upTokenIcon" src="img/gramup-logo-cube-transparent.png" alt="" aria-hidden="true">';
 }
@@ -3680,11 +3669,6 @@ function renderProfileMenu() {
           <div class="profileText">${t("menu_leaderboard")}</div>
           <div class="profileChevron" aria-hidden="true">${profileChevron}</div>
         </button>
-        <button type="button" class="profileItem" onclick="openWeeklyCompetition()">
-          <div class="profileIcon">🏆</div>
-          <div class="profileText">${t("menu_weekly_competition")}</div>
-          <div class="profileChevron" aria-hidden="true">${profileChevron}</div>
-        </button>
         <button type="button" class="profileItem" onclick="setProfileView('history')">
           <div class="profileIcon">🧾</div>
           <div class="profileText">${t("menu_history")}</div>
@@ -3701,35 +3685,6 @@ function renderProfileMenu() {
         </button>
       </div>
     </div>
-
-    <section class="card profileCommunityPanel" aria-labelledby="profileCommunityTitle">
-      <div class="profileMenuLabel" id="profileCommunityTitle">Community</div>
-      <div class="profileCommunityRows">
-        <a class="profileCommunityRow" data-profile-channel="community" href="https://t.me/GramupOfficialChannel" target="_blank" rel="noopener noreferrer" aria-label="Community channel">
-          <span class="profileCommunityIcon profileCommunityIcon--megaphone" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M3 10v4h4l10 4V6L7 10H3Z" />
-              <path d="m7 14 2 5h3l-2-4" />
-              <path d="M20 9.5a3 3 0 0 1 0 5" />
-            </svg>
-          </span>
-          <span class="profileCommunityText">Community channel</span>
-          <span class="profileCommunityChevron" aria-hidden="true">›</span>
-        </a>
-        <a class="profileCommunityRow" data-profile-channel="payment" href="https://t.me/GramUpPayouts" target="_blank" rel="noopener noreferrer" aria-label="Payment channel">
-          <span class="profileCommunityIcon profileCommunityIcon--payment" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-              <rect x="2.75" y="6.5" width="18.5" height="13" rx="3" />
-              <path d="M5.5 6.5V5A2.25 2.25 0 0 1 7.75 2.75h9" />
-              <path d="M21.25 10h-5.5a2.5 2.5 0 0 0 0 5h5.5" />
-              <path d="M17.25 12.5h.01" />
-            </svg>
-          </span>
-          <span class="profileCommunityText">Payment channel</span>
-          <span class="profileCommunityChevron" aria-hidden="true">›</span>
-        </a>
-      </div>
-    </section>
 
     <section class="card profileSettingsPanel profilePreferencesPanel" aria-labelledby="profilePreferencesTitle" dir="${isLtr ? "ltr" : "rtl"}">
       <div class="profileMenuLabel" id="profilePreferencesTitle">${t("appSettings")}</div>
@@ -4032,83 +3987,6 @@ function setLeaderboardMode(mode) {
 }
 window.setLeaderboardMode = setLeaderboardMode;
 
-let weeklyCountdownTimer = null;
-let weeklyRolloverLoading = false;
-
-function stopWeeklyCompetitionCountdown() {
-  if (weeklyCountdownTimer) clearInterval(weeklyCountdownTimer);
-  weeklyCountdownTimer = null;
-}
-
-function formatWeeklyCountdown(milliseconds) {
-  const totalSeconds = Math.max(0, Math.floor(milliseconds / 1000));
-  const days = Math.floor(totalSeconds / 86400);
-  const hours = Math.floor((totalSeconds % 86400) / 3600);
-  const minutes = Math.floor((totalSeconds % 3600) / 60);
-  const seconds = totalSeconds % 60;
-  return `${days}d ${String(hours).padStart(2, "0")}h ${String(minutes).padStart(2, "0")}m ${String(seconds).padStart(2, "0")}s`;
-}
-
-function renderWeeklyCompetitionBanner() {
-  const prizes = Array.isArray(state.weeklyLeaderboardMeta?.prizes)
-    ? state.weeklyLeaderboardMeta.prizes.slice(0, 3)
-    : [500, 250, 100];
-  return `
-    <div class="weeklyCompetitionBanner">
-      <div class="weeklyCompetitionTitle">🏆 ${t("weekly_competition_title")}</div>
-      <div class="weeklyCompetitionDescription">${t("weekly_competition_description")}</div>
-      <div class="weeklyCompetitionRewardsTitle">🎁 ${t("weekly_rewards_title")}</div>
-      <div class="weeklyCompetitionRewards">
-        <span>🥇 ${t("weekly_reward_first", { n: formatPoints(prizes[0] || 0) })}</span>
-        <span>🥈 ${t("weekly_reward_second", { n: formatPoints(prizes[1] || 0) })}</span>
-        <span>🥉 ${t("weekly_reward_third", { n: formatPoints(prizes[2] || 0) })}</span>
-      </div>
-      <div class="weeklyCompetitionCountdownLabel">⏳ ${t("weekly_competition_ends_in")}</div>
-      <div id="weeklyCompetitionCountdown" class="weeklyCompetitionCountdown">${t("weekly_competition_calculating")}</div>
-      <div class="weeklyCompetitionDescription" style="margin-top:10px">📌 ${t("weekly_competition_rules")}</div>
-      <div class="weeklyCompetitionDescription" style="margin-top:5px">🎁 ${t("weekly_competition_auto_payment")}</div>
-    </div>
-  `;
-}
-
-async function startWeeklyCompetitionCountdown() {
-  stopWeeklyCompetitionCountdown();
-  if (leaderboardMode !== "weekly") return;
-
-  const countdown = document.getElementById("weeklyCompetitionCountdown");
-  const endAt = new Date(state.weeklyLeaderboardMeta?.weekEnd || 0).getTime();
-  if (!countdown || !Number.isFinite(endAt) || endAt <= 0) return;
-
-  const tick = async () => {
-    const remaining = endAt - (Date.now() + Number(state.weeklyServerOffsetMs || 0));
-    if (remaining <= 0) {
-      countdown.textContent = t("weekly_competition_refreshing");
-      stopWeeklyCompetitionCountdown();
-      if (weeklyRolloverLoading) return;
-      weeklyRolloverLoading = true;
-      try {
-        await loadWeeklyLeaderboard();
-        if (profileView === "leaderboard" && leaderboardMode === "weekly") {
-          const content = $("#content");
-          if (content) {
-            content.innerHTML = renderProfileLeaderboard();
-            startWeeklyCompetitionCountdown();
-          }
-        }
-      } finally {
-        weeklyRolloverLoading = false;
-      }
-      return;
-    }
-    countdown.textContent = formatWeeklyCountdown(remaining);
-  };
-
-  await tick();
-  if (!weeklyCountdownTimer && document.getElementById("weeklyCompetitionCountdown")) {
-    weeklyCountdownTimer = setInterval(tick, 1000);
-  }
-}
-
 async function retryLeaderboard() { if (leaderboardMode === "weekly") await loadWeeklyLeaderboard(); else await loadLeaderboard(); if (state.activeTab === "profile" && profileView === "leaderboard") renderProfile(); }
 window.retryLeaderboard = retryLeaderboard;
 
@@ -4142,7 +4020,6 @@ function renderProfileLeaderboard() {
       <button class="${!weekly ? "primaryBtn" : "secondaryBtn"}" type="button" style="min-height:40px;padding:8px" onclick="setLeaderboardMode('all')">${t("leaderboard_all_time")}</button>
       <button class="${weekly ? "primaryBtn" : "secondaryBtn"}" type="button" style="min-height:40px;padding:8px" onclick="setLeaderboardMode('weekly')">${t("leaderboard_weekly")}</button>
     </div>
-    ${weekly ? renderWeeklyCompetitionBanner() : ""}
     ${errorHtml}
     ${myRank ? `
       <div class="card" style="text-align:center">
@@ -4876,7 +4753,6 @@ async function renderProfile() {
   const isCurrentProfileRender = () => renderRequestId === profileRenderSequence
     && (state.activeTab === "profile" || (state.activeTab === "vip" && profileView === "vip"));
   const content = $("#content");
-  if (profileView !== "leaderboard" || leaderboardMode !== "weekly") stopWeeklyCompetitionCountdown();
   if (profileView !== "vip") {
     stopVipCountdown();
     stopVipMiningTicker();
@@ -4912,7 +4788,6 @@ async function renderProfile() {
     }
   } else if (profileView === "leaderboard") {
     content.innerHTML = renderProfileLeaderboard();
-    if (leaderboardMode === "weekly") startWeeklyCompetitionCountdown();
   } else if (profileView === "about") {
     content.innerHTML = renderProfileAbout();
   } else if (profileView === "history") {
@@ -4924,57 +4799,7 @@ async function renderProfile() {
   } else {
     content.innerHTML = renderProfileMenu();
     updateProfileSettingsUI();
-    hydrateProfileCommunityLinks(content);
   }
-}
-
-const DEFAULT_PROFILE_CHANNEL_LINKS = Object.freeze({
-  communityChannelUrl: "https://t.me/GramupOfficialChannel",
-  paymentChannelUrl: "https://t.me/GramUpPayouts"
-});
-let profilePublicChannelLinks = null;
-let profilePublicChannelLinksRequest = null;
-
-function normalizeProfileExternalLink(value, fallback) {
-  try {
-    const url = new URL(String(value || ""));
-    if (!["http:", "https:"].includes(url.protocol) || url.username || url.password) return fallback;
-    return url.toString();
-  } catch {
-    return fallback;
-  }
-}
-
-function loadProfilePublicChannelLinks() {
-  if (profilePublicChannelLinks) return Promise.resolve(profilePublicChannelLinks);
-  if (profilePublicChannelLinksRequest) return profilePublicChannelLinksRequest;
-
-  profilePublicChannelLinksRequest = fetch("/api/app-info", {
-    headers: { accept: "application/json" },
-    cache: "no-store"
-  }).then(async response => {
-    if (!response.ok) return null;
-    const data = await response.json();
-    if (!data?.success) return null;
-    profilePublicChannelLinks = {
-      communityChannelUrl: normalizeProfileExternalLink(data.communityChannelUrl, DEFAULT_PROFILE_CHANNEL_LINKS.communityChannelUrl),
-      paymentChannelUrl: normalizeProfileExternalLink(data.paymentChannelUrl, DEFAULT_PROFILE_CHANNEL_LINKS.paymentChannelUrl)
-    };
-    return profilePublicChannelLinks;
-  }).catch(() => null).finally(() => {
-    profilePublicChannelLinksRequest = null;
-  });
-  return profilePublicChannelLinksRequest;
-}
-
-function hydrateProfileCommunityLinks(content) {
-  void loadProfilePublicChannelLinks().then(links => {
-    if (!links || !content?.isConnected) return;
-    const communityLink = content.querySelector('[data-profile-channel="community"]');
-    const paymentLink = content.querySelector('[data-profile-channel="payment"]');
-    if (communityLink) communityLink.href = links.communityChannelUrl;
-    if (paymentLink) paymentLink.href = links.paymentChannelUrl;
-  });
 }
 
 let miningStatusPromise = null;

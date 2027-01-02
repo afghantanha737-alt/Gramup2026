@@ -94,7 +94,7 @@ assert.strictEqual(fs.readFileSync(logoPath).subarray(0, 4).toString('hex'), '89
   const menuHtml = vm.runInContext('renderProfileMenu()', context);
   assert.doesNotMatch(menuHtml, /profileLanguagePanel[^>]*>[\s\S]*?(?:About Gramup|Terms & Conditions|Privacy policy|Referral message settings|Getting Started Guide)|<div class="profileMenuLabel">(?:About Gramup|Terms & Conditions|Privacy policy|Referral message settings|Getting Started Guide)/, 'Profile must not render the removed About Gramup card or its menu items');
   assert.match(menuHtml, /showLanguageOverlay\(\)/, 'Profile language control must remain available outside the removed card');
-  assert.strictEqual((menuHtml.match(/<button type="button" class="profileItem"/g) || []).length, 5, 'Profile menu actions must be keyboard-focusable buttons');
+  assert.strictEqual((menuHtml.match(/<button type="button" class="profileItem"/g) || []).length, 4, 'remaining Profile menu actions must be keyboard-focusable buttons');
   assert.doesNotMatch(menuHtml, /<div class="profileItem" onclick=/, 'Profile menu must not use non-semantic clickable divs');
   assert.match(menuHtml, /profilePreferencesPanel[^>]*dir="ltr"/, 'English Profile settings must use LTR direction');
   assert.match(menuHtml, /class="profileChevron" aria-hidden="true">›<\/div>/, 'English Profile actions must use the forward chevron');
@@ -140,10 +140,10 @@ assert.strictEqual(fs.readFileSync(logoPath).subarray(0, 4).toString('hex'), '89
   })) {
     assert.ok(indexHtml.includes(`js/${asset}.js?v=${version}`), `${asset} must keep its current cache identifier`);
   }
-assert.ok(indexHtml.includes('js/i18n.js?v=i18n_20261130_referral_steps_1'), 'i18n.js must use the current locale cache-busting version');
-  assert.ok(indexHtml.includes('js/app.js?v=miner_compact_20270101_1'), 'app.js must use the current UI cache-busting version');
+assert.ok(indexHtml.includes('js/i18n.js?v=profile_cleanup_20270102_1'), 'i18n.js must use the current locale cache-busting version');
+  assert.ok(indexHtml.includes('js/app.js?v=profile_cleanup_20270102_1'), 'app.js must use the current UI cache-busting version');
   assert.doesNotMatch(indexHtml, /spinCelebration|luckySpinPage|spinWheel/i, 'Lucky Spin must not be loaded before its feature is built');
-  assert.ok(indexHtml.includes('css/style.css?v=miner_compact_20270101_1'), 'main CSS must use the current token-logo cache-busting version');
+  assert.ok(indexHtml.includes('css/style.css?v=profile_cleanup_20270102_1'), 'main CSS must use the current token-logo cache-busting version');
   assert.ok(indexHtml.includes('css/theme-selector.css?v=original_miner_artwork_20261201_1'), 'theme CSS must use the current cache-busting version');
 
   const referralRoute = fs.readFileSync(path.join(root, 'routes/referral.js'), 'utf8');

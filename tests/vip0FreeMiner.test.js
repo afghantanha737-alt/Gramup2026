@@ -137,7 +137,7 @@ for (const code of ['VIP0_ALREADY_CLAIMED', 'VIP0_UNAVAILABLE', 'VIP0_CONFIG_INV
 assert.match(i18n, /vip0_free: "رایگان"/);
 assert.match(i18n, /vip0_free: "وړیا"/);
 assert.match(i18n, /vip0_activate: "Activate Free"/);
-assert.match(index, /i18n\.js\?v=i18n_20261130_referral_steps_1/);
+assert.match(index, /i18n\.js\?v=profile_cleanup_20270102_1/);
 assert.match(index, /app\.js\?v=miner_row_20270101_2/);
 
 console.log('PASS — VIP0 free miner has validated terms, atomic one-time claim protections, 20 UP/day accrual, localized UI/admin controls, and expiry handling');
